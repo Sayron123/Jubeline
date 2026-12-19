@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { runGemini, type Deps, type GeminiResult } from "./puffAi.ts";
+import { AUDIO_MAX_B64, readAudio, runGemini, type Deps, type GeminiResult } from "./puffAi.ts";
 
 const ctx = { playing: false, title: "", channel: "", queueLength: 0, volume: 70, shuffle: false, repeat: "off" as const };
 const tracks = [1, 2, 3].map((n) => ({ id: `vid${n}`, title: `Song ${n}`, channel: "Chan", thumb: "" }));
@@ -95,4 +95,25 @@ test("only titles and player state are sent to Gemini", async () => {
   const sent = JSON.stringify(d.bodies[0].contents);
   assert.match(sent, /Song X/);
   assert.match(sent, /hello/);
+});
+
+test("a voice clip goes to Gemini as inline audio and the reply still runs tools", async () => {
+  const clip = { mime: "audio/webm", data: "A".repeat(400) };
+  const d = deps([turn(call("control", { command: "next" })), turn({ text: 'I heard "next song". Skipping.' })]);
+  const out = await runGemini("", ctx, d, clip);
+  const first = (d.bodies[0].contents as { parts: Record<string, unknown>[] }[])[0].parts;
+  assert.equal(first.length, 2);
+  assert.deepEqual(first[1], { inlineData: { mimeType: "audio/webm", data: clip.data } });
+  assert.match(String(first[0].text), /spoken in the audio clip/);
+  assert.deepEqual(out.actions, [{ type: "control", command: "next" }]);
+});
+
+test("readAudio accepts a WebM clip with a codec suffix and rejects bad input", () => {
+  const data = "QUJD".repeat(50);
+  assert.deepEqual(readAudio({ mime: "audio/webm;codecs=opus", data }), { mime: "audio/webm", data });
+  assert.equal(readAudio({ mime: "video/mp4", data }), null);
+  assert.equal(readAudio({ mime: "audio/webm", data: "x" }), null);
+  assert.equal(readAudio({ mime: "audio/webm", data: "A".repeat(AUDIO_MAX_B64 + 4) }), null);
+  assert.equal(readAudio({ mime: "audio/webm", data: "not base64 !!" + "A".repeat(200) }), null);
+  assert.equal(readAudio(null), null);
 });

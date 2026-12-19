@@ -10,7 +10,7 @@ export async function GET(req: Request) {
   const id = parsePlaylistId(new URL(req.url).searchParams.get("list") ?? "");
   if (!id) return NextResponse.json({ error: "bad_list", message: "That is not a playlist link." }, { status: 400, headers: NO_STORE });
 
-  const hit = listCache.get(id);
+  const hit = await listCache.get(id);
   if (hit) return NextResponse.json({ results: hit, cached: true });
 
   try {
@@ -27,7 +27,7 @@ export async function GET(req: Request) {
       if (!json.nextPageToken) break;
       pageToken = json.nextPageToken;
     }
-    listCache.set(id, tracks);
+    await listCache.set(id, tracks);
     return NextResponse.json({ results: tracks, cached: false });
   } catch (e) {
     if (e instanceof YouTubeError) {
