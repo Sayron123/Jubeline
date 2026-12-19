@@ -1,16 +1,19 @@
 import { NextResponse } from "next/server";
-import { searchCap } from "@/lib/server";
+import { whoIs } from "@/lib/identity";
+import { leftToday } from "@/lib/server";
 import { searchTracks } from "@/lib/search";
 
-const OK_HEADERS = { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" };
+// Not shared by the CDN: the answer carries this person's remaining count. The Supabase cache already shares results.
+const OK_HEADERS = { "Cache-Control": "private, max-age=300" };
 const NO_STORE = { "Cache-Control": "no-store" };
 
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams.get("q") ?? "";
-  const r = await searchTracks(q);
+  const who = await whoIs(req);
+  const r = await searchTracks(q, who);
 
   if (r.ok) {
-    return NextResponse.json({ results: r.results, cached: r.cached, remaining: await searchCap.remaining() }, { headers: OK_HEADERS });
+    return NextResponse.json({ results: r.results, cached: r.cached, remaining: await leftToday("search", who) }, { headers: OK_HEADERS });
   }
   switch (r.reason) {
     case "bad_query":
@@ -18,6 +21,11 @@ export async function GET(req: Request) {
     case "cap":
       return NextResponse.json(
         { error: "cap", message: "Search is off until reset (midnight Pacific time).", remaining: 0 },
+        { status: 429, headers: NO_STORE },
+      );
+    case "user_cap":
+      return NextResponse.json(
+        { error: "user_cap", message: "You used your searches for today. They come back at midnight Pacific time.", remaining: 0 },
         { status: 429, headers: NO_STORE },
       );
     case "no_key":

@@ -4,12 +4,14 @@ import { useEffect, useState } from "react";
 import { createPairCode, unpairAll } from "@/lib/pairing";
 import { getSupabase } from "@/lib/supabase";
 import type { Auth } from "@/lib/useAuth";
+import SignInForm, { NewPasswordForm } from "./SignInForm";
 import type { SyncStatus } from "@/lib/useSync";
 
 type Props = {
   auth: Auth;
   sync: SyncStatus;
   onSyncNow: () => void;
+  onSignOut: () => void;
   remote: { linked: "off" | "connecting" | "on" | "error"; phones: number };
   mini: { supported: boolean; open: boolean; error: string; onOpen: () => void; onClose: () => void };
 };
@@ -21,7 +23,7 @@ const SYNC_TEXT: Record<SyncStatus, string> = {
   offline: "Can't reach Supabase. Everything is saved on this device and will sync when it answers.",
 };
 
-export default function AccountPanel({ auth, sync, onSyncNow, remote, mini }: Props) {
+export default function AccountPanel({ auth, sync, onSyncNow, onSignOut, remote, mini }: Props) {
   const [msg, setMsg] = useState("");
   const [pair, setPair] = useState<{ code: string; expiresAt: number } | null>(null);
   const [left, setLeft] = useState(0);
@@ -35,11 +37,6 @@ export default function AccountPanel({ auth, sync, onSyncNow, remote, mini }: Pr
     }, 500);
     return () => clearInterval(t);
   }, [pair]);
-
-  const signIn = async () => {
-    const err = await auth.signInWithGoogle();
-    if (err) setMsg(err);
-  };
 
   const makeCode = async () => {
     const sb = getSupabase();
@@ -64,6 +61,7 @@ export default function AccountPanel({ auth, sync, onSyncNow, remote, mini }: Pr
 
   return (
     <div className="panel">
+      {auth.recovering && <NewPasswordForm auth={auth} />}
       {!auth.configured ? (
         <p className="notice">Login and sync are off: Supabase is not set up yet. Playlists stay on this device.</p>
       ) : auth.user ? (
@@ -78,19 +76,15 @@ export default function AccountPanel({ auth, sync, onSyncNow, remote, mini }: Pr
             <button type="button" className="btn" onClick={onSyncNow}>
               Sync now
             </button>
-            <button type="button" className="btn" onClick={() => void auth.signOut()}>
+            <button type="button" className="btn" onClick={onSignOut}>
               Sign out
             </button>
           </div>
         </>
       ) : (
         <>
-          <p className="hint">Sign in to sync playlists, likes and history across devices, and to use the phone remote.</p>
-          <div className="row">
-            <button type="button" className="btn solid" onClick={signIn} disabled={!auth.ready}>
-              Sign in with Google
-            </button>
-          </div>
+          <p className="hint">Sign in to sync playlists, likes and history across devices, and to use the phone remote. Each account only sees its own data.</p>
+          <SignInForm auth={auth} />
         </>
       )}
 

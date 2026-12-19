@@ -162,3 +162,5 @@ body.mini { margin: 0; padding: 10px; overflow: hidden; }
 .pair-code span { font-size: 32px; font-weight: 900; letter-spacing: 0.18em; font-variant-numeric: tabular-nums; }
 .pair-code small { color: var(--soft); }
 .like { margin: 2px 0 6px; }
+.field { display: grid; gap: 4px; font-weight: 800; font-size: 14px; }
+.field input { background: var(--bg); border: 2px solid var(--line); border-radius: 14px; padding: 8px 14px; min-height: 44px; font-weight: 400; font-size: 16px; }

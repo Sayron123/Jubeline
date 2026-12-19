@@ -2,12 +2,14 @@
 
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { authHeaders } from "@/lib/authFetch";
 import { fmtTime } from "@/lib/format";
 import { claimPairCode, pairedOwner } from "@/lib/pairing";
 import { CHANNEL_PREFIX, parseState, pcOffline, type RemoteCmd, type RemoteState } from "@/lib/remoteProtocol";
 import { getSupabase } from "@/lib/supabase";
 import type { Track } from "@/lib/types";
 import { useAuth } from "@/lib/useAuth";
+import SignInForm, { NewPasswordForm } from "./SignInForm";
 
 type LinkState = "connecting" | "on" | "error";
 
@@ -70,11 +72,6 @@ export default function RemoteApp() {
     }
   };
 
-  const signIn = async () => {
-    const err = await auth.signInWithGoogle();
-    if (err) setMsg(err);
-  };
-
   const forget = async () => {
     await auth.signOut();
     setOwner(null);
@@ -95,10 +92,9 @@ export default function RemoteApp() {
       <Shell>
         <section className="side panel" aria-label="Connect">
           <h2 className="r-h">Connect to your PC</h2>
-          <button type="button" className="btn solid" onClick={signIn}>
-            Sign in with Google
-          </button>
-          <p className="hint">Use the same Google account as on your PC.</p>
+          {auth.recovering && <NewPasswordForm auth={auth} />}
+          <SignInForm auth={auth} />
+          <p className="hint">Use the same account as on your PC.</p>
           <hr className="r-hr" />
           <form onSubmit={pair} className="panel">
             <label htmlFor="code">Or enter the code shown on your PC</label>
@@ -211,7 +207,7 @@ function Controller({ owner }: { owner: string }) {
     setBusy(true);
     setNote("");
     try {
-      const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+      const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, { headers: await authHeaders() });
       const body = await res.json();
       if (!res.ok) {
         setFound([]);

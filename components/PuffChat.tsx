@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { authHeaders } from "@/lib/authFetch";
 import type { MascotState } from "@/lib/mascot";
 import type { PuffAction, PuffContext, PuffResponse } from "@/lib/puffTypes";
 
@@ -92,7 +93,7 @@ export default function PuffChat({ getContext, onActions, onState }: Props) {
     try {
       const res = await fetch("/api/puff", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...(await authHeaders()) },
         body: JSON.stringify({ ...payload, ai: aiOn, context: getContext() }),
       });
       const body = (await res.json()) as PuffResponse;

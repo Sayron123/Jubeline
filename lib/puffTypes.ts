@@ -31,7 +31,7 @@ export type PuffContext = {
   repeat: RepeatMode;
 };
 
-export type RestReason = "off" | "no_key" | "cap" | "limit" | "error";
+export type RestReason = "off" | "no_key" | "cap" | "user_cap" | "limit" | "error";
 
 export type PuffResponse = {
   reply: string;

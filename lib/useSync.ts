@@ -21,6 +21,7 @@ type Opts = {
 };
 
 const hkey = (h: HistoryItem) => `${h.track.id}@${h.at}`;
+export const OWNER_KEY = "jubeline:sync-owner";
 const TIMEOUT_MS = 10_000;
 const withTimeout = <T,>(p: Promise<T>): Promise<T> =>
   Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error("timeout")), TIMEOUT_MS))]);
@@ -45,14 +46,15 @@ export function useSync({ userId, hydrated, library, apply }: Opts) {
   const busy = useRef(false);
   const lastPull = useRef(0);
 
-  const pushPending = useCallback(async () => {
+  /** Resolves true when nothing is left waiting to upload. */
+  const pushPending = useCallback(async (): Promise<boolean> => {
     const sb = getSupabase();
-    if (!sb || !userId || pulled.current !== userId || busy.current) return;
+    if (!sb || !userId || pulled.current !== userId || busy.current) return false;
     const { playlists, likes, history } = lib.current;
     const pl = playlists.filter((p) => !pushedPl.current.has(p.id) || (pushedPl.current.get(p.id) as number) < (p.updatedAt ?? 0));
     const lk = likes.filter((l) => !pushedLk.current.has(l.track.id) || (pushedLk.current.get(l.track.id) as number) < l.updatedAt);
     const hs = history.filter((h) => !pushedHist.current.has(hkey(h)));
-    if (pl.length + lk.length + hs.length === 0) return;
+    if (pl.length + lk.length + hs.length === 0) return true;
     busy.current = true;
     setStatus("syncing");
     try {
@@ -61,8 +63,10 @@ export function useSync({ userId, hydrated, library, apply }: Opts) {
       for (const l of lk) pushedLk.current.set(l.track.id, l.updatedAt);
       for (const h of hs) pushedHist.current.add(hkey(h));
       setStatus("synced");
+      return true;
     } catch {
       setStatus("offline");
+      return false;
     } finally {
       busy.current = false;
     }
@@ -75,7 +79,13 @@ export function useSync({ userId, hydrated, library, apply }: Opts) {
     setStatus("syncing");
     try {
       const remote = await withTimeout(fetchRemote(sb));
-      const cur = lib.current;
+      // A different person signed in on this device: start from their own library,
+      // never mix the previous person's playlists into it.
+      let prev: string | null = null;
+      try {
+        prev = localStorage.getItem(OWNER_KEY);
+      } catch {}
+      const cur: Library = prev && prev !== userId ? { playlists: [], likes: [], history: [] } : lib.current;
       const merged: Library = {
         playlists: mergePlaylists(cur.playlists, remote.playlists),
         likes: mergeLikes(cur.likes, remote.likes),
@@ -86,6 +96,9 @@ export function useSync({ userId, hydrated, library, apply }: Opts) {
       pushedLk.current = new Map(remote.likes.map((l) => [l.track.id, l.updatedAt]));
       pushedHist.current = new Set(remote.history.map(hkey));
       pulled.current = userId;
+      try {
+        localStorage.setItem(OWNER_KEY, userId);
+      } catch {}
       lastPull.current = Date.now();
       lib.current = merged;
       applyRef.current(merged);
@@ -133,5 +146,5 @@ export function useSync({ userId, hydrated, library, apply }: Opts) {
     };
   }, [userId, pull, pushPending]);
 
-  return { status, syncNow: pull };
+  return { status, syncNow: pull, flush: pushPending };
 }

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fmtTime } from "@/lib/format";
 import { applyVolume, insertNext } from "@/lib/puffActions";
+import { authHeaders } from "@/lib/authFetch";
 import { addHistory, isLiked, setLike } from "@/lib/merge";
 import type { PuffAction, PuffContext } from "@/lib/puffTypes";
 import { buildState, type RemoteCmd } from "@/lib/remoteProtocol";
@@ -11,7 +12,7 @@ import { EMPTY, load, save } from "@/lib/storage";
 import type { HistoryItem, Like, Playlist, RepeatMode, Track } from "@/lib/types";
 import { useAuth } from "@/lib/useAuth";
 import { useRemoteHost } from "@/lib/useRemoteHost";
-import { useSync } from "@/lib/useSync";
+import { OWNER_KEY, useSync } from "@/lib/useSync";
 import type { MascotState } from "@/lib/mascot";
 import { parsePlaylistId, parseVideoId } from "@/lib/youtube";
 import AccountPanel from "./AccountPanel";
@@ -358,6 +359,27 @@ export default function Player() {
     },
   });
 
+  useEffect(() => {
+    if (auth.recovering) setTab("account");
+  }, [auth.recovering]);
+
+  // Signing out wipes this device's copy of the library, so the next person here doesn't see it.
+  // It only does that once everything is uploaded.
+  const signOut = async () => {
+    const saved = await sync.flush();
+    await auth.signOut();
+    if (saved) {
+      setPlaylists([]);
+      setLikes([]);
+      setPlays([]);
+      try {
+        localStorage.removeItem(OWNER_KEY);
+      } catch {}
+    } else {
+      setNotice("Signed out. Some changes could not upload yet, so they stayed on this device.");
+    }
+  };
+
   const runRemote = (c: RemoteCmd) => {
     const p = playerRef.current;
     switch (c.t) {
@@ -417,7 +439,7 @@ export default function Player() {
     setBusy(true);
     setNotice("");
     try {
-      const res = await fetch(url);
+      const res = await fetch(url, { headers: url.startsWith("/api/search") ? await authHeaders() : undefined });
       const body = await res.json();
       if (typeof body.remaining === "number") setRemaining(body.remaining);
       if (!res.ok) {
@@ -610,6 +632,7 @@ export default function Player() {
               auth={auth}
               sync={sync.status}
               onSyncNow={() => void sync.syncNow()}
+              onSignOut={() => void signOut()}
               remote={remote}
               mini={{ supported: mini.supported, open: mini.win !== null, error: mini.error, onOpen: () => void mini.open(), onClose: mini.close }}
             />
