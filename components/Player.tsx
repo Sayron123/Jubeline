@@ -15,7 +15,9 @@ import { useRemoteHost } from "@/lib/useRemoteHost";
 import { OWNER_KEY, useSync } from "@/lib/useSync";
 import type { MascotState } from "@/lib/mascot";
 import { parsePlaylistId, parseVideoId } from "@/lib/youtube";
+import Link from "next/link";
 import AccountPanel from "./AccountPanel";
+import InstallButton from "./InstallButton";
 import Mascot from "./Mascot";
 import MiniPlayer, { useMiniWindow } from "./MiniPlayer";
 import PuffChat from "./PuffChat";
@@ -509,6 +511,18 @@ export default function Player() {
       <header className="top">
         <h1>Jubeline</h1>
         <p>Music remote</p>
+        <div className="top-actions">
+          <InstallButton />
+          {auth.user ? (
+            <button type="button" className="btn solid" onClick={() => setTab("account")}>
+              Account
+            </button>
+          ) : (
+            <Link href="/login" className="btn solid">
+              Sign in
+            </Link>
+          )}
+        </div>
       </header>
 
       <div className="layout">

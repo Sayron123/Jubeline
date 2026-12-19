@@ -69,7 +69,7 @@ export function useAuth(): Auth {
   const signInWithProvider = useCallback(
     async (provider: "google" | "github") => {
       if (!sb) return "Login is not set up yet.";
-      const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin + window.location.pathname } });
+      const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin + (window.location.pathname === "/login" ? "" : window.location.pathname) } });
       return error ? error.message : null;
     },
     [sb],

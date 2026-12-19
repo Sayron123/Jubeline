@@ -23,6 +23,13 @@ button:disabled { opacity: 0.4; cursor: default; }
 .top { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
 .top h1 { margin: 0; font-size: 28px; font-weight: 900; }
 .top p { margin: 0; color: var(--soft); font-weight: 700; }
+.top-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+a.btn { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
+a.btn.solid { color: var(--bg); }
+.install { position: relative; display: inline-block; }
+.install-help { position: absolute; right: 0; top: calc(100% + 6px); width: 260px; z-index: 5; border: 2px solid var(--line); margin: 0; }
+.login-card { max-width: 440px; margin: 0 auto; display: grid; gap: 10px; }
+.login-card .install-help { right: auto; left: 0; }
 
 .layout { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
 @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }

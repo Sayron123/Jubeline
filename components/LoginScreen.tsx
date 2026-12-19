@@ -1,0 +1,46 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { useAuth } from "@/lib/useAuth";
+import InstallButton from "./InstallButton";
+import SignInForm, { NewPasswordForm } from "./SignInForm";
+
+export default function LoginScreen() {
+  const auth = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (auth.user && !auth.recovering) router.replace("/");
+  }, [auth.user, auth.recovering, router]);
+
+  return (
+    <main className="app login">
+      <header className="top">
+        <h1>Jubeline</h1>
+        <p>Music remote</p>
+      </header>
+      <section className="side login-card" aria-label="Sign in">
+        <h2 className="r-h">Sign in</h2>
+        {auth.recovering && <NewPasswordForm auth={auth} />}
+        {!auth.configured ? (
+          <p className="notice">Login is off: Supabase is not set up yet. Playlists stay on this device.</p>
+        ) : auth.user && !auth.recovering ? (
+          <p className="hint">Signed in. Opening the player…</p>
+        ) : (
+          <>
+            <p className="hint">Sync playlists, likes and history across devices and use the phone remote.</p>
+            <SignInForm auth={auth} />
+          </>
+        )}
+        <div className="row wrap">
+          <Link href="/" className="btn">
+            Continue without signing in
+          </Link>
+          <InstallButton />
+        </div>
+      </section>
+    </main>
+  );
+}
