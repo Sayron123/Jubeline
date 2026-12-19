@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import RegisterSW from "@/components/RegisterSW";
+import RegisterSW from "@/features/install/sw";
 import "./globals.css";
 
 export const metadata: Metadata = {

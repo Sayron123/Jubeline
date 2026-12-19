@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { GeminiError, readAudio, runGemini, type GeminiResult } from "@/lib/puffAi";
-import { HELP, parseBasic, type BasicIntent } from "@/lib/puffBasic";
-import type { PuffAction, PuffContext, PuffResponse, RestReason } from "@/lib/puffTypes";
-import { searchTracks } from "@/lib/search";
-import { whoIs, type Who } from "@/lib/identity";
-import { geminiRest, geminiRpm, leftToday, personCap, puffCap, puffPerIp } from "@/lib/server";
+import { GeminiError, readAudio, runGemini, type GeminiResult } from "@/features/puff/ai";
+import { HELP, parseBasic, type BasicIntent } from "@/features/puff/basic";
+import type { PuffAction, PuffContext, PuffResponse, RestReason } from "@/features/puff/types";
+import { searchTracks } from "@/features/player/lib/search";
+import { whoIs, type Who } from "@/features/auth/identity";
+import { geminiRest, geminiRpm, leftToday, personCap, puffCap, puffPerIp } from "@/shared/lib/server";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 const MODEL = /^[\w.-]{3,60}$/.test(process.env.GEMINI_MODEL ?? "") ? (process.env.GEMINI_MODEL as string) : "gemini-3.1-flash-lite";
@@ -22,7 +22,6 @@ async function reply(who: Who | null, body: Omit<PuffResponse, "aiRemaining">, s
   return NextResponse.json({ ...body, aiRemaining: await leftToday("puff", who) } satisfies PuffResponse, { status, headers: NO_STORE });
 }
 
-// One request to Gemini. Counted against the daily cap and the per-minute cap.
 async function callGemini(who: Who | null, body: Record<string, unknown>): Promise<GeminiResult> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new GeminiError("no key", 503, true);
@@ -73,8 +72,8 @@ export async function POST(req: Request) {
   if (body.audio !== undefined && !audio) {
     return await reply(who, { reply: "I couldn't use that recording. Try a shorter one.", actions: [], mode: "basic" }, 400);
   }
-  const message = typeof body.message === "string" ? body.message.trim() : "";
-  if (!audio && (!message || message.length > 300)) {
+  const msg = typeof body.message === "string" ? body.message.trim() : "";
+  if (!audio && (!msg || msg.length > 300)) {
     return await reply(who, { reply: "Type up to 300 characters.", actions: [], mode: "basic" }, 400);
   }
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
@@ -82,9 +81,8 @@ export async function POST(req: Request) {
     return await reply(who, { reply: "Slow down a little.", actions: [], mode: "basic" }, 429);
   }
 
-  const basic = audio ? null : parseBasic(message);
+  const basic = audio ? null : parseBasic(msg);
 
-  // Plain commands never need the AI, so they cost nothing and work offline from Gemini.
   if (basic && basic.type !== "song") {
     return await reply(who, { reply: basic.reply, actions: simpleActions(basic), mode: "basic" });
   }
@@ -99,7 +97,7 @@ export async function POST(req: Request) {
   if (!rest) {
     try {
       const out = await runGemini(
-        message,
+        msg,
         readContext(body.context),
         {
           call: (b) => callGemini(who, b),
@@ -122,7 +120,6 @@ export async function POST(req: Request) {
     }
   }
 
-  // AI is unavailable: a typed "play <song>" still works through a plain search.
   if (basic && basic.type === "song") {
     const r = await searchTracks(basic.query, who);
     if (!r.ok) {

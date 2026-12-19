@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { YouTubeError, parseVideoId, parseVideos, ytFetch } from "@/lib/youtube";
+import { YouTubeError, parseVideoId, parseVideos, ytFetch } from "@/features/player/lib/youtube";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 

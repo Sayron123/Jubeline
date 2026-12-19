@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { listCache } from "@/lib/server";
-import type { Track } from "@/lib/types";
-import { YouTubeError, parsePlaylistId, parsePlaylistItems, ytFetch } from "@/lib/youtube";
+import { listCache } from "@/shared/lib/server";
+import type { Track } from "@/shared/lib/types";
+import { YouTubeError, parsePlaylistId, parsePlaylistItems, ytFetch } from "@/features/player/lib/youtube";
 
-const MAX_PAGES = 4; // 200 tracks, 1 quota unit per page (not the search bucket)
+const MAX_PAGES = 4;
 const NO_STORE = { "Cache-Control": "no-store" };
 
 export async function GET(req: Request) {

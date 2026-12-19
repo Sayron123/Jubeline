@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
-import { whoIs } from "@/lib/identity";
-import { leftToday } from "@/lib/server";
-import { searchTracks } from "@/lib/search";
+import { whoIs } from "@/features/auth/identity";
+import { leftToday } from "@/shared/lib/server";
+import { searchTracks } from "@/features/player/lib/search";
 
-// Not shared by the CDN: the answer carries this person's remaining count. The Supabase cache already shares results.
 const OK_HEADERS = { "Cache-Control": "private, max-age=300" };
 const NO_STORE = { "Cache-Control": "no-store" };
 

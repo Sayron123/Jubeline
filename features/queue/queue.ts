@@ -1,0 +1,52 @@
+import type { RepeatMode } from "@/shared/lib/types";
+
+type Args = {
+  length: number;
+  index: number;
+  shuffle: boolean;
+  repeat: RepeatMode;
+  rand?: () => number;
+};
+
+export function nextIndex({ length, index, shuffle: shf, repeat: rep, rand = Math.random }: Args): number | null {
+  if (length === 0) return null;
+  if (rep === "one") return index >= 0 ? index : 0;
+  if (shf && length > 1) {
+    let n = Math.floor(rand() * (length - 1));
+    if (n >= index) n += 1;
+    return n;
+  }
+  const n = index + 1;
+  if (n < length) return n;
+  return rep === "all" ? 0 : null;
+}
+
+export function prevIndex(history: number[], length: number, index: number): { index: number; history: number[] } | null {
+  if (length === 0) return null;
+  if (history.length > 0) {
+    const h = history.slice();
+    const i = h.pop() as number;
+    return { index: Math.min(i, length - 1), history: h };
+  }
+  return { index: index > 0 ? index - 1 : 0, history: [] };
+}
+
+export function removeAt<T>(list: T[], index: number, cur: number): { list: T[]; current: number } {
+  const next = list.filter((_, i) => i !== index);
+  let c = cur;
+  if (index < cur) c -= 1;
+  else if (index === cur) c = Math.min(cur, next.length - 1);
+  return { list: next, current: c };
+}
+
+export function move<T>(list: T[], from: number, to: number, cur: number): { list: T[]; current: number } {
+  if (to < 0 || to >= list.length || from === to) return { list, current: cur };
+  const next = list.slice();
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item);
+  let c = cur;
+  if (cur === from) c = to;
+  else if (from < cur && to >= cur) c -= 1;
+  else if (from > cur && to <= cur) c += 1;
+  return { list: next, current: c };
+}
