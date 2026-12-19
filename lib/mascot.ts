@@ -1,9 +1,9 @@
 // Mascot skins and the saved choice. Pure data, no React.
 
-export type MascotState = "idle" | "listening" | "speaking";
+export type MascotState = "idle" | "listening" | "speaking" | "thinking" | "resting";
 
 // Number sent to a Rive state machine input named "state".
-export const STATE_VALUE: Record<MascotState, number> = { idle: 0, listening: 1, speaking: 2 };
+export const STATE_VALUE: Record<MascotState, number> = { idle: 0, listening: 1, speaking: 2, thinking: 3, resting: 4 };
 
 export const ACCESSORIES = ["none", "headphones", "bow", "hat"] as const;
 export type Accessory = (typeof ACCESSORIES)[number];

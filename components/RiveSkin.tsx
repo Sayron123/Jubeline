@@ -16,7 +16,7 @@ type RiveInstance = {
 };
 
 // Plays a Rive file. The file should have a state machine with a number input named "state"
-// (0 idle, 1 listening, 2 speaking). Without a state machine, the first animation loops.
+// (0 idle, 1 listening, 2 speaking, 3 thinking, 4 resting). Without a state machine, the first animation loops.
 export default function RiveSkin({ src, buffer, state, onError }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const rive = useRef<RiveInstance | null>(null);

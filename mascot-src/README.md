@@ -1,6 +1,6 @@
 # Mascot sources (Rive CLI)
 
-`puff/` is the Rive version of Puff, written for the [Rive CLI](https://rive.app/cli). It has a state machine named `Puff` with a number input `state` (0 idle, 1 listening, 2 speaking), the contract the app expects.
+`puff/` is the Rive version of Puff, written for the [Rive CLI](https://rive.app/cli). It has a state machine named `Puff` with a number input `state` (0 idle, 1 listening, 2 speaking, 3 thinking, 4 resting), the contract the app expects.
 
 ## Build puff.riv
 

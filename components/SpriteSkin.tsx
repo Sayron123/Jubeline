@@ -16,7 +16,13 @@ type Sheet = {
 const BASE = "/mascots/puff/";
 
 // Which animation row of the kit plays for each app state.
-const ROW: Record<MascotState, string> = { idle: "idle", listening: "jumping", speaking: "waving" };
+const ROW: Record<MascotState, string> = {
+  idle: "idle",
+  listening: "jumping",
+  speaking: "waving",
+  thinking: "waiting",
+  resting: "failed",
+};
 
 type Props = { state: MascotState; headphones: boolean; onError: () => void };
 
