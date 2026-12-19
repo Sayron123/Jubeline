@@ -48,10 +48,11 @@ Needs a free [Supabase](https://supabase.com) project. Everything still works wi
 2. **Sign-in methods:** Authentication > Sign In / Providers.
    - **Email** is on by default. Keep "Confirm email" on so nobody can sign up with someone else's address, and set the minimum password length to 8 (Authentication > Sign In / Providers > Email, or Auth settings).
    - **Google:** turn it on with a Google OAuth client ID and secret (Google Cloud > APIs & Services > Credentials > OAuth client, type Web). Add Supabase's callback URL, shown on that page, as an authorized redirect URI in Google.
+   - **GitHub:** GitHub > Settings > Developer settings > OAuth Apps > New OAuth App. Set the Authorization callback URL to Supabase's callback URL (shown on the GitHub provider page, the same one used for Google). Paste the Client ID and a generated Client Secret into Supabase's GitHub provider and turn it on. Google and GitHub each have their own Client ID and Secret.
    - **Confirmation emails:** Supabase's built-in email sender only allows a very small number of emails per hour, which is fine for you alone but not for other people signing up. Before sharing the link, add a custom SMTP sender under Authentication > Emails > SMTP Settings (for example Resend or Brevo, both have free plans). To try email sign-up yourself in the meantime you can turn "Confirm email" off, then back on.
    - Optional: turn on CAPTCHA protection (Authentication > Attack Protection) if strangers start creating accounts.
 3. **Redirect URLs:** Authentication > URL Configuration. Set Site URL to your Vercel URL and add `https://YOUR-APP.vercel.app/**` and `http://localhost:3000/**`. Confirmation and password reset links come back to the site root.
-4. **Code pairing:** Authentication > Sign In / Providers > turn on **Allow anonymous sign-ins**. Guests get access to the remote channel only, never to your library. (Skip this if you will always sign in with Google on the phone.)
+4. **Code pairing:** Authentication > Sign In / Providers > turn on **Allow anonymous sign-ins**. Guests get access to the remote channel only, never to your library. (Skip this if you will always sign in with Google or GitHub on the phone.)
 5. **Realtime:** Realtime > Settings > turn off "Allow public access" so the remote channel is private. The remote channel uses Realtime Authorization, which the migration set up.
 6. **Env vars** (Vercel > Project Settings > Environment Variables, and `.env.local`):
 
@@ -64,7 +65,7 @@ Needs a free [Supabase](https://supabase.com) project. Everything still works wi
 Redeploy after setting them. The service role key is only read by the API routes in `lib/store.ts`, and `.env*` files are in `.gitignore`.
 
 ### Other people can sign up
-Anyone with the link can create an account with email and password, or with Google. Each account only sees its own playlists, likes, history and phone remote (row-level security, tested). Signing out wipes that device's copy of the library once it has uploaded, so the next person on a shared browser doesn't see it. Signing in as a different person on a device never mixes the earlier person's library into the new account.
+Anyone with the link can create an account with email and password, Google, or GitHub. Each account only sees its own playlists, likes, history and phone remote (row-level security, tested). Signing out wipes that device's copy of the library once it has uploaded, so the next person on a shared browser doesn't see it. Signing in as a different person on a device never mixes the earlier person's library into the new account.
 
 ### Daily limits per person
 YouTube search and Gemini share one free quota for everybody, so each person gets their own daily allowance on top of the global caps. All reset at midnight Pacific time. Searches answered from the cache cost nothing, and simple Puff commands never use the AI.
@@ -83,7 +84,7 @@ Playlists, likes and play history sync when you sign in (Account tab). Newest ch
 
 ### Phone remote
 - On the PC, sign in and leave Jubeline open. It is the one that plays.
-- On the phone open `/remote`. Sign in with the **same account** (email or Google), or tap "Pair a phone with a code" in the PC's Account tab and type the one-time code (8 characters, 5 minutes, one use, 5 wrong tries then a lockout) on the phone.
+- On the phone open `/remote`. Sign in with the **same account** (email, Google or GitHub), or tap "Pair a phone with a code" in the PC's Account tab and type the one-time code (8 characters, 5 minutes, one use, 5 wrong tries then a lockout) on the phone.
 - The phone shows now playing, seek, volume, shuffle, repeat, search, and the queue. It says **PC is offline** if no state arrives for 3 seconds.
 - The PC sends one small message a second only while a phone is connected, to stay inside Realtime's free message limit. "Remove paired phones" revokes all code-paired phones.
 
