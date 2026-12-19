@@ -1,6 +1,6 @@
 # Mascot skins
 
-Puff (built in, drawn in SVG) is always available. To add another character:
+Puff (the sprite kit in `puff/`) is the default. A simple SVG Puff is the fallback. To add another character:
 
 1. Make it in Rive and export a `.riv` file.
 2. Put the file in this folder.
@@ -19,3 +19,7 @@ Users can also pick any `.riv` from their computer in the mascot menu. It is sav
 
 If the file has no state machine, its first animation plays on a loop and the mascot still works.
 If it fails to load, the app falls back to Puff.
+
+## The Puff kit
+
+`puff/sheet.webp` (with headphones) and `puff/sheet-bare.webp` are 8x11 sprite sheets, 192x208 per frame. `puff/puff.json` holds the animation rows and timings. The app plays `idle` when paused, `jumping` while music plays, `waving` when speaking, and eyes follow the pointer when idle.

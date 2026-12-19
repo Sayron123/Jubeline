@@ -11,14 +11,16 @@ export type Accessory = (typeof ACCESSORIES)[number];
 export const COLORS = ["#ffffff", "#ffd6e7", "#ffe8a3", "#c9f0d8", "#cfe3ff", "#e3d4ff"] as const;
 
 export type SkinRef =
-  | { kind: "puff" }
+  | { kind: "kit" } // the Puff sprite kit in /mascots/puff
+  | { kind: "puff" } // simple drawn Puff
   | { kind: "rive"; id: string; name: string; src: string } // file listed in /mascots/manifest.json
   | { kind: "upload" }; // .riv the user picked, kept in IndexedDB
 
 export type MascotPrefs = {
-  skin: string; // "puff", "upload", or a manifest id
+  skin: string; // "kit", "puff", "upload", or a manifest id
   color: string;
   accessory: Accessory;
+  headphones: boolean; // kit skin only
   size: number; // px
   visible: boolean;
   x: number | null; // null = default corner
@@ -26,9 +28,10 @@ export type MascotPrefs = {
 };
 
 export const DEFAULT_PREFS: MascotPrefs = {
-  skin: "puff",
+  skin: "kit",
   color: COLORS[0],
   accessory: "headphones",
+  headphones: true,
   size: 140,
   visible: true,
   x: null,
@@ -45,6 +48,7 @@ export function loadPrefs(): MascotPrefs {
       skin: typeof d.skin === "string" ? d.skin : DEFAULT_PREFS.skin,
       color: typeof d.color === "string" && /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : DEFAULT_PREFS.color,
       accessory: ACCESSORIES.includes(d.accessory as Accessory) ? (d.accessory as Accessory) : DEFAULT_PREFS.accessory,
+      headphones: d.headphones !== false,
       size: typeof d.size === "number" ? Math.min(260, Math.max(80, d.size)) : DEFAULT_PREFS.size,
       visible: d.visible !== false,
       x: typeof d.x === "number" ? d.x : null,

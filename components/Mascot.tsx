@@ -17,6 +17,7 @@ import {
 } from "@/lib/mascot";
 import PuffSvg from "./PuffSvg";
 import RiveSkin from "./RiveSkin";
+import SpriteSkin from "./SpriteSkin";
 
 type Rive = Extract<SkinRef, { kind: "rive" }>;
 
@@ -85,8 +86,9 @@ export default function Mascot({ state }: { state: MascotState }) {
   if (!ready) return null;
 
   const skin = prefs.skin;
+  const useKit = skin === "kit" && broken !== "kit";
   const chosen = manifest.find((s) => s.id === skin);
-  const usingRive = skin !== "puff" && broken !== skin && ((skin === "upload" && upload) || chosen);
+  const usingRive = skin !== "puff" && skin !== "kit" && broken !== skin && ((skin === "upload" && upload) || chosen);
 
   const pos =
     prefs.x === null || prefs.y === null
@@ -113,7 +115,16 @@ export default function Mascot({ state }: { state: MascotState }) {
         onDoubleClick={() => set({ x: null, y: null })}
         title="Drag to move, double-click to reset"
       >
-        {usingRive ? (
+        {useKit ? (
+          <SpriteSkin
+            state={state}
+            headphones={prefs.headphones}
+            onError={() => {
+              setBroken("kit");
+              setMsg("Puff images could not load. Showing the simple Puff.");
+            }}
+          />
+        ) : usingRive ? (
           <RiveSkin
             key={skin + (upload?.name ?? "")}
             {...(skin === "upload" ? { buffer: upload!.buf } : { src: chosen!.src })}
@@ -137,7 +148,10 @@ export default function Mascot({ state }: { state: MascotState }) {
           <fieldset>
             <legend>Character</legend>
             <label>
-              <input type="radio" name="skin" checked={skin === "puff"} onChange={() => set({ skin: "puff" })} /> Puff
+              <input type="radio" name="skin" checked={skin === "kit"} onChange={() => { setBroken(null); set({ skin: "kit" }); }} /> Puff
+            </label>
+            <label>
+              <input type="radio" name="skin" checked={skin === "puff"} onChange={() => set({ skin: "puff" })} /> Simple Puff
             </label>
             {manifest.map((s) => (
               <label key={s.id}>
@@ -172,6 +186,12 @@ export default function Mascot({ state }: { state: MascotState }) {
               </button>
             )}
           </div>
+
+          {skin === "kit" && (
+            <label>
+              <input type="checkbox" checked={prefs.headphones} onChange={(e) => set({ headphones: e.target.checked })} /> Headphones
+            </label>
+          )}
 
           {skin === "puff" && (
             <>
