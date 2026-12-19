@@ -17,3 +17,4 @@ supabase/.env.*
 supabase/functions/.env
 supabase/functions/.env.*
 supabase/seed.local.sql
+public/vendor/
