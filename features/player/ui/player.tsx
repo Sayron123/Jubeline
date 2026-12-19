@@ -15,6 +15,37 @@ import { useRemoteHost } from "@/features/remote/host";
 import { OWNER_KEY, useSync } from "@/features/plist/use-sync";
 import type { MascotState } from "@/features/mas/prefs";
 import { parsePlaylistId, parseVideoId } from "@/features/player/lib/youtube";
+import { useFrame } from "../hooks/frame";
+import { useShortcuts } from "../hooks/shortcuts";
+import { useCfg } from "@/features/settings/provider";
+import { desktop } from "@/features/dev/bridge";
+import { Icn, Slider } from "@/shared/ui";
+import Brand from "@/shared/ui/brand";
+import {
+  Heart,
+  MessageCircle,
+  ListMusic,
+  Search,
+  History,
+  Library,
+  UserRound,
+  Minus,
+  X,
+  Shuffle,
+  Repeat,
+  Repeat1,
+  SkipBack,
+  SkipForward,
+  Play,
+  Pause,
+  Volume2,
+  VolumeX,
+  Settings,
+  Maximize2,
+  PictureInPicture2,
+  type LucideIcon,
+} from "lucide-react";
+import "@/styles/player.css";
 import Link from "next/link";
 import AccountPanel from "@/features/auth/account";
 import InstallButton from "@/features/install/btn";
@@ -26,15 +57,30 @@ import { YT_STATE, loadYouTubeApi, type YTPlayer } from "@/features/player/lib/i
 type Tab = "search" | "queue" | "playlists" | "likes" | "history" | "puff" | "account";
 type Found = { tracks: Track[]; kind: "search" | "playlist" | "video" };
 
+const tabs: [Tab, string, LucideIcon][] = [
+  ["search", "Search", Search],
+  ["queue", "Queue", ListMusic],
+  ["playlists", "Playlists", Library],
+  ["likes", "Likes", Heart],
+  ["history", "History", History],
+  ["puff", "Puff", MessageCircle],
+  ["account", "Account", UserRound],
+];
 const SKIP_ERRORS = [2, 5, 100, 101, 150];
 
 export default function Player() {
+  const frame = useFrame();
+  const { cfg } = useCfg();
+  const [native, setNative] = useState(false);
+  const [started, setStarted] = useState(false);
+  const prevVol = useRef(80);
+  const stack = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayer | null>(null);
   const loadedId = useRef<string | null>(null);
   const history = useRef<number[]>([]);
 
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(true);
   const [hydrated, setHydrated] = useState(false);
   const [q, setQ] = useState<Track[]>(EMPTY.queue);
   const [cur, setCur] = useState(EMPTY.current);
@@ -66,6 +112,7 @@ export default function Player() {
   live.current = { queue: q, current: cur, shuffle: shf, repeat: rep, volume: vol };
 
   useEffect(() => {
+    setNative(desktop());
     const s = load();
     setQ(s.queue);
     setCur(s.current);
@@ -79,14 +126,24 @@ export default function Player() {
   }, []);
 
   useEffect(() => {
-    if (hydrated) save({ queue: q, current: cur, volume: vol, shuffle: shf, repeat: rep, playlists: allPlaylists, likes, history: plays });
+    if (hydrated)
+      save({
+        queue: q,
+        current: cur,
+        volume: vol,
+        shuffle: shf,
+        repeat: rep,
+        playlists: allPlaylists,
+        likes,
+        history: plays,
+      });
   }, [hydrated, q, cur, vol, shf, rep, allPlaylists, likes, plays]);
 
   const playIndex = useCallback((i: number, list?: Track[], remember = true) => {
     const q = list ?? live.current.queue;
     const track = q[i];
     const p = playerRef.current;
-    if (!track || !p) return;
+    if (!track) return;
     if (remember && live.current.current >= 0 && !list) {
       history.current = [...history.current.slice(-49), live.current.current];
     }
@@ -95,7 +152,8 @@ export default function Player() {
     setNotice("");
     loadedId.current = track.id;
     pendingLog.current = track;
-    p.loadVideoById(track.id);
+    setStarted(true);
+    p?.loadVideoById(track.id);
   }, []);
 
   const goNext = useCallback(
@@ -125,6 +183,8 @@ export default function Player() {
   }, [playIndex]);
 
   useEffect(() => {
+    if (!started) return;
+    setReady(false);
     let cancelled = false;
     let created: YTPlayer | null = null;
     loadYouTubeApi()
@@ -140,6 +200,7 @@ export default function Player() {
             onReady: () => {
               playerRef.current = created;
               setReady(true);
+              if (loadedId.current) created?.loadVideoById(loadedId.current);
             },
             onStateChange: (e) => {
               if (e.data === YT_STATE.PLAYING) {
@@ -164,13 +225,17 @@ export default function Player() {
           },
         });
       })
-      .catch((err: Error) => setNotice(err.message));
+      .catch((err: Error) => {
+        setNotice(err.message);
+        setStarted(false);
+        setReady(true);
+      });
     return () => {
       cancelled = true;
       created?.destroy();
       playerRef.current = null;
     };
-  }, [goNext]);
+  }, [goNext, started]);
 
   useEffect(() => {
     if (ready) playerRef.current?.setVolume(vol);
@@ -189,13 +254,13 @@ export default function Player() {
 
   const togglePlay = () => {
     const p = playerRef.current;
-    if (!p) return;
+    if (!p && started) return;
     const track = live.current.queue[live.current.current];
     if (!track) {
       if (live.current.queue.length > 0) playIndex(0);
       return;
     }
-    if (loadedId.current !== track.id) {
+    if (!p || loadedId.current !== track.id) {
       playIndex(live.current.current, undefined, false);
       return;
     }
@@ -206,11 +271,11 @@ export default function Player() {
   const resume = () => {
     const p = playerRef.current;
     const t = live.current.queue[live.current.current];
-    if (!p || !t) {
-      if (p && live.current.queue.length > 0) playIndex(0);
+    if (!t) {
+      if (live.current.queue.length > 0) playIndex(0);
       return;
     }
-    if (loadedId.current !== t.id) playIndex(live.current.current, undefined, false);
+    if (!p || loadedId.current !== t.id) playIndex(live.current.current, undefined, false);
     else p.playVideo();
   };
 
@@ -233,6 +298,7 @@ export default function Player() {
     setNotice("");
     loadedId.current = t.id;
     pendingLog.current = t;
+    setStarted(true);
     playerRef.current?.loadVideoById(t.id);
   };
 
@@ -257,6 +323,12 @@ export default function Player() {
       if (r.list.length === 0) {
         playerRef.current?.pauseVideo();
         loadedId.current = null;
+        pendingLog.current = null;
+        setStarted(false);
+        setReady(true);
+        setPlaying(false);
+        setTime(0);
+        setDuration(0);
       } else if (r.current >= 0) {
         playIndex(r.current, r.list, false);
       }
@@ -275,6 +347,12 @@ export default function Player() {
     setCur(-1);
     history.current = [];
     loadedId.current = null;
+    pendingLog.current = null;
+    setStarted(false);
+    setReady(true);
+    setPlaying(false);
+    setTime(0);
+    setDuration(0);
     playerRef.current?.pauseVideo();
   };
 
@@ -409,7 +487,8 @@ export default function Player() {
   };
   const remote = useRemoteHost({
     userId: auth.usr?.id ?? null,
-    getState: () => buildState({ playing, queue: q, current: cur, time, duration, volume: vol, shuffle: shf, repeat: rep }),
+    getState: () =>
+      buildState({ playing, queue: q, current: cur, time, duration, volume: vol, shuffle: shf, repeat: rep }),
     onCmd: runRemote,
   });
   const mini = useMiniWindow();
@@ -465,192 +544,345 @@ export default function Player() {
     );
 
   const dropFromPlaylist = (id: string, trackIndex: number) =>
-    setPlaylists((all) => all.map((p) => (p.id === id ? { ...p, tracks: p.tracks.filter((_, i) => i !== trackIndex), updatedAt: Date.now() } : p)));
+    setPlaylists((all) =>
+      all.map((p) =>
+        p.id === id ? { ...p, tracks: p.tracks.filter((_, i) => i !== trackIndex), updatedAt: Date.now() } : p,
+      ),
+    );
 
   const deletePlaylist = (id: string) =>
-    setPlaylists((all) => all.map((p) => (p.id === id ? { ...p, tracks: [], deleted: true, updatedAt: Date.now() } : p)));
+    setPlaylists((all) =>
+      all.map((p) => (p.id === id ? { ...p, tracks: [], deleted: true, updatedAt: Date.now() } : p)),
+    );
 
   const toggleLike = (t: Track) => setLikes((l) => setLike(l, t, !isLiked(l, t.id)));
   const likedTracks = likes.filter((l) => l.liked).map((l) => l.track);
 
   const track = cur >= 0 ? q[cur] : undefined;
   const shownTime = seeking ?? time;
+  const mute = () => {
+    if (vol) prevVol.current = vol;
+    setVol(vol ? 0 : prevVol.current);
+  };
+  const cycle = () => setRep((r) => (r === "off" ? "all" : r === "all" ? "one" : "off"));
+  const shuffleQ = () => setShf((s) => !s);
+  const next = () => goNext();
+  const openChat = () => {
+    frame.restore();
+    setTab("puff");
+    requestAnimationFrame(() => stack.current?.querySelector<HTMLInputElement>(".chat input")?.focus());
+  };
+  useShortcuts(cfg.keys, {
+    play: togglePlay,
+    next,
+    prev: goPrev,
+    shf: shuffleQ,
+    rep: cycle,
+    up: () => setVol(Math.min(100, vol + 5)),
+    down: () => setVol(Math.max(0, vol - 5)),
+    mute,
+  });
+  const title = tabs.find(([id]) => id === tab)![1];
+  const count =
+    tab === "queue"
+      ? q.length
+      : tab === "playlists"
+        ? playlists.length
+        : tab === "likes"
+          ? likedTracks.length
+          : tab === "history"
+            ? plays.length
+            : null;
+  const liked = !!track && isLiked(likes, track.id);
 
   return (
-    <main className="app">
-      <Mascot state={chatState ?? (playing ? "listening" : "idle")} />
-      <MiniPlayer
-        win={mini.win}
-        track={cur >= 0 ? q[cur] : undefined}
-        playing={playing}
-        time={time}
-        duration={duration}
-        liked={cur >= 0 && q[cur] ? isLiked(likes, q[cur].id) : false}
-        onToggle={togglePlay}
-        onPrev={goPrev}
-        onNext={() => goNext()}
-        onLike={() => cur >= 0 && q[cur] && toggleLike(q[cur])}
-      />
-      <header className="top">
-        <h1>Jubeline</h1>
-        <p>Music remote</p>
-        <div className="top-actions">
-          <InstallButton />
-          {auth.usr ? (
-            <button type="button" className="btn solid" onClick={() => setTab("account")}>
-              Account
-            </button>
-          ) : (
-            <Link href="/login" className="btn solid">
-              Sign in
-            </Link>
-          )}
-        </div>
-      </header>
-
-      <div className="layout">
-        <section className="now" aria-label="Player">
-          <div className="stage" ref={stageRef}>
-            {!ready && <p className="stage-msg">Loading player…</p>}
+    <main className={native ? "desk native" : "desk"}>
+      <div ref={frame.ref} style={frame.style} className={frame.mini ? "widget glass compact" : "widget glass"}>
+        {!frame.mini && !native && (
+          <button
+            type="button"
+            className="resize"
+            title="Drag or use arrow keys to resize. Click to reset."
+            aria-label="Resize player or reset size"
+            onKeyDown={frame.resizeKey}
+            onPointerDown={(ev) => frame.drag(ev, true)}
+            onClick={(ev) => {
+              if (!ev.detail) frame.reset();
+            }}
+          />
+        )}
+        <MiniPlayer
+          win={mini.win}
+          track={cur >= 0 ? q[cur] : undefined}
+          playing={playing}
+          time={time}
+          duration={duration}
+          liked={cur >= 0 && q[cur] ? isLiked(likes, q[cur].id) : false}
+          onToggle={togglePlay}
+          onPrev={goPrev}
+          onNext={() => goNext()}
+          onLike={() => cur >= 0 && q[cur] && toggleLike(q[cur])}
+        />
+        <header className="bar" onPointerDown={(ev) => frame.drag(ev)} onDoubleClick={frame.reset}>
+          <Link href="/" aria-label="Jubeline home">
+            <Brand />
+          </Link>
+          <Mascot open={openChat} state={chatState ?? (playing ? "listening" : "idle")} />
+          <div className="window-actions">
+            {frame.mini ? (
+              <Tool name="Restore player" icon={Maximize2} onClick={frame.restore} />
+            ) : (
+              <>
+                <Tool name="Minimize" icon={Minus} onClick={() => frame.hide("minimize")} />
+                <Tool name="Close" icon={X} onClick={() => frame.hide("close")} />
+              </>
+            )}
           </div>
+        </header>
+        <div className="decks">
+          <section className="deck" aria-label="Player">
+            {started ? (
+              <div className="screen" ref={stageRef} />
+            ) : (
+              <div className="sleeve">
+                <img src="/mascots/chill.webp" alt="" />
+              </div>
+            )}
+            <div className="now-title">
+              <div className="meta">
+                <strong className="title" title={track?.title}>
+                  {track?.title ?? "Nothing playing"}
+                </strong>
+                <span className="chan">{track?.channel ?? "Search for a song or ask Puff"}</span>
+              </div>
+              {track && (
+                <Tool
+                  name={liked ? "Unlike" : "Like"}
+                  icon={Heart}
+                  aria-pressed={liked}
+                  onClick={() => toggleLike(track)}
+                />
+              )}
+            </div>
+            <div className="seek">
+              <span>{fmtTime(shownTime)}</span>
+              <Slider
+                aria-label="Seek"
+                min={0}
+                max={Math.max(1, Math.floor(duration))}
+                value={Math.min(Math.floor(shownTime), Math.max(1, Math.floor(duration)))}
+                onChange={(ev) => setSeeking(Number(ev.target.value))}
+                onPointerUp={commitSeek}
+                onKeyUp={commitSeek}
+                onBlur={commitSeek}
+                disabled={!track || !duration}
+              />
+              <span>{fmtTime(duration)}</span>
+            </div>
+            <div className="transport">
+              <Tool name="Shuffle" icon={Shuffle} aria-pressed={shf} onClick={shuffleQ} />
+              <Tool name="Previous" icon={SkipBack} disabled={!track} onClick={goPrev} />
+              <Tool
+                name={playing ? "Pause" : "Play"}
+                icon={playing ? Pause : Play}
+                className="main-play"
+                disabled={!ready || !q.length}
+                onClick={togglePlay}
+              />
+              <Tool name="Next" icon={SkipForward} disabled={!q.length} onClick={next} />
+              <Tool
+                name={"Repeat " + rep}
+                icon={rep === "one" ? Repeat1 : Repeat}
+                aria-pressed={rep !== "off"}
+                onClick={cycle}
+              />
+            </div>
+            <div className="level">
+              <Tool name={vol ? "Mute" : "Unmute"} icon={vol ? Volume2 : VolumeX} onClick={mute} />
+              <Slider
+                aria-label="Volume"
+                min={0}
+                max={100}
+                value={vol}
+                onChange={(ev) => setVol(Number(ev.target.value))}
+              />
+              <span>{vol}%</span>
+            </div>
+          </section>
+          <section className="stack" ref={stack} aria-label="Library" hidden={frame.mini}>
+            <nav aria-label="Library views">
+              {tabs.map(([id, name, icon]) => (
+                <Tool
+                  key={id}
+                  name={name}
+                  icon={icon}
+                  aria-pressed={tab === id}
+                  onClick={() => {
+                    setTab(id);
+                    setNotice("");
+                  }}
+                />
+              ))}
+            </nav>
+            <div className="stack-body">
+              <h2>
+                {title}
+                {count !== null && <small> {count}</small>}
+              </h2>
+              {notice && (
+                <p className="notice" role="status">
+                  {notice}
+                </p>
+              )}
 
-          <div className="meta">
-            <strong className="title">{track?.title ?? "Nothing playing"}</strong>
-            <span className="chan">{track?.channel ?? "Search for a song to start"}</span>
-          </div>
-          {track && (
-            <button type="button" className={isLiked(likes, track.id) ? "ico on like" : "ico like"} aria-pressed={isLiked(likes, track.id)} onClick={() => toggleLike(track)}>
-              ♥ {isLiked(likes, track.id) ? "Liked" : "Like"}
-            </button>
-          )}
+              <div hidden={tab !== "puff"}>
+                <PuffChat getContext={puffContext} onActions={runActions} onState={setChatState} />
+              </div>
 
-          <div className="seek">
-            <span>{fmtTime(shownTime)}</span>
-            <input
-              type="range"
-              aria-label="Seek"
-              min={0}
-              max={Math.max(1, Math.floor(duration))}
-              value={Math.min(Math.floor(shownTime), Math.max(1, Math.floor(duration)))}
-              onChange={(e) => setSeeking(Number(e.target.value))}
-              onPointerUp={commitSeek}
-              onKeyUp={commitSeek}
-              onBlur={commitSeek}
-              disabled={!track}
-            />
-            <span>{fmtTime(duration)}</span>
-          </div>
+              {tab === "account" && (
+                <div className="row wrap">
+                  <InstallButton />
+                  <Link href="/remote">Phone remote</Link>
+                </div>
+              )}
+              {tab === "account" && (
+                <AccountPanel
+                  auth={auth}
+                  sync={sync.status}
+                  onSyncNow={() => void sync.syncNow()}
+                  onSignOut={() => void signOut()}
+                  remote={remote}
+                  mini={{
+                    supported: mini.supported,
+                    open: mini.win !== null,
+                    error: mini.error,
+                    onOpen: () => void mini.open(),
+                    onClose: mini.close,
+                  }}
+                />
+              )}
 
-          <div className="controls">
-            <button
-              type="button"
-              className={shf ? "ico on" : "ico"}
-              aria-pressed={shf}
-              onClick={() => setShf((s) => !s)}
-              title="Shuffle"
-            >
-              Shuffle
-            </button>
-            <button type="button" className="ico" onClick={goPrev} disabled={!track} aria-label="Previous">
-              ⏮
-            </button>
-            <button type="button" className="play" onClick={togglePlay} disabled={!ready || q.length === 0} aria-label={playing ? "Pause" : "Play"}>
-              {playing ? "⏸" : "▶"}
-            </button>
-            <button type="button" className="ico" onClick={() => goNext()} disabled={q.length === 0} aria-label="Next">
-              ⏭
-            </button>
-            <button
-              type="button"
-              className={rep !== "off" ? "ico on" : "ico"}
-              onClick={() => setRep((r) => (r === "off" ? "all" : r === "all" ? "one" : "off"))}
-              title="Repeat"
-            >
-              Repeat {rep === "off" ? "off" : rep === "all" ? "all" : "one"}
-            </button>
-          </div>
+              {tab === "likes" && (
+                <div className="panel">
+                  {likedTracks.length === 0 ? (
+                    <p className="hint">No likes yet. Tap Like under the player.</p>
+                  ) : (
+                    <>
+                      <div className="row">
+                        <button
+                          type="button"
+                          className="btn solid"
+                          onClick={() => playAll(likedTracks)}
+                          disabled={!ready}
+                        >
+                          Play all
+                        </button>
+                        <button type="button" className="btn" onClick={() => addToQueue(likedTracks)}>
+                          Add all
+                        </button>
+                      </div>
+                      <ul className="list">
+                        {likedTracks.map((t) => (
+                          <li key={t.id}>
+                            <TrackRow t={t}>
+                              <button type="button" className="btn solid" onClick={() => playNow(t)} disabled={!ready}>
+                                Play
+                              </button>
+                              <button type="button" className="btn" onClick={() => addToQueue([t])}>
+                                Add
+                              </button>
+                              <button
+                                type="button"
+                                className="btn sq"
+                                onClick={() => toggleLike(t)}
+                                aria-label="Remove like"
+                              >
+                                ✕
+                              </button>
+                            </TrackRow>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                </div>
+              )}
 
-          <label className="vol">
-            <span>Volume</span>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={vol}
-              onChange={(e) => setVol(Number(e.target.value))}
-              aria-label="Volume"
-            />
-          </label>
-        </section>
+              {tab === "history" && (
+                <div className="panel">
+                  {plays.length === 0 ? (
+                    <p className="hint">Songs you play show up here.</p>
+                  ) : (
+                    <ul className="list">
+                      {plays.map((h) => (
+                        <li key={`${h.track.id}-${h.at}`}>
+                          <TrackRow t={h.track}>
+                            <span className="hint">
+                              {new Date(h.at).toLocaleString([], {
+                                month: "short",
+                                day: "numeric",
+                                hour: "numeric",
+                                minute: "2-digit",
+                              })}
+                            </span>
+                            <button
+                              type="button"
+                              className="btn solid"
+                              onClick={() => playNow(h.track)}
+                              disabled={!ready}
+                            >
+                              Play
+                            </button>
+                            <button type="button" className="btn" onClick={() => addToQueue([h.track])}>
+                              Add
+                            </button>
+                          </TrackRow>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
 
-        <section className="side" aria-label="Library">
-          <div className="tabs" role="tablist">
-            {(["search", "queue", "playlists", "likes", "history", "puff", "account"] as Tab[]).map((t) => (
-              <button
-                key={t}
-                type="button"
-                role="tab"
-                aria-selected={tab === t}
-                className={tab === t ? "tab on" : "tab"}
-                onClick={() => setTab(t)}
-              >
-                {t === "search"
-                  ? "Search"
-                  : t === "queue"
-                    ? `Queue (${q.length})`
-                    : t === "puff"
-                      ? "Puff"
-                      : t === "likes"
-                        ? `Likes (${likedTracks.length})`
-                        : t === "history"
-                          ? "History"
-                          : t === "account"
-                            ? auth.usr
-                              ? "Account"
-                              : "Sign in"
-                            : `Playlists (${playlists.length})`}
-              </button>
-            ))}
-          </div>
-
-          {notice && (
-            <p className="notice" role="status">
-              {notice}
-            </p>
-          )}
-
-          <div hidden={tab !== "puff"}>
-            <PuffChat getContext={puffContext} onActions={runActions} onState={setChatState} />
-          </div>
-
-          {tab === "account" && (
-            <AccountPanel
-              auth={auth}
-              sync={sync.status}
-              onSyncNow={() => void sync.syncNow()}
-              onSignOut={() => void signOut()}
-              remote={remote}
-              mini={{ supported: mini.supported, open: mini.win !== null, error: mini.error, onOpen: () => void mini.open(), onClose: mini.close }}
-            />
-          )}
-
-          {tab === "likes" && (
-            <div className="panel">
-              {likedTracks.length === 0 ? (
-                <p className="hint">No likes yet. Tap Like under the player.</p>
-              ) : (
-                <>
-                  <div className="row">
-                    <button type="button" className="btn solid" onClick={() => playAll(likedTracks)} disabled={!ready}>
-                      Play all
+              {tab === "search" && (
+                <div className="panel">
+                  <form onSubmit={runSearch} className="row">
+                    <input
+                      type="search"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder="Song, artist or YouTube link"
+                      aria-label="Search"
+                      maxLength={200}
+                    />
+                    <button type="submit" className="btn solid" aria-label="Find songs" disabled={busy}>
+                      {busy ? "…" : <Icn icon={Search} />}
                     </button>
-                    <button type="button" className="btn" onClick={() => addToQueue(likedTracks)}>
-                      Add all
-                    </button>
-                  </div>
+                  </form>
+                  {!found && !busy && (
+                    <div className="discovery">
+                      <p>Paste a video or playlist link to add music without using a search.</p>
+                      <button type="button" onClick={openChat}>
+                        <Icn icon={MessageCircle} /> Ask Puff
+                      </button>
+                    </div>
+                  )}
+                  {remaining !== null && <p className="hint">{remaining} searches left today</p>}
+
+                  {found && found.kind !== "search" && found.tracks.length > 0 && (
+                    <div className="row">
+                      <button type="button" className="btn solid" onClick={() => playAll(found.tracks)}>
+                        Play all ({found.tracks.length})
+                      </button>
+                      <button type="button" className="btn" onClick={() => addToQueue(found.tracks)}>
+                        Add all
+                      </button>
+                    </div>
+                  )}
+
                   <ul className="list">
-                    {likedTracks.map((t) => (
-                      <li key={t.id}>
+                    {found?.tracks.map((t, i) => (
+                      <li key={`${t.id}-${i}`}>
                         <TrackRow t={t}>
                           <button type="button" className="btn solid" onClick={() => playNow(t)} disabled={!ready}>
                             Play
@@ -658,177 +890,161 @@ export default function Player() {
                           <button type="button" className="btn" onClick={() => addToQueue([t])}>
                             Add
                           </button>
-                          <button type="button" className="btn sq" onClick={() => toggleLike(t)} aria-label="Remove like">
-                            ✕
-                          </button>
                         </TrackRow>
                       </li>
                     ))}
                   </ul>
-                </>
-              )}
-            </div>
-          )}
-
-          {tab === "history" && (
-            <div className="panel">
-              {plays.length === 0 ? (
-                <p className="hint">Songs you play show up here.</p>
-              ) : (
-                <ul className="list">
-                  {plays.map((h) => (
-                    <li key={`${h.track.id}-${h.at}`}>
-                      <TrackRow t={h.track}>
-                        <span className="hint">{new Date(h.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
-                        <button type="button" className="btn solid" onClick={() => playNow(h.track)} disabled={!ready}>
-                          Play
-                        </button>
-                        <button type="button" className="btn" onClick={() => addToQueue([h.track])}>
-                          Add
-                        </button>
-                      </TrackRow>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-
-          {tab === "search" && (
-            <div className="panel">
-              <form onSubmit={runSearch} className="row">
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Song, artist, or paste a YouTube link"
-                  aria-label="Search"
-                  maxLength={200}
-                />
-                <button type="submit" className="btn solid" disabled={busy}>
-                  {busy ? "…" : "Go"}
-                </button>
-              </form>
-              {remaining !== null && <p className="hint">{remaining} searches left today</p>}
-
-              {found && found.kind !== "search" && found.tracks.length > 0 && (
-                <div className="row">
-                  <button type="button" className="btn solid" onClick={() => playAll(found.tracks)}>
-                    Play all ({found.tracks.length})
-                  </button>
-                  <button type="button" className="btn" onClick={() => addToQueue(found.tracks)}>
-                    Add all
-                  </button>
                 </div>
               )}
 
-              <ul className="list">
-                {found?.tracks.map((t, i) => (
-                  <li key={`${t.id}-${i}`}>
-                    <TrackRow t={t}>
-                      <button type="button" className="btn solid" onClick={() => playNow(t)} disabled={!ready}>
-                        Play
-                      </button>
-                      <button type="button" className="btn" onClick={() => addToQueue([t])}>
-                        Add
-                      </button>
-                    </TrackRow>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {tab === "queue" && (
-            <div className="panel">
-              {q.length === 0 ? (
-                <p className="hint">The queue is empty.</p>
-              ) : (
-                <>
-                  <div className="row">
-                    <button type="button" className="btn" onClick={clearQueue}>
-                      Clear queue
-                    </button>
-                  </div>
-                  <ul className="list">
-                    {q.map((t, i) => (
-                      <li key={`${t.id}-${i}`} className={i === cur ? "cur" : ""}>
-                        <TrackRow t={t}>
-                          <button type="button" className="btn" onClick={() => playIndex(i)} disabled={!ready} aria-label={`Play ${t.title}`}>
-                            Play
-                          </button>
-                          <button type="button" className="btn sq" onClick={() => shift(i, i - 1)} disabled={i === 0} aria-label="Move up">
-                            ↑
-                          </button>
-                          <button type="button" className="btn sq" onClick={() => shift(i, i + 1)} disabled={i === q.length - 1} aria-label="Move down">
-                            ↓
-                          </button>
-                          <button type="button" className="btn sq" onClick={() => dropFromQueue(i)} aria-label="Remove">
-                            ✕
-                          </button>
-                        </TrackRow>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </div>
-          )}
-
-          {tab === "playlists" && (
-            <div className="panel">
-              <form onSubmit={saveQueueAs} className="row">
-                <input
-                  value={plName}
-                  onChange={(e) => setPlName(e.target.value)}
-                  placeholder="Save the queue as…"
-                  aria-label="Playlist name"
-                  maxLength={60}
-                />
-                <button type="submit" className="btn solid" disabled={q.length === 0 || !plName.trim()}>
-                  Save
-                </button>
-              </form>
-              {playlists.length === 0 && <p className="hint">No playlists yet. Fill the queue, name it, and save.</p>}
-              <ul className="list">
-                {playlists.map((p) => (
-                  <li key={p.id} className="pl">
-                    <details>
-                      <summary>
-                        <strong>{p.name}</strong> <span className="hint">{p.tracks.length} songs</span>
-                      </summary>
-                      <ul className="list inner">
-                        {p.tracks.map((t, i) => (
-                          <li key={`${t.id}-${i}`}>
+              {tab === "queue" && (
+                <div className="panel">
+                  {q.length === 0 ? (
+                    <p className="hint">The queue is empty.</p>
+                  ) : (
+                    <>
+                      <div className="row">
+                        <button type="button" className="btn" onClick={clearQueue}>
+                          Clear queue
+                        </button>
+                      </div>
+                      <ul className="list">
+                        {q.map((t, i) => (
+                          <li key={`${t.id}-${i}`} className={i === cur ? "cur" : ""}>
                             <TrackRow t={t}>
-                              <button type="button" className="btn sq" onClick={() => dropFromPlaylist(p.id, i)} aria-label="Remove from playlist">
+                              <button
+                                type="button"
+                                className="btn"
+                                onClick={() => playIndex(i)}
+                                disabled={!ready}
+                                aria-label={`Play ${t.title}`}
+                              >
+                                Play
+                              </button>
+                              <button
+                                type="button"
+                                className="btn sq"
+                                onClick={() => shift(i, i - 1)}
+                                disabled={i === 0}
+                                aria-label="Move up"
+                              >
+                                ↑
+                              </button>
+                              <button
+                                type="button"
+                                className="btn sq"
+                                onClick={() => shift(i, i + 1)}
+                                disabled={i === q.length - 1}
+                                aria-label="Move down"
+                              >
+                                ↓
+                              </button>
+                              <button
+                                type="button"
+                                className="btn sq"
+                                onClick={() => dropFromQueue(i)}
+                                aria-label="Remove"
+                              >
                                 ✕
                               </button>
                             </TrackRow>
                           </li>
                         ))}
                       </ul>
-                    </details>
-                    <div className="row wrap">
-                      <button type="button" className="btn solid" onClick={() => playAll(p.tracks)} disabled={!ready || p.tracks.length === 0}>
-                        Play
-                      </button>
-                      <button type="button" className="btn" onClick={() => addToQueue(p.tracks)} disabled={p.tracks.length === 0}>
-                        Add to queue
-                      </button>
-                      <button type="button" className="btn" onClick={() => appendQueueTo(p.id)} disabled={q.length === 0}>
-                        Add queue here
-                      </button>
-                      <button type="button" className="btn" onClick={() => deletePlaylist(p.id)}>
-                        Delete
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {tab === "playlists" && (
+                <div className="panel">
+                  <form onSubmit={saveQueueAs} className="row">
+                    <input
+                      value={plName}
+                      onChange={(e) => setPlName(e.target.value)}
+                      placeholder="Save the queue as…"
+                      aria-label="Playlist name"
+                      maxLength={60}
+                    />
+                    <button type="submit" className="btn solid" disabled={q.length === 0 || !plName.trim()}>
+                      Save
+                    </button>
+                  </form>
+                  {playlists.length === 0 && (
+                    <p className="hint">No playlists yet. Fill the queue, name it, and save.</p>
+                  )}
+                  <ul className="list">
+                    {playlists.map((p) => (
+                      <li key={p.id} className="pl">
+                        <details>
+                          <summary>
+                            <strong>{p.name}</strong> <span className="hint">{p.tracks.length} songs</span>
+                          </summary>
+                          <ul className="list inner">
+                            {p.tracks.map((t, i) => (
+                              <li key={`${t.id}-${i}`}>
+                                <TrackRow t={t}>
+                                  <button
+                                    type="button"
+                                    className="btn sq"
+                                    onClick={() => dropFromPlaylist(p.id, i)}
+                                    aria-label="Remove from playlist"
+                                  >
+                                    ✕
+                                  </button>
+                                </TrackRow>
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                        <div className="row wrap">
+                          <button
+                            type="button"
+                            className="btn solid"
+                            onClick={() => playAll(p.tracks)}
+                            disabled={!ready || p.tracks.length === 0}
+                          >
+                            Play
+                          </button>
+                          <button
+                            type="button"
+                            className="btn"
+                            onClick={() => addToQueue(p.tracks)}
+                            disabled={p.tracks.length === 0}
+                          >
+                            Add to queue
+                          </button>
+                          <button
+                            type="button"
+                            className="btn"
+                            onClick={() => appendQueueTo(p.id)}
+                            disabled={q.length === 0}
+                          >
+                            Add queue here
+                          </button>
+                          <button type="button" className="btn" onClick={() => deletePlaylist(p.id)}>
+                            Delete
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
-          )}
-        </section>
+            <footer className="player-foot">
+              <Link href="/docs">Docs</Link>
+              <Link href="/privacy">Privacy</Link>
+              <Link href="/terms">Terms</Link>
+              {mini.supported && (
+                <Tool name="Pop out mini player" icon={PictureInPicture2} onClick={() => void mini.open()} />
+              )}
+              <Link className="tool gear" aria-label="Settings" href="/settings">
+                <Icn icon={Settings} />
+              </Link>
+            </footer>
+          </section>
+        </div>
       </div>
     </main>
   );
@@ -837,7 +1053,6 @@ export default function Player() {
 function TrackRow({ t, children }: { t: Track; children: React.ReactNode }) {
   return (
     <div className="track">
-
       <img src={t.thumb} alt="" width={56} height={42} loading="lazy" />
       <div className="info">
         <span className="t">{t.title}</span>
@@ -845,5 +1060,18 @@ function TrackRow({ t, children }: { t: Track; children: React.ReactNode }) {
       </div>
       <div className="acts">{children}</div>
     </div>
+  );
+}
+
+function Tool({
+  name,
+  icon,
+  className = "",
+  ...props
+}: React.ComponentProps<"button"> & { name: string; icon: LucideIcon }) {
+  return (
+    <button type="button" title={name} aria-label={name} className={"tool " + className} {...props}>
+      <Icn icon={icon} />
+    </button>
   );
 }

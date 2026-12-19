@@ -103,7 +103,7 @@ export default function AccountPanel({ auth, sync, onSyncNow, onSignOut, remote,
                   : "Remote is off."}
           </p>
           <p className="hint">
-            On your phone open <strong>{remoteUrl}</strong> and sign in with the same Google account, or pair with a code.
+            On your phone open <strong>{remoteUrl}</strong> and sign in with the same account, or pair with a code.
           </p>
           {pair ? (
             <p className="pair-code" aria-live="polite">

@@ -1,5 +1,6 @@
 "use client";
 
+import Brand from "@/shared/ui/brand";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -18,7 +19,7 @@ export default function LoginScreen() {
   return (
     <main className="app login">
       <header className="top">
-        <h1>Jubeline</h1>
+        <Link href="/"><Brand /></Link>
         <p>Music remote</p>
       </header>
       <section className="side login-card" aria-label="Sign in">
@@ -40,7 +41,7 @@ export default function LoginScreen() {
           </Link>
           <InstallButton />
         </div>
-      </section>
+      <small><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></small></section>
     </main>
   );
 }

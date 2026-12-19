@@ -23,9 +23,9 @@ const ROW: Record<MascotState, string> = {
   resting: "failed",
 };
 
-type Props = { state: MascotState; headphones: boolean; onError: () => void };
+type Props = { skin: string; state: MascotState; headphones: boolean; onError: () => void };
 
-export default function SpriteSkin({ state, headphones, onError }: Props) {
+export default function SpriteSkin({ skin, state, headphones, onError }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const latest = useRef({ state, headphones });
   latest.current = { state, headphones };
@@ -55,7 +55,8 @@ export default function SpriteSkin({ state, headphones, onError }: Props) {
     (async () => {
       try {
         const sheet = (await (await fetch(BASE + "puff.json")).json()) as Sheet;
-        const [withPhones, bare] = await Promise.all([load(BASE + sheet.file), load(BASE + sheet.withoutHeadphones)]);
+        const base=skin==="kit"?BASE:"/mascots/"+skin+"/";
+        const [withPhones, bare] = await Promise.all([load(base + sheet.file), load(base + sheet.withoutHeadphones)]);
         const el = canvas.current;
         if (dead || !el) return;
         const ctx = el.getContext("2d");
@@ -117,7 +118,7 @@ export default function SpriteSkin({ state, headphones, onError }: Props) {
       cancelAnimationFrame(raf);
       window.removeEventListener("pointermove", onMove);
     };
-  }, []);
+  }, [skin]);
 
   return <canvas ref={canvas} width={384} height={416} className="sprite-canvas" role="img" aria-label={`Puff, ${state}`} />;
 }

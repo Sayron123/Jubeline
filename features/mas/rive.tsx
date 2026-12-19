@@ -35,10 +35,11 @@ export default function RiveSkin({ src, buffer, state, onError }: Props) {
         const r = new Rive({
           ...(src ? { src } : { buffer }),
           canvas: canvas.current,
-          autoplay: true,
+          autoplay: false,
           autoBind: false,
           onLoad: () => {
             r.resizeDrawingSurfaceToCanvas();
+            if(matchMedia("(prefers-reduced-motion: reduce)").matches){r.drawFrame();return;}
             const names = r.stateMachineNames ?? [];
             if (names.length === 0) {
               const first = r.animationNames?.[0];
