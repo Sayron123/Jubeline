@@ -1,0 +1,19 @@
+node_modules
+.next
+.vercel
+next-env.d.ts
+*.tsbuildinfo
+
+# Secrets: never commit. Only .env.example is tracked.
+.env
+.env.*
+!.env.example
+
+# Supabase local files
+supabase/.temp/
+supabase/.branches/
+supabase/.env
+supabase/.env.*
+supabase/functions/.env
+supabase/functions/.env.*
+supabase/seed.local.sql
