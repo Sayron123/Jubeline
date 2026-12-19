@@ -10,7 +10,7 @@ export async function GET(req: Request) {
   const r = await searchTracks(q);
 
   if (r.ok) {
-    return NextResponse.json({ results: r.results, cached: r.cached, remaining: searchCap.remaining }, { headers: OK_HEADERS });
+    return NextResponse.json({ results: r.results, cached: r.cached, remaining: await searchCap.remaining() }, { headers: OK_HEADERS });
   }
   switch (r.reason) {
     case "bad_query":

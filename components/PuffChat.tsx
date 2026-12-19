@@ -7,6 +7,16 @@ import type { PuffAction, PuffContext, PuffResponse } from "@/lib/puffTypes";
 type Msg = { id: number; from: "you" | "puff"; text: string };
 
 const AI_KEY = "jubeline:puff:ai";
+const MAX_VOICE_MS = 8000;
+const VOICE_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
+
+const toBase64 = (blob: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(",")[1] ?? "");
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
 
 type Props = {
   getContext: () => PuffContext;
@@ -22,6 +32,9 @@ export default function PuffChat({ getContext, onActions, onState }: Props) {
   const [aiOn, setAiOn] = useState(true);
   const [aiLeft, setAiLeft] = useState<number | null>(null);
   const [resting, setResting] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const stopTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const idRef = useRef(1);
   const typing = useRef<ReturnType<typeof setTimeout>>(undefined);
   const speak = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -36,6 +49,8 @@ export default function PuffChat({ getContext, onActions, onState }: Props) {
     return () => {
       clearTimeout(typing.current);
       clearTimeout(speak.current);
+      clearTimeout(stopTimer.current);
+      if (recorder.current?.state === "recording") recorder.current.stop();
       stateCb.current(null);
     };
   }, []);
@@ -67,21 +82,18 @@ export default function PuffChat({ getContext, onActions, onState }: Props) {
     typing.current = setTimeout(() => stateCb.current(null), 2500);
   };
 
-  const send = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const message = input.trim();
-    if (!message || busy) return;
+  // One round trip to Puff: typed text or a recorded clip.
+  const ask = async (payload: { message?: string; audio?: { mime: string; data: string } }, shown: string) => {
     clearTimeout(typing.current);
     clearTimeout(speak.current);
-    setInput("");
-    say("you", message);
+    say("you", shown);
     setBusy(true);
     stateCb.current("thinking");
     try {
       const res = await fetch("/api/puff", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ message, ai: aiOn, context: getContext() }),
+        body: JSON.stringify({ ...payload, ai: aiOn, context: getContext() }),
       });
       const body = (await res.json()) as PuffResponse;
       if (typeof body.aiRemaining === "number") setAiLeft(body.aiRemaining);
@@ -96,6 +108,63 @@ export default function PuffChat({ getContext, onActions, onState }: Props) {
     } finally {
       setBusy(false);
     }
+  };
+
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const message = input.trim();
+    if (!message || busy) return;
+    setInput("");
+    await ask({ message }, message);
+  };
+
+  // Voice test: record up to 8 seconds, send the clip to Gemini, which hears and acts.
+  const stopVoice = () => {
+    clearTimeout(stopTimer.current);
+    if (recorder.current?.state === "recording") recorder.current.stop();
+  };
+
+  const startVoice = async () => {
+    if (busy || recording) return;
+    if (!aiOn) {
+      say("puff", "Turn on AI to use your voice.");
+      return;
+    }
+    if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      say("puff", "This browser can't record audio.");
+      return;
+    }
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      say("puff", "I need microphone access to hear you.");
+      return;
+    }
+    const type = VOICE_TYPES.find((t) => MediaRecorder.isTypeSupported(t));
+    const mr = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: 24000 });
+    const chunks: Blob[] = [];
+    mr.ondataavailable = (ev) => ev.data.size > 0 && chunks.push(ev.data);
+    mr.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop());
+      setRecording(false);
+      stateCb.current(null);
+      const blob = new Blob(chunks, { type: mr.mimeType || type || "audio/webm" });
+      if (blob.size < 1500) {
+        say("puff", "I didn't hear anything. Tap the mic and speak.");
+        return;
+      }
+      try {
+        await ask({ audio: { mime: blob.type, data: await toBase64(blob) } }, "🎤 (voice message)");
+      } catch {
+        say("puff", "I couldn't read the recording.");
+      }
+    };
+    recorder.current = mr;
+    mr.start();
+    setRecording(true);
+    stateCb.current("listening");
+    stopTimer.current = setTimeout(stopVoice, MAX_VOICE_MS);
   };
 
   const status = !aiOn ? "AI off. Simple commands only." : resting ? "Puff is resting. Simple commands still work." : aiLeft !== null ? `AI on · ${aiLeft} AI calls left today` : "AI on";
@@ -121,7 +190,18 @@ export default function PuffChat({ getContext, onActions, onState }: Props) {
           maxLength={300}
           autoComplete="off"
         />
-        <button type="submit" className="btn solid" disabled={busy || !input.trim()}>
+        <button
+          type="button"
+          className={recording ? "btn solid" : "btn"}
+          onClick={recording ? stopVoice : startVoice}
+          disabled={busy}
+          aria-pressed={recording}
+          aria-label={recording ? "Stop recording" : "Speak to Puff"}
+          title="Speak to Puff"
+        >
+          {recording ? "Stop" : "🎤"}
+        </button>
+        <button type="submit" className="btn solid" disabled={busy || recording || !input.trim()}>
           {busy ? "…" : "Send"}
         </button>
       </form>
@@ -132,7 +212,7 @@ export default function PuffChat({ getContext, onActions, onState }: Props) {
       <p className="hint" role="status">
         {status}
       </p>
-      {aiOn && <p className="hint">With AI on, your message and the current song title go to Google Gemini. Don&apos;t type private info.</p>}
+      {aiOn && <p className="hint">With AI on, your message (or voice clip) and the current song title go to Google Gemini. Don&apos;t share private info.</p>}
     </div>
   );
 }

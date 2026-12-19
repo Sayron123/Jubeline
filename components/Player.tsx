@@ -3,17 +3,24 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fmtTime } from "@/lib/format";
 import { applyVolume, insertNext } from "@/lib/puffActions";
+import { addHistory, isLiked, setLike } from "@/lib/merge";
 import type { PuffAction, PuffContext } from "@/lib/puffTypes";
+import { buildState, type RemoteCmd } from "@/lib/remoteProtocol";
 import { move, nextIndex, prevIndex, removeAt } from "@/lib/queue";
 import { EMPTY, load, save } from "@/lib/storage";
-import type { Playlist, RepeatMode, Track } from "@/lib/types";
+import type { HistoryItem, Like, Playlist, RepeatMode, Track } from "@/lib/types";
+import { useAuth } from "@/lib/useAuth";
+import { useRemoteHost } from "@/lib/useRemoteHost";
+import { useSync } from "@/lib/useSync";
 import type { MascotState } from "@/lib/mascot";
 import { parsePlaylistId, parseVideoId } from "@/lib/youtube";
+import AccountPanel from "./AccountPanel";
 import Mascot from "./Mascot";
+import MiniPlayer, { useMiniWindow } from "./MiniPlayer";
 import PuffChat from "./PuffChat";
 import { YT_STATE, loadYouTubeApi, type YTPlayer } from "./youtube-api";
 
-type Tab = "search" | "queue" | "playlists" | "puff";
+type Tab = "search" | "queue" | "playlists" | "likes" | "history" | "puff" | "account";
 type Found = { tracks: Track[]; kind: "search" | "playlist" | "video" };
 
 // Error codes where the embed cannot play this video: skip it.
@@ -32,7 +39,12 @@ export default function Player() {
   const [shuffle, setShuffle] = useState(EMPTY.shuffle);
   const [repeat, setRepeat] = useState<RepeatMode>(EMPTY.repeat);
   const [volume, setVolume] = useState(EMPTY.volume);
-  const [playlists, setPlaylists] = useState<Playlist[]>(EMPTY.playlists);
+  // Includes removed playlists (deleted: true) so the removal can sync.
+  const [allPlaylists, setPlaylists] = useState<Playlist[]>(EMPTY.playlists);
+  const [likes, setLikes] = useState<Like[]>(EMPTY.likes);
+  const [plays, setPlays] = useState<HistoryItem[]>(EMPTY.history);
+  const playlists = allPlaylists.filter((p) => !p.deleted);
+  const pendingLog = useRef<Track | null>(null);
 
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
@@ -61,12 +73,14 @@ export default function Player() {
     setRepeat(s.repeat);
     setVolume(s.volume);
     setPlaylists(s.playlists);
+    setLikes(s.likes);
+    setPlays(s.history);
     setHydrated(true);
   }, []);
 
   useEffect(() => {
-    if (hydrated) save({ queue, current, volume, shuffle, repeat, playlists });
-  }, [hydrated, queue, current, volume, shuffle, repeat, playlists]);
+    if (hydrated) save({ queue, current, volume, shuffle, repeat, playlists: allPlaylists, likes, history: plays });
+  }, [hydrated, queue, current, volume, shuffle, repeat, allPlaylists, likes, plays]);
 
   // ---- playback ------------------------------------------------------------
   const playIndex = useCallback((i: number, list?: Track[], remember = true) => {
@@ -81,6 +95,7 @@ export default function Player() {
     setCurrent(i);
     setNotice("");
     loadedId.current = track.id;
+    pendingLog.current = track;
     p.loadVideoById(track.id);
   }, []);
 
@@ -129,8 +144,14 @@ export default function Player() {
               setReady(true);
             },
             onStateChange: (e) => {
-              if (e.data === YT_STATE.PLAYING) setPlaying(true);
-              else if (e.data === YT_STATE.PAUSED) setPlaying(false);
+              if (e.data === YT_STATE.PLAYING) {
+                setPlaying(true);
+                const t = pendingLog.current;
+                if (t) {
+                  pendingLog.current = null;
+                  setPlays((h) => addHistory(h, { track: t, at: Date.now() }));
+                }
+              } else if (e.data === YT_STATE.PAUSED) setPlaying(false);
               else if (e.data === YT_STATE.ENDED) {
                 setPlaying(false);
                 goNext(true);
@@ -216,6 +237,7 @@ export default function Player() {
     setCurrent(at);
     setNotice("");
     loadedId.current = t.id;
+    pendingLog.current = t;
     playerRef.current?.loadVideoById(t.id);
   };
 
@@ -323,6 +345,63 @@ export default function Player() {
     };
   };
 
+  // ---- account, sync, remote, mini player -----------------------------------
+  const auth = useAuth();
+  const sync = useSync({
+    userId: auth.user?.id ?? null,
+    hydrated,
+    library: { playlists: allPlaylists, likes, history: plays },
+    apply: (m) => {
+      setPlaylists(m.playlists);
+      setLikes(m.likes);
+      setPlays(m.history);
+    },
+  });
+
+  const runRemote = (c: RemoteCmd) => {
+    const p = playerRef.current;
+    switch (c.t) {
+      case "toggle":
+        togglePlay();
+        break;
+      case "next":
+        goNext();
+        break;
+      case "prev":
+        goPrev();
+        break;
+      case "seek":
+        p?.seekTo(c.to, true);
+        setTime(c.to);
+        break;
+      case "volume":
+        live.current = { ...live.current, volume: c.set };
+        setVolume(c.set);
+        break;
+      case "shuffle":
+        setShuffle(c.on);
+        break;
+      case "repeat":
+        setRepeat(c.mode);
+        break;
+      case "play":
+        playNow(c.track);
+        break;
+      case "queue":
+        runActions([{ type: "queue", track: c.track, position: "end" }]);
+        break;
+      case "playIndex":
+        if (c.i < live.current.queue.length) playIndex(c.i);
+        break;
+    }
+  };
+  const remote = useRemoteHost({
+    userId: auth.user?.id ?? null,
+    getState: () => buildState({ playing, queue, current, time, duration, volume, shuffle, repeat }),
+    onCmd: runRemote,
+  });
+  const mini = useMiniWindow();
+
   // ---- search --------------------------------------------------------------
   const runSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -361,7 +440,7 @@ export default function Player() {
     e.preventDefault();
     const name = plName.trim();
     if (!name || queue.length === 0) return;
-    setPlaylists((p) => [...p, { id: crypto.randomUUID(), name, tracks: queue }]);
+    setPlaylists((p) => [...p, { id: crypto.randomUUID(), name, tracks: queue, updatedAt: Date.now() }]);
     setPlName("");
     setNotice(`Saved "${name}".`);
   };
@@ -371,14 +450,20 @@ export default function Player() {
       all.map((p) => {
         if (p.id !== id) return p;
         const have = new Set(p.tracks.map((t) => t.id));
-        return { ...p, tracks: [...p.tracks, ...queue.filter((t) => !have.has(t.id))] };
+        return { ...p, tracks: [...p.tracks, ...queue.filter((t) => !have.has(t.id))], updatedAt: Date.now() };
       }),
     );
 
   const dropFromPlaylist = (id: string, trackIndex: number) =>
-    setPlaylists((all) => all.map((p) => (p.id === id ? { ...p, tracks: p.tracks.filter((_, i) => i !== trackIndex) } : p)));
+    setPlaylists((all) => all.map((p) => (p.id === id ? { ...p, tracks: p.tracks.filter((_, i) => i !== trackIndex), updatedAt: Date.now() } : p)));
 
-  const deletePlaylist = (id: string) => setPlaylists((all) => all.filter((p) => p.id !== id));
+  // Kept as a removed entry so the deletion reaches your other devices.
+  const deletePlaylist = (id: string) =>
+    setPlaylists((all) => all.map((p) => (p.id === id ? { ...p, tracks: [], deleted: true, updatedAt: Date.now() } : p)));
+
+  // ---- likes ---------------------------------------------------------------
+  const toggleLike = (t: Track) => setLikes((l) => setLike(l, t, !isLiked(l, t.id)));
+  const likedTracks = likes.filter((l) => l.liked).map((l) => l.track);
 
   // ---- view ----------------------------------------------------------------
   const track = current >= 0 ? queue[current] : undefined;
@@ -387,6 +472,18 @@ export default function Player() {
   return (
     <main className="app">
       <Mascot state={chatState ?? (playing ? "listening" : "idle")} />
+      <MiniPlayer
+        win={mini.win}
+        track={current >= 0 ? queue[current] : undefined}
+        playing={playing}
+        time={time}
+        duration={duration}
+        liked={current >= 0 && queue[current] ? isLiked(likes, queue[current].id) : false}
+        onToggle={togglePlay}
+        onPrev={goPrev}
+        onNext={() => goNext()}
+        onLike={() => current >= 0 && queue[current] && toggleLike(queue[current])}
+      />
       <header className="top">
         <h1>Jubeline</h1>
         <p>Music remote</p>
@@ -402,6 +499,11 @@ export default function Player() {
             <strong className="title">{track?.title ?? "Nothing playing"}</strong>
             <span className="chan">{track?.channel ?? "Search for a song to start"}</span>
           </div>
+          {track && (
+            <button type="button" className={isLiked(likes, track.id) ? "ico on like" : "ico like"} aria-pressed={isLiked(likes, track.id)} onClick={() => toggleLike(track)}>
+              ♥ {isLiked(likes, track.id) ? "Liked" : "Like"}
+            </button>
+          )}
 
           <div className="seek">
             <span>{fmtTime(shownTime)}</span>
@@ -464,7 +566,7 @@ export default function Player() {
 
         <section className="side" aria-label="Library">
           <div className="tabs" role="tablist">
-            {(["search", "queue", "playlists", "puff"] as Tab[]).map((t) => (
+            {(["search", "queue", "playlists", "likes", "history", "puff", "account"] as Tab[]).map((t) => (
               <button
                 key={t}
                 type="button"
@@ -473,7 +575,21 @@ export default function Player() {
                 className={tab === t ? "tab on" : "tab"}
                 onClick={() => setTab(t)}
               >
-                {t === "search" ? "Search" : t === "queue" ? `Queue (${queue.length})` : t === "puff" ? "Puff" : `Playlists (${playlists.length})`}
+                {t === "search"
+                  ? "Search"
+                  : t === "queue"
+                    ? `Queue (${queue.length})`
+                    : t === "puff"
+                      ? "Puff"
+                      : t === "likes"
+                        ? `Likes (${likedTracks.length})`
+                        : t === "history"
+                          ? "History"
+                          : t === "account"
+                            ? auth.user
+                              ? "Account"
+                              : "Sign in"
+                            : `Playlists (${playlists.length})`}
               </button>
             ))}
           </div>
@@ -488,6 +604,76 @@ export default function Player() {
           <div hidden={tab !== "puff"}>
             <PuffChat getContext={puffContext} onActions={runActions} onState={setChatState} />
           </div>
+
+          {tab === "account" && (
+            <AccountPanel
+              auth={auth}
+              sync={sync.status}
+              onSyncNow={() => void sync.syncNow()}
+              remote={remote}
+              mini={{ supported: mini.supported, open: mini.win !== null, error: mini.error, onOpen: () => void mini.open(), onClose: mini.close }}
+            />
+          )}
+
+          {tab === "likes" && (
+            <div className="panel">
+              {likedTracks.length === 0 ? (
+                <p className="hint">No likes yet. Tap Like under the player.</p>
+              ) : (
+                <>
+                  <div className="row">
+                    <button type="button" className="btn solid" onClick={() => playAll(likedTracks)} disabled={!ready}>
+                      Play all
+                    </button>
+                    <button type="button" className="btn" onClick={() => addToQueue(likedTracks)}>
+                      Add all
+                    </button>
+                  </div>
+                  <ul className="list">
+                    {likedTracks.map((t) => (
+                      <li key={t.id}>
+                        <TrackRow t={t}>
+                          <button type="button" className="btn solid" onClick={() => playNow(t)} disabled={!ready}>
+                            Play
+                          </button>
+                          <button type="button" className="btn" onClick={() => addToQueue([t])}>
+                            Add
+                          </button>
+                          <button type="button" className="btn sq" onClick={() => toggleLike(t)} aria-label="Remove like">
+                            ✕
+                          </button>
+                        </TrackRow>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+          )}
+
+          {tab === "history" && (
+            <div className="panel">
+              {plays.length === 0 ? (
+                <p className="hint">Songs you play show up here.</p>
+              ) : (
+                <ul className="list">
+                  {plays.map((h) => (
+                    <li key={`${h.track.id}-${h.at}`}>
+                      <TrackRow t={h.track}>
+                        <span className="hint">{new Date(h.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
+                        <button type="button" className="btn solid" onClick={() => playNow(h.track)} disabled={!ready}>
+                          Play
+                        </button>
+                        <button type="button" className="btn" onClick={() => addToQueue([h.track])}>
+                          Add
+                        </button>
+                      </TrackRow>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
 
           {tab === "search" && (
             <div className="panel">

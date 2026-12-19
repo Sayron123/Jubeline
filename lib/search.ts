@@ -12,10 +12,10 @@ export async function searchTracks(raw: string): Promise<SearchOutcome> {
   if (q.length < 2 || q.length > 100) return { ok: false, reason: "bad_query" };
 
   const key = q.toLowerCase();
-  const hit = searchCache.get(key);
+  const hit = await searchCache.get(key);
   if (hit) return { ok: true, results: hit, cached: true };
 
-  if (!searchCap.take()) return { ok: false, reason: "cap" };
+  if (!(await searchCap.take())) return { ok: false, reason: "cap" };
 
   try {
     const json = await ytFetch<Parameters<typeof parseSearch>[0]>("search", {
@@ -27,12 +27,12 @@ export async function searchTracks(raw: string): Promise<SearchOutcome> {
       q,
     });
     const results = parseSearch(json);
-    searchCache.set(key, results);
+    await searchCache.set(key, results);
     return { ok: true, results, cached: false };
   } catch (e) {
     if (e instanceof YouTubeError) {
       if (e.quota) {
-        searchCap.lock();
+        await searchCap.lock();
         return { ok: false, reason: "cap" };
       }
       if (e.status === 503) return { ok: false, reason: "no_key" };
