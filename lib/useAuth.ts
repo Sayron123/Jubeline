@@ -9,11 +9,12 @@ export type Auth = {
   ready: boolean;
   configured: boolean;
   session: Session | null;
-  /** Signed in with Google (not an anonymous guest). */
+  /** Signed in with an account (not an anonymous guest). */
   user: { id: string; email: string } | null;
   /** true after the user opened a password reset link */
   recovering: boolean;
   signInWithGoogle: () => Promise<string | null>;
+  signInWithGitHub: () => Promise<string | null>;
   /** Each returns { error } or { notice } text for the user. */
   signUpWithEmail: (email: string, password: string) => Promise<AuthResult>;
   signInWithEmail: (email: string, password: string) => Promise<AuthResult>;
@@ -65,11 +66,16 @@ export function useAuth(): Auth {
     };
   }, [sb]);
 
-  const signInWithGoogle = useCallback(async () => {
-    if (!sb) return "Login is not set up yet.";
-    const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin + window.location.pathname } });
-    return error ? error.message : null;
-  }, [sb]);
+  const signInWithProvider = useCallback(
+    async (provider: "google" | "github") => {
+      if (!sb) return "Login is not set up yet.";
+      const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin + window.location.pathname } });
+      return error ? error.message : null;
+    },
+    [sb],
+  );
+  const signInWithGoogle = useCallback(() => signInWithProvider("google"), [signInWithProvider]);
+  const signInWithGitHub = useCallback(() => signInWithProvider("github"), [signInWithProvider]);
 
   const signUpWithEmail = useCallback(
     async (email: string, password: string): Promise<AuthResult> => {
@@ -128,6 +134,7 @@ export function useAuth(): Auth {
     user,
     recovering,
     signInWithGoogle,
+    signInWithGitHub,
     signUpWithEmail,
     signInWithEmail,
     resetPassword,

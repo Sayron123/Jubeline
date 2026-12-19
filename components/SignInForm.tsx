@@ -5,7 +5,7 @@ import { MIN_PASSWORD, type Auth } from "@/lib/useAuth";
 
 type Props = { auth: Auth; google?: boolean };
 
-/** Google button plus email and password sign in / sign up / forgot password. */
+/** Google and GitHub buttons plus email and password sign in / sign up / forgot password. */
 export default function SignInForm({ auth, google = true }: Props) {
   const [mode, setMode] = useState<"in" | "up">("in");
   const [email, setEmail] = useState("");
@@ -27,8 +27,8 @@ export default function SignInForm({ auth, google = true }: Props) {
     }
   };
 
-  const google_ = async () => {
-    const err = await auth.signInWithGoogle();
+  const oauth = async (start: () => Promise<string | null>) => {
+    const err = await start();
     if (err) setMsg({ text: err, bad: true });
   };
 
@@ -45,8 +45,11 @@ export default function SignInForm({ auth, google = true }: Props) {
     <div className="panel">
       {google && (
         <>
-          <button type="button" className="btn solid" onClick={google_} disabled={!auth.ready}>
+          <button type="button" className="btn solid" onClick={() => oauth(auth.signInWithGoogle)} disabled={!auth.ready}>
             Continue with Google
+          </button>
+          <button type="button" className="btn solid" onClick={() => oauth(auth.signInWithGitHub)} disabled={!auth.ready}>
+            Continue with GitHub
           </button>
           <p className="hint">or with email</p>
         </>
