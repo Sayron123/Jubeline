@@ -205,7 +205,7 @@ function Controller({ owner }: { owner: string }) {
     setBusy(true);
     setNote("");
     try {
-      const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, { headers: await authHeaders() });
+      const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, { headers: await authHeaders(),redirect:"error" });
       const body = await res.json();
       if (!res.ok) {
         setFound([]);

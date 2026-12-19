@@ -416,3 +416,19 @@ a.tool:hover,
     display: none;
   }
 }
+
+.desk:has([data-settings]) {
+  gap: 56px;
+  grid-template-columns: 100%;
+  align-content: center;
+}
+.desk:has([data-settings]) .widget {
+  left: 0 !important;
+  top: 0 !important;
+}
+@media (max-width: 749px) {
+  .desk:has([data-settings]) {
+    display: grid;
+    justify-items: center;
+  }
+}

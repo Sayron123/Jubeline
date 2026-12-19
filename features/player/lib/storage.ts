@@ -14,14 +14,30 @@ export type Saved = {
   history: HistoryItem[];
 };
 
-export const EMPTY: Saved = { queue: [], current: -1, volume: 80, shuffle: false, repeat: "off", playlists: [], likes: [], history: [] };
+export const EMPTY: Saved = {
+  queue: [],
+  current: -1,
+  volume: 80,
+  shuffle: false,
+  repeat: "off",
+  playlists: [],
+  likes: [],
+  history: [],
+};
 
 const isTrack = (t: unknown): t is Track =>
   !!t && typeof t === "object" && typeof (t as Track).id === "string" && typeof (t as Track).title === "string";
 
-export function load(): Saved {
+export function load(id?: string): Saved {
   try {
-    const raw = localStorage.getItem(KEY);
+    const owner = localStorage.getItem("jubeline:sync-owner");
+    if (owner) {
+      const old = localStorage.getItem(KEY);
+      if (old && !localStorage.getItem(KEY + ":" + owner)) localStorage.setItem(KEY + ":" + owner, old);
+      localStorage.removeItem(KEY);
+      localStorage.removeItem("jubeline:sync-owner");
+    }
+    const raw = (id && localStorage.getItem(KEY + ":" + id)) || localStorage.getItem(KEY);
     if (!raw) return EMPTY;
     const d = JSON.parse(raw) as Partial<Saved>;
     const q = Array.isArray(d.queue) ? d.queue.filter(isTrack) : [];
@@ -37,7 +53,9 @@ export function load(): Saved {
             .map((p) => ({ ...p, tracks: p.tracks.filter(isTrack) }))
         : [],
       likes: Array.isArray(d.likes)
-        ? d.likes.filter((l) => l && isTrack(l.track) && typeof l.updatedAt === "number").map((l) => ({ track: l.track, liked: l.liked !== false, updatedAt: l.updatedAt }))
+        ? d.likes
+            .filter((l) => l && isTrack(l.track) && typeof l.updatedAt === "number")
+            .map((l) => ({ track: l.track, liked: l.liked !== false, updatedAt: l.updatedAt }))
         : [],
       history: Array.isArray(d.history)
         ? d.history.filter((h) => h && isTrack(h.track) && typeof h.at === "number").slice(0, HISTORY_MAX)
@@ -48,10 +66,8 @@ export function load(): Saved {
   }
 }
 
-export function save(s: Saved) {
+export function save(s: Saved, id?: string) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
-  } catch {
-
-  }
+    localStorage.setItem(id ? KEY + ":" + id : KEY, JSON.stringify(s));
+  } catch {}
 }

@@ -35,7 +35,7 @@ export async function verifyToken(token: string): Promise<string | null> {
   return id;
 }
 
-async function hashIp(ip: string): Promise<string> {
+export async function hashIp(ip: string): Promise<string> {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`jubeline:${ip}`));
   return Array.from(new Uint8Array(buf).slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
 }

@@ -12,11 +12,12 @@ import { EMPTY, load, save } from "@/features/player/lib/storage";
 import type { HistoryItem, Like, Plist, RepeatMode, Track } from "@/shared/lib/types";
 import { useAuth } from "@/features/auth/auth";
 import { useRemoteHost } from "@/features/remote/host";
-import { OWNER_KEY, useSync } from "@/features/plist/use-sync";
+import { useSync } from "@/features/plist/use-sync";
 import type { MascotState } from "@/features/mas/prefs";
 import { parsePlaylistId, parseVideoId } from "@/features/player/lib/youtube";
 import { useFrame } from "../hooks/frame";
 import { useShortcuts } from "../hooks/shortcuts";
+import PrefPanel from "@/features/settings/panel";
 import { useCfg } from "@/features/settings/provider";
 import { desktop } from "@/features/dev/bridge";
 import { Icn, Slider } from "@/shared/ui";
@@ -69,7 +70,21 @@ const tabs: [Tab, string, LucideIcon][] = [
 const SKIP_ERRORS = [2, 5, 100, 101, 150];
 
 export default function Player() {
+  const auth = useAuth();
+  if (!auth.ready)
+    return (
+      <main className="desk" aria-busy="true">
+        <Brand />
+      </main>
+    );
+  return <WindowPlayer key={auth.usr?.id ?? "guest"} auth={auth} />;
+}
+
+function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
+  const id = auth.usr?.id;
   const frame = useFrame();
+  const [prefs, setPrefs] = useState(false);
+  const gear = useRef<HTMLButtonElement>(null);
   const { cfg } = useCfg();
   const [native, setNative] = useState(false);
   const [started, setStarted] = useState(false);
@@ -113,7 +128,7 @@ export default function Player() {
 
   useEffect(() => {
     setNative(desktop());
-    const s = load();
+    const s = load(id);
     setQ(s.queue);
     setCur(s.current);
     setShf(s.shuffle);
@@ -123,21 +138,24 @@ export default function Player() {
     setLikes(s.likes);
     setPlays(s.history);
     setHydrated(true);
-  }, []);
+  }, [id]);
 
   useEffect(() => {
     if (hydrated)
-      save({
-        queue: q,
-        current: cur,
-        volume: vol,
-        shuffle: shf,
-        repeat: rep,
-        playlists: allPlaylists,
-        likes,
-        history: plays,
-      });
-  }, [hydrated, q, cur, vol, shf, rep, allPlaylists, likes, plays]);
+      save(
+        {
+          queue: q,
+          current: cur,
+          volume: vol,
+          shuffle: shf,
+          repeat: rep,
+          playlists: allPlaylists,
+          likes,
+          history: plays,
+        },
+        id,
+      );
+  }, [id, hydrated, q, cur, vol, shf, rep, allPlaylists, likes, plays]);
 
   const playIndex = useCallback((i: number, list?: Track[], remember = true) => {
     const q = list ?? live.current.queue;
@@ -161,7 +179,7 @@ export default function Player() {
       const { queue: q, current: c, shuffle: sh, repeat: rp } = live.current;
       const n = nextIndex({ length: q.length, index: c, shuffle: sh, repeat: auto ? rp : rp === "one" ? "all" : rp });
       if (n === null) {
-        setPlaying(false);
+        if (auto) setPlaying(false);
         return;
       }
       playIndex(n);
@@ -417,7 +435,6 @@ export default function Player() {
     };
   };
 
-  const auth = useAuth();
   const sync = useSync({
     userId: auth.usr?.id ?? null,
     hydrated,
@@ -441,7 +458,7 @@ export default function Player() {
       setLikes([]);
       setPlays([]);
       try {
-        localStorage.removeItem(OWNER_KEY);
+        localStorage.removeItem("jubeline:v1:" + id);
       } catch {}
     } else {
       setNotice("Signed out. Some changes could not upload yet, so they stayed on this device.");
@@ -507,9 +524,9 @@ export default function Player() {
     setBusy(true);
     setNotice("");
     try {
-      const res = await fetch(url, { headers: url.startsWith("/api/search") ? await authHeaders() : undefined });
+      const res = await fetch(url, { headers: await authHeaders(), redirect: "error" });
       const body = await res.json();
-      if (typeof body.remaining === "number") setRemaining(body.remaining);
+      setRemaining(typeof body.remaining === "number" ? body.remaining : null);
       if (!res.ok) {
         setFound(null);
         setNotice(body.message ?? "Something went wrong.");
@@ -1039,13 +1056,29 @@ export default function Player() {
               {mini.supported && (
                 <Tool name="Pop out mini player" icon={PictureInPicture2} onClick={() => void mini.open()} />
               )}
-              <Link className="tool gear" aria-label="Settings" href="/settings">
+              <button
+                className="tool gear"
+                type="button"
+                ref={gear}
+                aria-label="Settings"
+                aria-expanded={prefs}
+                onClick={() => setPrefs(!prefs)}
+              >
                 <Icn icon={Settings} />
-              </Link>
+              </button>
             </footer>
           </section>
         </div>
       </div>
+      {prefs && (
+        <PrefPanel
+          beforeLeave={sync.flush}
+          onClose={() => {
+            setPrefs(false);
+            gear.current?.focus();
+          }}
+        />
+      )}
     </main>
   );
 }

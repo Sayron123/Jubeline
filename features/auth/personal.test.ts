@@ -1,0 +1,16 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { personal } from "./personal.ts";
+
+test("personal keys are scoped to a single HTTPS request and provider", () => {
+  const headers = { "x-youtube-key": "test-placeholder" };
+  const req = new Request("https://example.com", { headers });
+  assert.equal(personal(req, "youtube"), headers["x-youtube-key"]);
+  assert.equal(personal(req, "gemini"), null);
+  assert.equal(personal(new Request("http://localhost", { headers }), "youtube"), false);
+  assert.equal(
+    personal(new Request("http://server", { headers: { ...headers, "x-forwarded-proto": "https" } }), "youtube"),
+    headers["x-youtube-key"],
+  );
+  assert.equal(personal(new Request("https://example.com", { headers: { "x-youtube-key": "!" } }), "youtube"), false);
+});

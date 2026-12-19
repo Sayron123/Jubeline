@@ -44,16 +44,12 @@ function toTrack(id: string, s: Snippet): Track {
   return {
     id,
     title: decodeEntities(s.title ?? "Untitled"),
-    channel: decodeEntities(
-      (s.videoOwnerChannelTitle ?? s.channelTitle ?? "").replace(/ - Topic$/, ""),
-    ),
+    channel: decodeEntities((s.videoOwnerChannelTitle ?? s.channelTitle ?? "").replace(/ - Topic$/, "")),
     thumb: thumbOf(s, id),
   };
 }
 
-export function parseSearch(json: {
-  items?: { id?: { videoId?: string }; snippet?: Snippet }[];
-}): Track[] {
+export function parseSearch(json: { items?: { id?: { videoId?: string }; snippet?: Snippet }[] }): Track[] {
   const out: Track[] = [];
   for (const it of json.items ?? []) {
     const id = it.id?.videoId;
@@ -78,9 +74,7 @@ export function parsePlaylistItems(json: {
   return out;
 }
 
-export function parseVideos(json: {
-  items?: { id?: string; snippet?: Snippet }[];
-}): Track[] {
+export function parseVideos(json: { items?: { id?: string; snippet?: Snippet }[] }): Track[] {
   const out: Track[] = [];
   for (const it of json.items ?? []) {
     if (it.id && it.snippet) out.push(toTrack(it.id, it.snippet));
@@ -88,16 +82,13 @@ export function parseVideos(json: {
   return out;
 }
 
-export async function ytFetch<T>(
-  path: string,
-  params: Record<string, string>,
-): Promise<T> {
-  const key = process.env.YOUTUBE_API_KEY;
+export async function ytFetch<T>(path: string, params: Record<string, string>, own?: string | null): Promise<T> {
+  const key = own ?? process.env.YOUTUBE_API_KEY;
   if (!key) throw new YouTubeError("YOUTUBE_API_KEY is not set", 503);
   const url = new URL(`${API}/${path}`);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  url.searchParams.set("key", key);
-  const res = await fetch(url, { cache: "no-store" });
+
+  const res = await fetch(url, { headers: { "x-goog-api-key": key }, redirect: "error", cache: "no-store" });
   if (!res.ok) {
     let reason = "";
     try {

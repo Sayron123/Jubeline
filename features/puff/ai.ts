@@ -65,7 +65,11 @@ const TOOLS = [
           type: "object",
           properties: {
             video_id: { type: "string" },
-            position: { type: "string", enum: ["next", "end"], description: "next = right after the current song, end = at the back." },
+            position: {
+              type: "string",
+              enum: ["next", "end"],
+              description: "next = right after the current song, end = at the back.",
+            },
           },
           required: ["video_id"],
         },
@@ -92,7 +96,9 @@ const TOOLS = [
 ];
 
 function describe(ctx: PuffContext): string {
-  const song = ctx.title ? `"${ctx.title}" by ${ctx.channel || "unknown"} (${ctx.playing ? "playing" : "paused"})` : "nothing";
+  const song = ctx.title
+    ? `"${ctx.title}" by ${ctx.channel || "unknown"} (${ctx.playing ? "playing" : "paused"})`
+    : "nothing";
   return `Player: ${song}. Queue: ${ctx.queueLength} songs. Volume ${ctx.volume}. Shuffle ${ctx.shuffle ? "on" : "off"}. Repeat ${ctx.repeat}.`;
 }
 
@@ -121,13 +127,21 @@ export function firstTurn(msg: string, ctx: PuffContext, audio?: Audio): Content
   return {
     role: "user",
     parts: [
-      { text: `${describe(ctx)}\nThe request is spoken in the audio clip. Start your reply with what you heard, in quotes, then do what was asked. If the clip is silent or unclear, say so and call no tools.` },
+      {
+        text: `${describe(ctx)}\nThe request is spoken in the audio clip. Start your reply with what you heard, in quotes, then do what was asked. If the clip is silent or unclear, say so and call no tools.`,
+      },
       { inlineData: { mimeType: audio.mime, data: audio.data } },
     ],
   };
 }
 
-export async function runGemini(msg: string, ctx: PuffContext, deps: Deps, audio?: Audio): Promise<{ reply: string; actions: PuffAction[] }> {
+export async function runGemini(
+  msg: string,
+  ctx: PuffContext,
+  deps: Deps,
+  audio?: Audio,
+  style?: { tone: string; lang: string },
+): Promise<{ reply: string; actions: PuffAction[] }> {
   const contents: Content[] = [firstTurn(msg, ctx, audio)];
   const found = new Map<string, Track>();
   const actions: PuffAction[] = [];
@@ -185,7 +199,11 @@ export async function runGemini(msg: string, ctx: PuffContext, deps: Deps, audio
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const last = round === MAX_ROUNDS - 1;
     const res = await deps.call({
-      systemInstruction: { parts: [{ text: SYSTEM }] },
+      systemInstruction: {
+        parts: [
+          { text: style ? SYSTEM + " Use a " + style.tone + " tone. Reply language: " + style.lang + "." : SYSTEM },
+        ],
+      },
       contents,
       tools: TOOLS,
       toolConfig: { functionCallingConfig: { mode: last ? "NONE" : "AUTO" } },

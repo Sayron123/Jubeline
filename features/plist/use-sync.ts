@@ -72,11 +72,7 @@ export function useSync({ userId, hydrated, library, apply }: Opts) {
     try {
       const remote = await withTimeout(fetchRemote(sb));
 
-      let prev: string | null = null;
-      try {
-        prev = localStorage.getItem(OWNER_KEY);
-      } catch {}
-      const cur: Library = prev && prev !== userId ? { playlists: [], likes: [], history: [] } : lib.current;
+      const cur = lib.current;
       const merged: Library = {
         playlists: mergePlaylists(cur.playlists, remote.playlists),
         likes: mergeLikes(cur.likes, remote.likes),
@@ -87,9 +83,7 @@ export function useSync({ userId, hydrated, library, apply }: Opts) {
       pushedLk.current = new Map(remote.likes.map((l) => [l.track.id, l.updatedAt]));
       pushedHist.current = new Set(remote.history.map(hkey));
       pulled.current = userId;
-      try {
-        localStorage.setItem(OWNER_KEY, userId);
-      } catch {}
+
       lastPull.current = Date.now();
       lib.current = merged;
       applyRef.current(merged);

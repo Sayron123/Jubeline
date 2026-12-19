@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --experimental-strip-types \"{features,shared}/**/*.test.ts\"",
+    "test": "node --test --experimental-strip-types \"{features,shared,app}/**/*.test.ts\"",
     "postinstall": "node scripts/copy-rive-wasm.mjs"
   },
   "dependencies": {
