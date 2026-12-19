@@ -41,4 +41,4 @@ History stays a straight line, and the revert is itself reviewable. If a migrati
 ## Notes
 
 - Tables that already exist in the live project are not in `migrations/` yet. Capture them once with `npx supabase@latest db pull` after linking, so the repo starts from the real schema.
-- `20261219000000_phase3.sql` arrives with the Phase 3 pull request; its undo is already here.
+- `20261219100000_phase3.sql` is the Phase 3 migration and its undo is in `rollbacks/`. It is dated after the baseline so it applies in order.
