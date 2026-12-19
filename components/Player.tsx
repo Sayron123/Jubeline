@@ -6,6 +6,7 @@ import { move, nextIndex, prevIndex, removeAt } from "@/lib/queue";
 import { EMPTY, load, save } from "@/lib/storage";
 import type { Playlist, RepeatMode, Track } from "@/lib/types";
 import { parsePlaylistId, parseVideoId } from "@/lib/youtube";
+import Mascot from "./Mascot";
 import { YT_STATE, loadYouTubeApi, type YTPlayer } from "./youtube-api";
 
 type Tab = "search" | "queue" | "playlists";
@@ -306,6 +307,7 @@ export default function Player() {
 
   return (
     <main className="app">
+      <Mascot state={playing ? "listening" : "idle"} />
       <header className="top">
         <h1>Jubeline</h1>
         <p>Music remote</p>

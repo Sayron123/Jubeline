@@ -1,0 +1,203 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" styleId="0:5" width="400" height="400" name="Puff" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+
+        <!-- Face and body live in one Node so the whole puff can bob and breathe. First declared paints on top. -->
+        <Node x="200" y="205" name="Body" id="0:20">
+            <Node x="0" y="51.2" name="Mouth" id="0:21">
+                <Shape name="Mouth Shape">
+                    <Ellipse width="30" height="26" name="Path"/>
+                    <Fill name="Fill"><SolidColor colorValue="FF1A1A1A" name="Color"/></Fill>
+                </Shape>
+            </Node>
+
+            <Node x="0" y="19.2" name="Eyes" id="0:22">
+                <Shape x="-32" name="Left Eye">
+                    <Ellipse width="19" height="29" name="Path"/>
+                    <Fill name="Fill"><SolidColor colorValue="FF1A1A1A" name="Color"/></Fill>
+                </Shape>
+                <Shape x="32" name="Right Eye">
+                    <Ellipse width="19" height="29" name="Path"/>
+                    <Fill name="Fill"><SolidColor colorValue="FF1A1A1A" name="Color"/></Fill>
+                </Shape>
+            </Node>
+
+            <Shape name="Cheeks">
+                <Ellipse x="-54.4" y="44.8" width="26" height="26" name="Left"/>
+                <Ellipse x="54.4" y="44.8" width="26" height="26" name="Right"/>
+                <Fill name="Fill"><SolidColor colorValue="B3FF9FB8" name="Color"/></Fill>
+            </Shape>
+
+            <Shape name="Cloud">
+                <Ellipse x="-60.8" y="-6.4" width="108.8" height="108.8" name="Left"/>
+                <Ellipse x="60.8" y="-6.4" width="108.8" height="108.8" name="Right"/>
+                <Ellipse x="0" y="-51.2" width="128" height="128" name="Top"/>
+                <Ellipse x="0" y="35.2" width="147.2" height="147.2" name="Bottom"/>
+                <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill>
+            </Shape>
+
+            <Shape name="Outline">
+                <Ellipse x="-60.8" y="-6.4" width="119" height="119" name="Left"/>
+                <Ellipse x="60.8" y="-6.4" width="119" height="119" name="Right"/>
+                <Ellipse x="0" y="-51.2" width="138" height="138" name="Top"/>
+                <Ellipse x="0" y="35.2" width="157" height="157" name="Bottom"/>
+                <Fill name="Fill"><SolidColor colorValue="FF1A1A1A" name="Color"/></Fill>
+            </Shape>
+        </Node>
+
+        <Shape x="200" y="372" name="Shadow">
+            <Ellipse width="170" height="16" name="Path"/>
+            <Fill name="Fill"><SolidColor colorValue="26000000" name="Color"/></Fill>
+        </Shape>
+
+        <!-- Input "state": 0 idle, 1 listening, 2 speaking. Each state transitions to the others on the number. -->
+        <StateMachine name="Puff" id="0:7">
+            <StateMachineNumber name="state" id="0:40"/>
+
+            <StateMachineLayer name="Layer 1" id="0:8">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState>
+                    <StateTransition stateToId="0:12"/>
+                </EntryState>
+
+                <AnimationState x="200" y="0" animationId="0:30" id="0:12">
+                    <StateTransition stateToId="0:13" duration="200">
+                        <TransitionNumberCondition inputId="0:40" opValue="equal" value="1"/>
+                    </StateTransition>
+                    <StateTransition stateToId="0:14" duration="200">
+                        <TransitionNumberCondition inputId="0:40" opValue="equal" value="2"/>
+                    </StateTransition>
+                </AnimationState>
+
+                <AnimationState x="400" y="0" animationId="0:31" id="0:13">
+                    <StateTransition stateToId="0:12" duration="200">
+                        <TransitionNumberCondition inputId="0:40" opValue="equal" value="0"/>
+                    </StateTransition>
+                    <StateTransition stateToId="0:14" duration="200">
+                        <TransitionNumberCondition inputId="0:40" opValue="equal" value="2"/>
+                    </StateTransition>
+                </AnimationState>
+
+                <AnimationState x="600" y="0" animationId="0:32" id="0:14">
+                    <StateTransition stateToId="0:12" duration="200">
+                        <TransitionNumberCondition inputId="0:40" opValue="equal" value="0"/>
+                    </StateTransition>
+                    <StateTransition stateToId="0:13" duration="200">
+                        <TransitionNumberCondition inputId="0:40" opValue="equal" value="1"/>
+                    </StateTransition>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- Every animation keys the same properties so nothing is left over when states switch. -->
+        <LinearAnimation loopValue="loop" duration="240" name="Idle" id="0:30">
+            <KeyedObject objectId="0:20">
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble frame="0" value="1"/>
+                    <KeyFrameDouble frame="120" value="1.03"/>
+                    <KeyFrameDouble frame="240" value="1"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble frame="0" value="1"/>
+                    <KeyFrameDouble frame="120" value="0.97"/>
+                    <KeyFrameDouble frame="240" value="1"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble frame="0" value="205"/>
+                    <KeyFrameDouble frame="240" value="205"/>
+                </KeyedProperty>
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble frame="0" value="0"/>
+                    <KeyFrameDouble frame="240" value="0"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:22">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble frame="0" value="1"/>
+                    <KeyFrameDouble frame="190" value="1"/>
+                    <KeyFrameDouble frame="196" value="0.1"/>
+                    <KeyFrameDouble frame="202" value="1"/>
+                    <KeyFrameDouble frame="240" value="1"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:21">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble frame="0" value="0.2"/>
+                    <KeyFrameDouble frame="240" value="0.2"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <LinearAnimation loopValue="loop" duration="54" name="Listening" id="0:31">
+            <KeyedObject objectId="0:20">
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble frame="0" value="1"/>
+                    <KeyFrameDouble frame="54" value="1"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble frame="0" value="1"/>
+                    <KeyFrameDouble frame="27" value="1.04"/>
+                    <KeyFrameDouble frame="54" value="1"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble frame="0" value="205"/>
+                    <KeyFrameDouble frame="27" value="190"/>
+                    <KeyFrameDouble frame="54" value="205"/>
+                </KeyedProperty>
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble frame="0" value="-0.05"/>
+                    <KeyFrameDouble frame="27" value="0.05"/>
+                    <KeyFrameDouble frame="54" value="-0.05"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:22">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble frame="0" value="1"/>
+                    <KeyFrameDouble frame="54" value="1"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:21">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble frame="0" value="0.5"/>
+                    <KeyFrameDouble frame="54" value="0.5"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <LinearAnimation loopValue="loop" duration="20" name="Speaking" id="0:32">
+            <KeyedObject objectId="0:20">
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble frame="0" value="1"/>
+                    <KeyFrameDouble frame="20" value="1"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble frame="0" value="1"/>
+                    <KeyFrameDouble frame="10" value="1.02"/>
+                    <KeyFrameDouble frame="20" value="1"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble frame="0" value="205"/>
+                    <KeyFrameDouble frame="20" value="205"/>
+                </KeyedProperty>
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble frame="0" value="0"/>
+                    <KeyFrameDouble frame="20" value="0"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:22">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble frame="0" value="1"/>
+                    <KeyFrameDouble frame="20" value="1"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:21">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble frame="0" value="0.35"/>
+                    <KeyFrameDouble frame="10" value="1.1"/>
+                    <KeyFrameDouble frame="20" value="0.35"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+</Rive>
