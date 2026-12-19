@@ -1,21 +1,24 @@
-import { searchCache, searchCap } from "./server";
+import type { Who } from "./identity.ts";
+import { personCap, searchCache, searchCap } from "./server";
 import type { Track } from "./types";
 import { YouTubeError, parseSearch, ytFetch } from "./youtube";
 
 export type SearchOutcome =
   | { ok: true; results: Track[]; cached: boolean }
-  | { ok: false; reason: "bad_query" | "cap" | "no_key" | "upstream" };
+  | { ok: false; reason: "bad_query" | "cap" | "user_cap" | "no_key" | "upstream" };
 
 /** One cached, capped YouTube search. Shared by /api/search and Puff. */
-export async function searchTracks(raw: string): Promise<SearchOutcome> {
+export async function searchTracks(raw: string, who: Who | null = null): Promise<SearchOutcome> {
   const q = raw.trim().replace(/\s+/g, " ");
   if (q.length < 2 || q.length > 100) return { ok: false, reason: "bad_query" };
 
   const key = q.toLowerCase();
-  const hit = searchCache.get(key);
+  const hit = await searchCache.get(key);
   if (hit) return { ok: true, results: hit, cached: true };
 
-  if (!searchCap.take()) return { ok: false, reason: "cap" };
+  // Cached answers above cost nothing. A real YouTube call counts for the person and for everyone.
+  if (who && !(await personCap("search", who).take())) return { ok: false, reason: "user_cap" };
+  if (!(await searchCap.take())) return { ok: false, reason: "cap" };
 
   try {
     const json = await ytFetch<Parameters<typeof parseSearch>[0]>("search", {
@@ -27,12 +30,12 @@ export async function searchTracks(raw: string): Promise<SearchOutcome> {
       q,
     });
     const results = parseSearch(json);
-    searchCache.set(key, results);
+    await searchCache.set(key, results);
     return { ok: true, results, cached: false };
   } catch (e) {
     if (e instanceof YouTubeError) {
       if (e.quota) {
-        searchCap.lock();
+        await searchCap.lock();
         return { ok: false, reason: "cap" };
       }
       if (e.status === 503) return { ok: false, reason: "no_key" };

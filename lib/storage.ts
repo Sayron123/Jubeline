@@ -1,4 +1,5 @@
-import type { Playlist, RepeatMode, Track } from "./types";
+import { HISTORY_MAX } from "./merge";
+import type { HistoryItem, Like, Playlist, RepeatMode, Track } from "./types";
 
 const KEY = "jubeline:v1";
 
@@ -9,9 +10,11 @@ export type Saved = {
   shuffle: boolean;
   repeat: RepeatMode;
   playlists: Playlist[];
+  likes: Like[];
+  history: HistoryItem[];
 };
 
-export const EMPTY: Saved = { queue: [], current: -1, volume: 80, shuffle: false, repeat: "off", playlists: [] };
+export const EMPTY: Saved = { queue: [], current: -1, volume: 80, shuffle: false, repeat: "off", playlists: [], likes: [], history: [] };
 
 const isTrack = (t: unknown): t is Track =>
   !!t && typeof t === "object" && typeof (t as Track).id === "string" && typeof (t as Track).title === "string";
@@ -32,6 +35,12 @@ export function load(): Saved {
         ? d.playlists
             .filter((p) => p && typeof p.id === "string" && typeof p.name === "string" && Array.isArray(p.tracks))
             .map((p) => ({ ...p, tracks: p.tracks.filter(isTrack) }))
+        : [],
+      likes: Array.isArray(d.likes)
+        ? d.likes.filter((l) => l && isTrack(l.track) && typeof l.updatedAt === "number").map((l) => ({ track: l.track, liked: l.liked !== false, updatedAt: l.updatedAt }))
+        : [],
+      history: Array.isArray(d.history)
+        ? d.history.filter((h) => h && isTrack(h.track) && typeof h.at === "number").slice(0, HISTORY_MAX)
         : [],
     };
   } catch {

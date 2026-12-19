@@ -103,8 +103,37 @@ function str(v: unknown, max: number): string {
   return typeof v === "string" ? v.trim().slice(0, max) : "";
 }
 
-export async function runGemini(message: string, ctx: PuffContext, deps: Deps): Promise<{ reply: string; actions: PuffAction[] }> {
-  const contents: Content[] = [{ role: "user", parts: [{ text: `${describe(ctx)}\nRequest: ${message}` }] }];
+/** A short voice clip the user recorded, sent to Gemini as inline audio. */
+export type Audio = { mime: string; data: string };
+
+export const AUDIO_MIMES = ["audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav"];
+/** Base64 length limit: about 10 seconds of Opus is well under this. */
+export const AUDIO_MAX_B64 = 400_000;
+
+/** Returns a clean Audio or null when the clip is missing or not allowed. */
+export function readAudio(raw: unknown): Audio | null {
+  if (!raw || typeof raw !== "object") return null;
+  const a = raw as Record<string, unknown>;
+  if (typeof a.mime !== "string" || typeof a.data !== "string") return null;
+  const mime = a.mime.split(";")[0].trim().toLowerCase();
+  if (!AUDIO_MIMES.includes(mime)) return null;
+  if (a.data.length < 100 || a.data.length > AUDIO_MAX_B64 || !/^[A-Za-z0-9+/]+=*$/.test(a.data)) return null;
+  return { mime, data: a.data };
+}
+
+export function firstTurn(message: string, ctx: PuffContext, audio?: Audio): Content {
+  if (!audio) return { role: "user", parts: [{ text: `${describe(ctx)}\nRequest: ${message}` }] };
+  return {
+    role: "user",
+    parts: [
+      { text: `${describe(ctx)}\nThe request is spoken in the audio clip. Start your reply with what you heard, in quotes, then do what was asked. If the clip is silent or unclear, say so and call no tools.` },
+      { inlineData: { mimeType: audio.mime, data: audio.data } },
+    ],
+  };
+}
+
+export async function runGemini(message: string, ctx: PuffContext, deps: Deps, audio?: Audio): Promise<{ reply: string; actions: PuffAction[] }> {
+  const contents: Content[] = [firstTurn(message, ctx, audio)];
   const found = new Map<string, Track>();
   const actions: PuffAction[] = [];
   let searches = 0;
