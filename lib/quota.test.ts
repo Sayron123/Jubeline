@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DailyCap, TtlCache, pacificDay } from "./quota.ts";
+import { DailyCap, RateLimiter, TtlCache, pacificDay } from "./quota.ts";
 
 test("cap stops at the limit and resets at Pacific midnight", () => {
   let now = new Date("2026-12-19T10:00:00Z");
@@ -34,4 +34,15 @@ test("cache expires and evicts oldest", () => {
   assert.equal(c.get("b"), 2);
   t = 101;
   assert.equal(c.get("b"), undefined);
+});
+
+test("rate limiter allows max hits per window, per key", () => {
+  let t = 0;
+  const r = new RateLimiter(2, 1000, () => t);
+  assert.equal(r.take("a"), true);
+  assert.equal(r.take("a"), true);
+  assert.equal(r.take("a"), false);
+  assert.equal(r.take("b"), true);
+  t = 1001;
+  assert.equal(r.take("a"), true);
 });

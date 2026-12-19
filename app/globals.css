@@ -113,6 +113,8 @@ input[type="range"] { width: 100%; accent-color: var(--ink); }
 .puff.listening .puff-body { animation: puff-bob 0.9s ease-in-out infinite; }
 .puff.listening .puff-shadow { animation: puff-shadow 0.9s ease-in-out infinite; }
 .puff.speaking .puff-body { animation: puff-breathe 1.4s ease-in-out infinite; }
+.puff.thinking .puff-body { animation: puff-breathe 2.2s ease-in-out infinite; }
+.puff.resting .puff-body { animation: puff-breathe 5s ease-in-out infinite; transform: translateY(6px); }
 .puff.speaking .mouth-closed { display: none; }
 .puff.speaking .mouth-open { display: block; transform-box: fill-box; transform-origin: center; animation: puff-talk 0.32s ease-in-out infinite alternate; }
 
@@ -122,3 +124,10 @@ input[type="range"] { width: 100%; accent-color: var(--ink); }
 @keyframes puff-shadow { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(0.82); } }
 @keyframes puff-talk { from { transform: scaleY(0.4); } to { transform: scaleY(1.1); } }
 .sprite-canvas { object-fit: contain; }
+
+/* ---- Puff chat ---- */
+.chat-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 45vh; min-height: 160px; overflow-y: auto; align-content: start; }
+.bubble { max-width: 85%; padding: 8px 12px; border-radius: 16px; background: var(--bg); overflow-wrap: anywhere; }
+.bubble.you { justify-self: end; background: var(--ink); color: var(--bg); }
+.bubble.puff { justify-self: start; }
+.chat-ai { font-weight: 800; font-size: 14px; cursor: pointer; }

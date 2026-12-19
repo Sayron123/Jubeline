@@ -2,14 +2,18 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fmtTime } from "@/lib/format";
+import { applyVolume, insertNext } from "@/lib/puffActions";
+import type { PuffAction, PuffContext } from "@/lib/puffTypes";
 import { move, nextIndex, prevIndex, removeAt } from "@/lib/queue";
 import { EMPTY, load, save } from "@/lib/storage";
 import type { Playlist, RepeatMode, Track } from "@/lib/types";
+import type { MascotState } from "@/lib/mascot";
 import { parsePlaylistId, parseVideoId } from "@/lib/youtube";
 import Mascot from "./Mascot";
+import PuffChat from "./PuffChat";
 import { YT_STATE, loadYouTubeApi, type YTPlayer } from "./youtube-api";
 
-type Tab = "search" | "queue" | "playlists";
+type Tab = "search" | "queue" | "playlists" | "puff";
 type Found = { tracks: Track[]; kind: "search" | "playlist" | "video" };
 
 // Error codes where the embed cannot play this video: skip it.
@@ -42,10 +46,11 @@ export default function Player() {
   const [notice, setNotice] = useState("");
   const [remaining, setRemaining] = useState<number | null>(null);
   const [plName, setPlName] = useState("");
+  const [chatState, setChatState] = useState<MascotState | null>(null);
 
   // Latest values for callbacks fired by the YouTube player.
-  const live = useRef({ queue, current, shuffle, repeat });
-  live.current = { queue, current, shuffle, repeat };
+  const live = useRef({ queue, current, shuffle, repeat, volume });
+  live.current = { queue, current, shuffle, repeat, volume };
 
   // ---- load and save -------------------------------------------------------
   useEffect(() => {
@@ -181,6 +186,17 @@ export default function Player() {
     else p.playVideo();
   };
 
+  const resume = () => {
+    const p = playerRef.current;
+    const t = live.current.queue[live.current.current];
+    if (!p || !t) {
+      if (p && live.current.queue.length > 0) playIndex(0);
+      return;
+    }
+    if (loadedId.current !== t.id) playIndex(live.current.current, undefined, false);
+    else p.playVideo();
+  };
+
   const commitSeek = () => {
     if (seeking !== null) {
       playerRef.current?.seekTo(seeking, true);
@@ -192,8 +208,9 @@ export default function Player() {
   // ---- queue ---------------------------------------------------------------
   const playNow = (t: Track) => {
     const { queue: q, current: c } = live.current;
-    const at = c + 1;
-    const next = [...q.slice(0, at), t, ...q.slice(at)];
+    const { queue: next, index: at } = insertNext(q, c, t);
+    // Update the ref now too, so several Puff actions in a row see each other.
+    live.current = { ...live.current, queue: next, current: at };
     setQueue(next);
     if (c >= 0) history.current = [...history.current.slice(-49), c];
     setCurrent(at);
@@ -242,6 +259,68 @@ export default function Player() {
     history.current = [];
     loadedId.current = null;
     playerRef.current?.pauseVideo();
+  };
+
+  // ---- Puff ----------------------------------------------------------------
+  const runActions = (actions: PuffAction[]) => {
+    for (const a of actions) {
+      if (a.type === "play") {
+        playNow(a.track);
+      } else if (a.type === "queue") {
+        const { queue: q, current: c } = live.current;
+        const next = a.position === "end" ? [...q, a.track] : insertNext(q, c, a.track).queue;
+        live.current = { ...live.current, queue: next };
+        setQueue(next);
+      } else if (a.type === "volume") {
+        const v = applyVolume(live.current.volume, a);
+        live.current = { ...live.current, volume: v };
+        setVolume(v);
+      } else {
+        switch (a.command) {
+          case "pause":
+            playerRef.current?.pauseVideo();
+            break;
+          case "resume":
+            resume();
+            break;
+          case "next":
+            goNext();
+            break;
+          case "previous":
+            goPrev();
+            break;
+          case "shuffle_on":
+          case "shuffle_off":
+            setShuffle(a.command === "shuffle_on");
+            break;
+          case "repeat_off":
+            setRepeat("off");
+            break;
+          case "repeat_all":
+            setRepeat("all");
+            break;
+          case "repeat_one":
+            setRepeat("one");
+            break;
+          case "clear_queue":
+            clearQueue();
+            break;
+        }
+      }
+    }
+  };
+
+  const puffContext = (): PuffContext => {
+    const t = live.current.queue[live.current.current];
+    return {
+      playing,
+      title: t?.title ?? "",
+      channel: t?.channel ?? "",
+      queueLength: live.current.queue.length,
+      volume: live.current.volume,
+      shuffle: live.current.shuffle,
+      repeat: live.current.repeat,
+    };
   };
 
   // ---- search --------------------------------------------------------------
@@ -307,7 +386,7 @@ export default function Player() {
 
   return (
     <main className="app">
-      <Mascot state={playing ? "listening" : "idle"} />
+      <Mascot state={chatState ?? (playing ? "listening" : "idle")} />
       <header className="top">
         <h1>Jubeline</h1>
         <p>Music remote</p>
@@ -385,7 +464,7 @@ export default function Player() {
 
         <section className="side" aria-label="Library">
           <div className="tabs" role="tablist">
-            {(["search", "queue", "playlists"] as Tab[]).map((t) => (
+            {(["search", "queue", "playlists", "puff"] as Tab[]).map((t) => (
               <button
                 key={t}
                 type="button"
@@ -394,7 +473,7 @@ export default function Player() {
                 className={tab === t ? "tab on" : "tab"}
                 onClick={() => setTab(t)}
               >
-                {t === "search" ? "Search" : t === "queue" ? `Queue (${queue.length})` : `Playlists (${playlists.length})`}
+                {t === "search" ? "Search" : t === "queue" ? `Queue (${queue.length})` : t === "puff" ? "Puff" : `Playlists (${playlists.length})`}
               </button>
             ))}
           </div>
@@ -404,6 +483,11 @@ export default function Player() {
               {notice}
             </p>
           )}
+
+          {/* Kept mounted so the chat survives switching tabs. */}
+          <div hidden={tab !== "puff"}>
+            <PuffChat getContext={puffContext} onActions={runActions} onState={setChatState} />
+          </div>
 
           {tab === "search" && (
             <div className="panel">

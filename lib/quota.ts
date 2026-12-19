@@ -86,3 +86,32 @@ export class TtlCache<T> {
     this.map.set(key, { value, expires: this.now() + this.ttlMs });
   }
 }
+
+/** Sliding-window limiter: at most `max` hits per `windowMs` for each key. */
+export class RateLimiter {
+  private hits = new Map<string, number[]>();
+  private readonly max: number;
+  private readonly windowMs: number;
+  private readonly now: () => number;
+
+  constructor(max: number, windowMs: number, now: () => number = Date.now) {
+    this.max = max;
+    this.windowMs = windowMs;
+    this.now = now;
+  }
+
+  take(key = "all"): boolean {
+    const t = this.now();
+    const recent = (this.hits.get(key) ?? []).filter((h) => h > t - this.windowMs);
+    if (recent.length >= this.max) {
+      this.hits.set(key, recent);
+      return false;
+    }
+    recent.push(t);
+    this.hits.set(key, recent);
+    if (this.hits.size > 2000) {
+      for (const [k, v] of this.hits) if (v.every((h) => h <= t - this.windowMs)) this.hits.delete(k);
+    }
+    return true;
+  }
+}
