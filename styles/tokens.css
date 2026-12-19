@@ -1,0 +1,44 @@
+:root {
+  color-scheme: dark;
+  --accent: #b4a4ff;
+  --strength: 0.6;
+  --base: #0d0c1b;
+  --mesh:
+    radial-gradient(ellipse at 12% 20%, #443282 0, transparent 52%),
+    radial-gradient(ellipse at 96% 46%, #472447, transparent 48%),
+    radial-gradient(ellipse at 62% 80%, #172e59, transparent 51%), var(--base);
+  --solid: #211f36;
+  --panel: #ffffff0f;
+  --line: #ffffff24;
+  --rim: #ffffff3b;
+  --fill: rgb(23 21 45 / calc(0.92 - 0.37 * var(--strength)));
+  --text: #faf9ff;
+  --muted: #d1cfe3;
+  --shadow: 0 18px 64px #06051a47, 0 3px 12px #06051a18;
+  --radius: 20px;
+  --blur: 24px;
+  --focus: #ffe49a;
+  --bg: var(--solid);
+  --ink: var(--text);
+  --soft: var(--muted);
+  --tint: color-mix(in srgb, var(--accent), white 32%);
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --base: #f2f1ff;
+  --mesh:
+    radial-gradient(ellipse at 12% 10%, #dbd1ff, transparent 54%),
+    radial-gradient(ellipse at 89% 50%, #ffdae9, transparent 50%),
+    radial-gradient(ellipse at 45% 85%, #c7e3ff, transparent 50%), var(--base);
+  --solid: #f8f7ff;
+  --panel: #3830650d;
+  --line: #3327622b;
+  --rim: #ffffffd6;
+  --fill: rgb(255 255 255 / calc(0.94 - 0.38 * var(--strength)));
+  --text: #19172c;
+  --muted: #494662;
+  --shadow: 0 15px 50px #42266a20, 0 2px 6px #3221680c;
+  --focus: #4825af;
+  --tint: color-mix(in srgb, var(--accent), #15132e 68%);
+}

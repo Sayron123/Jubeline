@@ -1,6 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import RegisterSW from "@/features/install/sw";
+import "@fontsource-variable/inter";
 import "./globals.css";
+import "@/styles/tokens.css";
+import "@/styles/glass.css";
+import Sky from "@/shared/ui/sky";
+import { Prefs } from "@/features/settings/provider";
 
 export const metadata: Metadata = {
   title: "Jubeline",
@@ -23,8 +28,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
-        {children}
-        <RegisterSW />
+        <Prefs>
+          <Sky />
+          {children}
+          <RegisterSW />
+        </Prefs>
       </body>
     </html>
   );

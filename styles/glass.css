@@ -1,0 +1,209 @@
+body {
+  background: var(--mesh) fixed;
+  color: var(--text);
+  font:
+    450 15px/1.5 "Inter Variable",
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.018em;
+  min-height: 100dvh;
+}
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+button,
+summary,
+select,
+input[type="range"] {
+  cursor: pointer;
+}
+button,
+a {
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    transform 0.2s var(--ease);
+}
+button:enabled:active,
+a.btn:active {
+  transform: scale(0.96);
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+option {
+  background: var(--solid);
+  color: var(--text);
+}
+.glass,
+.side,
+.now {
+  position: relative;
+  background: var(--fill);
+  border: 1px solid var(--rim);
+  box-shadow:
+    inset 0 1px 0 #ffffff29,
+    var(--shadow);
+  border-radius: var(--radius);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(1.6);
+  backdrop-filter: blur(var(--blur)) saturate(1.6);
+}
+html[data-refraction] .glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 3px;
+  border-radius: inherit;
+  pointer-events: none;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  backdrop-filter: url(#rim);
+}
+.btn,
+.tab,
+.inp,
+.sel,
+.row input:not([type="range"], [type="checkbox"]),
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 14px;
+  font-weight: 550;
+  min-height: 38px;
+  border-radius: 11px;
+}
+input::placeholder {
+  color: var(--muted);
+  opacity: 0.9;
+}
+.btn.solid,
+a.btn.solid,
+.tab.on,
+.tab[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--solid);
+  border-color: transparent;
+}
+.btn:hover:enabled,
+.tab:hover:enabled,
+a.btn:hover {
+  box-shadow: inset 0 0 0 1px var(--muted);
+}
+.chip {
+  font-size: 12px;
+  border-radius: 99px;
+  min-height: 24px;
+  padding: 3px 9px;
+}
+.sw {
+  appearance: none;
+  flex-shrink: 0;
+  width: 42px;
+  height: 24px;
+  border-radius: 24px;
+  border: 1px solid var(--rim);
+  background: var(--panel);
+  cursor: pointer;
+}
+.sw::before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: 3px;
+  background: var(--text);
+  border-radius: 50%;
+  transition: transform 0.2s var(--ease);
+}
+.sw:checked {
+  background: var(--text);
+}
+.sw:checked::before {
+  transform: translateX(18px);
+  background: var(--solid);
+}
+input[type="range"],
+input[type="checkbox"] {
+  accent-color: var(--tint);
+}
+.dlg {
+  background: var(--solid);
+  color: var(--text);
+  border: 1px solid var(--rim);
+  border-radius: var(--radius);
+}
+.dlg::backdrop {
+  background: #08071da1;
+}
+.brand {
+  position: relative;
+  display: inline-block;
+  width: 142px;
+  aspect-ratio: 3;
+  flex-shrink: 0;
+  vertical-align: middle;
+  background: url(/logo.webp) left/100% no-repeat;
+}
+:root:not([data-theme="light"]) .brand::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  mask: url(/logo.webp) left/100% no-repeat;
+  clip-path: inset(0 0 0 21.5%);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  button:enabled:active,
+  a.btn:active {
+    transform: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :root,
+  :root[data-theme="light"] {
+    --fill: var(--solid);
+    --panel: var(--solid);
+  }
+  .glass,
+  .side,
+  .now {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: var(--solid) !important;
+  }
+  html[data-refraction] .glass::before {
+    display: none;
+  }
+}
