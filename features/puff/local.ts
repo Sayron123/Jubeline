@@ -1,0 +1,104 @@
+import { desktop } from "@/features/dev/bridge";
+import { isIos } from "@/features/install/install";
+import type { Cfg } from "@/features/settings/cfg";
+import { safeUrl } from "@/features/settings/safe";
+import type { PuffContext, PuffResponse } from "./types";
+import { parseBasic } from "./basic";
+import { authHeaders } from "@/features/auth/headers";
+
+export function localOk() {
+  return (
+    typeof window !== "undefined" &&
+    !isIos() &&
+    (desktop() || document.documentElement.dataset.docker === "1" || /Chrom(e|ium)\//.test(navigator.userAgent))
+  );
+}
+
+async function complete(cfg: Cfg, msg: string, ctx?: PuffContext): Promise<string> {
+  if (!localOk() || !safeUrl(cfg.url)) throw new Error("Invalid server");
+  const messages = ctx
+    ? [
+        {
+          role: "system",
+          content:
+            "You are Puff, a music player assistant. Tone " +
+            cfg.tone +
+            ". Language " +
+            (cfg.lang || "auto") +
+            ". To control playback reply ONLY with one command: play <song>, queue <song>, next, pause, resume, previous, volume <0-100>, shuffle, repeat. Otherwise answer normally. Player data: " +
+            JSON.stringify(ctx),
+        },
+      ]
+    : [];
+  messages.push({ role: "user", content: msg });
+  const res = await fetch(cfg.url.replace(/\/+$/, "") + "/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "omit",
+    redirect: "error",
+    signal: AbortSignal.timeout(30000),
+    body: JSON.stringify({ model: cfg.model, messages, stream: false, max_tokens: ctx ? 180 : 12 }),
+  });
+  if (!res.ok) throw new Error("Model unavailable");
+  const text = (await res.json()).choices?.[0]?.message?.content;
+  if (typeof text !== "string" || !text.trim()) throw new Error("Empty reply");
+  return text.trim().slice(0, 1200);
+}
+
+export async function testModel(cfg: Cfg) {
+  await complete(cfg, "Reply with OK");
+  return "Connected. The model replied.";
+}
+
+export async function askLocal(cfg: Cfg, msg: string, ctx: PuffContext): Promise<PuffResponse> {
+  const reply = parseBasic(msg) ? msg : await complete(cfg, msg, ctx);
+  const basic = parseBasic(reply);
+  if (!basic) return { reply, mode: "ai", actions: [], aiRemaining: null };
+  if (basic.type !== "song") return { reply: basic.reply, mode: "basic", actions: [basic], aiRemaining: null };
+  const res = await fetch("/api/search?q=" + encodeURIComponent(basic.query), {
+    headers: await authHeaders(),
+    redirect: "error",
+  });
+  const data = await res.json();
+  const track = data.results?.[0];
+  if (!track) return { reply: data.message ?? "No songs found.", mode: "basic", actions: [], aiRemaining: null };
+  const play = basic.mode === "now";
+  return {
+    reply: (play ? "Playing " : "Queued ") + track.title,
+    mode: "ai",
+    aiRemaining: null,
+    actions: play ? [{ type: "play", track }] : [{ type: "queue", track, position: "end" }],
+  };
+}
+
+export async function speakReply(cfg: Cfg, text: string) {
+  const lang = cfg.lang || navigator.language;
+  if (cfg.tts && safeUrl(cfg.tts)) {
+    const res = await fetch(cfg.tts, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, lang }),
+      credentials: "omit",
+      redirect: "error",
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!res.ok || !res.headers.get("content-type")?.startsWith("audio/")) throw new Error("No audio");
+    const url = URL.createObjectURL(await res.blob());
+    const audio = new Audio(url);
+    audio.onended = audio.onerror = () => URL.revokeObjectURL(url);
+    try {
+      await audio.play();
+    } catch (err) {
+      URL.revokeObjectURL(url);
+      throw err;
+    }
+  } else if (cfg.voice && window.speechSynthesis) {
+    const voice = speechSynthesis.getVoices().find((v) => v.voiceURI === cfg.voice);
+    if (!voice) return;
+    const line = new SpeechSynthesisUtterance(text);
+    line.voice = voice;
+    line.lang = cfg.lang || voice.lang;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(line);
+  }
+}

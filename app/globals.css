@@ -1,12 +1,3 @@
-:root {
-  color-scheme: light dark;
-  --bg: light-dark(#fff, #000);
-  --ink: light-dark(#0a0a0a, #f5f5f5);
-  --soft: light-dark(#5c5c5c, #a3a3a3);
-  --panel: light-dark(#f1f1f1, #161616);
-  --line: light-dark(#dcdcdc, #2e2e2e);
-}
-
 * { box-sizing: border-box; min-width: 0; }
 html, body { margin: 0; }
 body {
@@ -36,19 +27,6 @@ a.btn.solid { color: var(--bg); }
 
 .now, .side { background: var(--panel); border-radius: 24px; padding: 16px; }
 
-/* The video is shown as YouTube serves it: no filter, no overlay. */
-.stage {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  min-width: 200px;
-  min-height: 200px;
-  background: #000;
-  border-radius: 16px;
-  overflow: hidden;
-}
-.stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-.stage-msg { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; color: #aaa; }
 
 .meta { display: grid; margin: 12px 0 4px; }
 .title { font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -95,22 +73,6 @@ input[type="range"] { width: 100%; accent-color: var(--ink); }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
-/* ---- mascot ---- */
-.mascot { position: fixed; z-index: 20; touch-action: none; }
-.mascot-body { cursor: grab; user-select: none; }
-.mascot-body:active { cursor: grabbing; }
-.mascot-body svg, .rive-canvas, .sprite-canvas { width: 100%; height: 100%; display: block; overflow: visible; }
-.mascot-gear { position: absolute; top: 0; right: 0; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--line); background: var(--bg); font-size: 16px; }
-.mascot-show { position: fixed; right: 16px; bottom: 16px; z-index: 20; background: var(--ink); color: var(--bg); border: 0; border-radius: 99px; padding: 10px 16px; font-weight: 800; min-height: 44px; }
-.mascot-menu { position: absolute; right: 0; bottom: 100%; width: 260px; max-width: 86vw; margin-bottom: 8px; background: var(--panel); border: 2px solid var(--line); border-radius: 18px; padding: 12px; display: grid; gap: 10px; font-size: 14px; }
-.mascot-menu fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 4px; }
-.mascot-menu legend { font-weight: 800; padding: 0; margin-bottom: 4px; }
-.mascot-menu label { cursor: pointer; }
-.mascot-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.mascot-size { display: grid; gap: 4px; font-weight: 800; }
-.swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); padding: 0; }
-.swatch.on { outline: 3px solid var(--ink); outline-offset: 1px; }
-.mascot-menu input[type="color"] { width: 32px; height: 32px; padding: 0; border: 0; background: none; }
 
 .puff .puff-shadow { fill: #000; opacity: 0.15; transform-origin: 100px 184px; }
 .puff .puff-body { transform-origin: 100px 180px; }
@@ -132,14 +94,14 @@ input[type="range"] { width: 100%; accent-color: var(--ink); }
 @keyframes puff-talk { from { transform: scaleY(0.4); } to { transform: scaleY(1.1); } }
 .sprite-canvas { object-fit: contain; }
 
-/* ---- Puff chat ---- */
+
 .chat-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 45vh; min-height: 160px; overflow-y: auto; align-content: start; }
 .bubble { max-width: 85%; padding: 8px 12px; border-radius: 16px; background: var(--bg); overflow-wrap: anywhere; }
 .bubble.you { justify-self: end; background: var(--ink); color: var(--bg); }
 .bubble.puff { justify-self: start; }
 .chat-ai { font-weight: 800; font-size: 14px; cursor: pointer; }
 
-/* ---- phone remote ---- */
+
 .remote .r-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 @media (max-width: 860px) { .remote .r-layout { grid-template-columns: 1fr; } }
 .r-h { margin: 0; font-size: 18px; font-weight: 900; }
@@ -152,7 +114,7 @@ input[type="range"] { width: 100%; accent-color: var(--ink); }
 .r-art img, .r-art-empty { width: 100%; height: 100%; object-fit: cover; display: block; }
 .remote .side label { font-weight: 800; }
 
-/* ---- pop-out mini player (lives in a Picture-in-Picture window) ---- */
+
 body.mini { margin: 0; padding: 10px; overflow: hidden; }
 .mini-box { display: grid; gap: 6px; }
 .mini-top { display: grid; grid-template-columns: 96px 1fr; gap: 10px; align-items: center; }

@@ -1,98 +1,100 @@
 # Jubeline
-A $0-first YouTube music remote with phone control, playlists, and Puff voice and text commands.
 
-## Phase 1: player
+Jubeline is a compact YouTube music player with playlists, a phone remote and Puff, a voice and text assistant. The [web app](https://jubeline.vercel.app) is also the interface used by the desktop and mobile shells.
 
-Next.js app with a YouTube player, queue, saved playlists, search and PWA install.
+| Route | Use |
+| --- | --- |
+| `/`, `/download` | Compare platforms, preview the player and install the app |
+| `/player` | Search, play, reorder, like, save playlists or chat with Puff |
+| `/settings` | Configure audio, AI, shortcuts, devices, account and appearance |
+| `/login`, `/remote` | Sign in, recover a password or pair a phone |
+| `/docs`, `/privacy`, `/terms`, `/license` | Read the user guides and disclosures |
+| `/api/health` | Check the web server without calling external services |
 
-```bash
-npm install
-cp .env.example .env.local   # add YOUTUBE_API_KEY
+## Run locally
+
+Use Node.js 24 and npm. Copy [.env.example](.env.example) to `.env.local` and set only the services you need.
+
+```sh
+npm ci
 npm run dev
-npm test                     # queue and quota logic
 ```
 
-### YouTube key (no billing)
-1. Create a Google Cloud project and enable **YouTube Data API v3**. Do not add billing.
-2. Create an API key and restrict it to YouTube Data API v3.
-3. Put it in `.env.local` as `YOUTUBE_API_KEY`, and in Vercel under Project Settings, Environment Variables.
+Open [the local player](http://localhost:3000/player). Without Supabase, use guest mode. Without shared provider keys, use personal keys on HTTPS or play tracks already saved on the device. The install script copies the Rive runtime to `public/vendor`.
 
-### Search limits
-- `/api/search` makes one `search.list` call per query and caches results for 24 hours.
-- It stops at 90 calls a day (`SEARCH_DAILY_CAP`, max 100). The day resets at midnight Pacific time, like YouTube's quota.
-- With Supabase set up (Phase 3) the counter and cache are shared by every server instance. Without it they live in each instance's memory. Vercel's CDN also caches identical queries for an hour. YouTube's own 100-a-day search limit is the hard stop.
-- Pasting a YouTube video or playlist link uses `videos.list` and `playlistItems.list`, which cost 1 unit each and do not touch the search limit.
+The App Router groups site and app pages under `app`. Shared UI, browser hooks and common libraries live in `shared`. Feature folders hold their own logic and tests. The user guides are Markdown files in [content/docs](content/docs). See [environment variables](content/docs/env.md) for the full list.
 
-### Player rules
-The video is shown exactly as YouTube serves it: no filter, no overlay, at least 200x200.
+## Configure the web service
 
-## Phase 2: Puff with Gemini
+1. Enable YouTube Data API v3 in a Google Cloud project. Restrict a key to that API and set `YOUTUBE_API_KEY` on the server. A YouTube video or public playlist URL uses a metadata lookup without spending an app search.
+2. For Gemini chat and microphone input, set `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/apikey). Optionally override `GEMINI_MODEL`. Review [Google's Gemini terms](https://ai.google.dev/gemini-api/terms), including eligibility and free-tier data use, before making the service available.
+3. Set the same variables on your deployment host. Only the Supabase project URL and publishable or anon key belong in public configuration. Keep service keys in server environment settings and never log request headers. Personal API keys require HTTPS. Configure reverse proxies to overwrite untrusted forwarding headers and preserve the referrer for YouTube embeds.
 
-Open the **Puff** tab and type. Puff turns requests like "play something chill" into player actions with Gemini function calling (`/api/puff`).
+Search uses a shared cache of up to 24 hours and a six-hour playlist cache. Limits reset at midnight Pacific time. The defaults are 90 uncached searches per day, 20 per account and 5 per guest network. Gemini defaults to 200 calls per day and 10 per minute, with 40 per account and 10 per guest network per day. One Puff request can involve several calls. The shared mode also limits messages per minute and pauses after a provider rate limit. Guest limits use an IP hash.
 
-Setup: get a key in [Google AI Studio](https://aistudio.google.com/apikey) (do not add billing) and set `GEMINI_API_KEY` in `.env.local` and in Vercel.
+The service role key enables shared counters, caching and per-person limits. Without the shared backend, global limits and caches run per server instance. A personal provider key uses that provider's quota and skips its shared limits. Personal keys are stored in web localStorage or the desktop operating system’s credential store. They are never part of settings sync. Remove them before sharing a device.
 
-- **Tools:** `search_song`, `play`, `queue`, `control`, `volume`. Puff can only play ids that came back from a search in the same request.
-- **Simple commands cost nothing and never use the AI:** next, previous, pause, resume, louder, quieter, volume 40, shuffle, repeat, clear queue.
-- **AI off or at its limit:** "play <song>" and "queue <song>" still work through a plain search. Anything else shows "Puff is resting" with the list of simple commands.
-- **Limits:** `PUFF_DAILY_CAP` Gemini calls a day (default 200, resets at midnight Pacific), `PUFF_RPM` a minute (default 10), 12 messages a minute per visitor, and a one-minute rest after Gemini answers 429. The daily counter is shared through Supabase when it is set up (Phase 3), otherwise it lives in server memory.
-- **Privacy:** Gemini gets only your message, the current song title and channel, and the queue size, volume, shuffle and repeat. Free-tier Gemini content may be used by Google to improve its products, so don't type private info. The "Use AI" switch in the chat turns it off.
-- **Animations:** Puff listens while you type, thinks while waiting, speaks when the reply arrives, and rests when the AI is unavailable. Rive files get `state` 3 (thinking) and 4 (resting); older files with 0 to 2 still work.
+## Configure Supabase
 
-## Phase 3: login, sync, phone remote, mini player
+Use an isolated project to test database changes. SQL files are for operator review and manual deployment. No migration runs from Next.js, Docker or the release workflow.
 
-Needs a free [Supabase](https://supabase.com) project. Everything still works without it: playlists, likes and history stay in localStorage, and the server counters fall back to memory.
+1. On a new project apply [the base schema](supabase/migrations/20261219000000_phase3.sql) first. Existing installations with this schema only need [the settings and devices migration](supabase/migrations/20261219100001_settings.sql). Review the RLS rules, session access and account deletion trigger. The matching [rollback](supabase/rollbacks/20261219100001_settings.sql) drops the new preferences and device records. Back them up first.
+2. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and the server-only `SUPABASE_SERVICE_ROLE_KEY`. Use the exact variable names. The account deletion route verifies the caller's active session and matching confirmation before deleting that account through Supabase Admin.
+3. Enable email with confirmation, minimum eight-character passwords and a working SMTP sender. Set up Google and GitHub OAuth clients if needed. Use the callback URL provided by Supabase for each provider. Set Site URL and allow your deployment’s `/login`, `/player` and `/remote` redirects plus the corresponding localhost paths for development.
+4. Disable public Realtime channels for the private phone remote. Enable anonymous sign-ins for pairing by code. The phone can also use the same account. See [phone pairing](content/docs/remote.md).
+5. After applying the migration in a test environment, check two separate accounts for isolation, sync conflicts, logout, device removal and deletion. Use disposable test accounts. Previously issued access tokens can remain usable until expiry.
 
-### Set up Supabase (once)
-1. **Database:** open SQL Editor, paste `supabase/migrations/20261219000000_phase3.sql`, and run it. It creates the tables with row-level security, the pairing functions, the Realtime channel rules, and the counter/cache tables. Running it again is safe.
-2. **Sign-in methods:** Authentication > Sign In / Providers.
-   - **Email** is on by default. Keep "Confirm email" on so nobody can sign up with someone else's address, and set the minimum password length to 8 (Authentication > Sign In / Providers > Email, or Auth settings).
-   - **Google:** turn it on with a Google OAuth client ID and secret (Google Cloud > APIs & Services > Credentials > OAuth client, type Web). Add Supabase's callback URL, shown on that page, as an authorized redirect URI in Google.
-   - **GitHub:** GitHub > Settings > Developer settings > OAuth Apps > New OAuth App. Set the Authorization callback URL to Supabase's callback URL (shown on the GitHub provider page, the same one used for Google). Paste the Client ID and a generated Client Secret into Supabase's GitHub provider and turn it on. Google and GitHub each have their own Client ID and Secret.
-   - **Confirmation emails:** Supabase's built-in email sender only allows a very small number of emails per hour, which is fine for you alone but not for other people signing up. Before sharing the link, add a custom SMTP sender under Authentication > Emails > SMTP Settings (for example Resend or Brevo, both have free plans). To try email sign-up yourself in the meantime you can turn "Confirm email" off, then back on.
-   - Optional: turn on CAPTCHA protection (Authentication > Attack Protection) if strangers start creating accounts.
-3. **Redirect URLs:** Authentication > URL Configuration. Set Site URL to your Vercel URL and add `https://YOUR-APP.vercel.app/**` and `http://localhost:3000/**`. Confirmation and password reset links come back to the site root.
-4. **Code pairing:** Authentication > Sign In / Providers > turn on **Allow anonymous sign-ins**. Guests get access to the remote channel only, never to your library. (Skip this if you will always sign in with Google or GitHub on the phone.)
-5. **Realtime:** Realtime > Settings > turn off "Allow public access" so the remote channel is private. The remote channel uses Realtime Authorization, which the migration set up.
-6. **Env vars** (Vercel > Project Settings > Environment Variables, and `.env.local`):
+The player keeps local copies and merges playlists and likes by modification time. Deletions are synced. History keeps the latest 200 plays. Offline changes can remain in a per-account cache. Settings use the newest timestamp, with device-only exceptions such as microphone, endpoint URLs, pinning and uploaded Rive files. The active session registers its device and refreshes its last-seen time while the page is visible.
 
-| Variable | Where it comes from | Exposed to browser |
+## Player and Puff
+
+The player keeps the YouTube iframe at least 200 by 200 pixels without a visual layer over it. On the web the header moves the player and the lower corner resizes it. Minimize or close switches to compact playback. Document Picture-in-Picture opens controls in a separate window on supported browsers. Keep the video tab open.
+
+Puff supports basic playback commands without a model. With Gemini enabled, messages or up to eight seconds of recorded audio and the player context may go to Google. Free-tier data may be reviewed. Local models handle text directly from the browser using an OpenAI-compatible endpoint. The custom speech endpoint accepts a JSON POST with `text` and `lang` and returns audio. Both endpoints must allow the web origin. Read the [Puff guide](content/docs/puff.md), [settings guide](content/docs/settings.md) and [shortcuts](content/docs/shortcuts.md).
+
+## Docker
+
+Copy `.env.example` to `.env` and fill in server settings. The image reads public Supabase values at runtime. The build context excludes environment files. Use the checkout to build locally.
+
+```sh
+docker compose -f docker/compose.yml up --build -d
+```
+
+With access to the published package, run the prebuilt image.
+
+```sh
+docker run -p 3000:3000 --env-file .env ghcr.io/sayron123/jubeline:latest
+```
+
+The service listens on port 3000 as the non-root Node user. For local-only access bind to `127.0.0.1:3000:3000`. For a shared server use HTTPS. See [self-hosting](content/docs/docker.md).
+
+## Native shells
+
+Set `APP_URL` in the build shell to one trusted HTTPS origin, such as `https://jubeline.vercel.app`. The native build commands read the process environment separately from Next.js. Both shells open `/player` on that origin, so deploy this route before distribution. The desktop app grants its native commands to this origin. Protect the deployment accordingly. No provider keys belong in the shell configuration.
+
+| Platform | Requirements | Commands from the repository root |
 | --- | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Project Settings > API | yes (public) |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | the publishable / anon key | yes (public) |
-| `SUPABASE_SERVICE_ROLE_KEY` | the secret / service_role key | **no, server only** |
+| Windows | Rust stable, MSVC build tools, WebView2 | `npm --prefix desktop ci` then `npm --prefix desktop run build -- --bundles msi,nsis` |
+| macOS | Rust stable, Xcode, a Mac | `npm --prefix desktop ci` then `npm --prefix desktop run build -- --bundles dmg` |
+| Android | JDK 21, Android SDK 37 and Build Tools 37.0.0 | `npm --prefix mobile ci` then `npm --prefix mobile run sync:android`. Open `mobile/android` in Android Studio. |
+| iOS | macOS, Xcode and CocoaPods | `npm --prefix mobile ci` then `npm --prefix mobile run sync:ios`. Open `mobile/ios/App/App.xcworkspace`. |
 
-Redeploy after setting them. The service role key is only read by the API routes in `lib/store.ts`, and `.env*` files are in `.gitignore`.
+For the Tauri development shell run `npm --prefix desktop run dev`. Desktop stores the selected imports directory. Local models and custom voices run through separately configured services. The app does not install or run model binaries.
 
-### Other people can sign up
-Anyone with the link can create an account with email and password, Google, or GitHub. Each account only sees its own playlists, likes, history and phone remote (row-level security, tested). Signing out wipes that device's copy of the library once it has uploaded, so the next person on a shared browser doesn't see it. Signing in as a different person on a device never mixes the earlier person's library into the new account.
+Capacitor uses its hosted server setting, normally a development feature. Verify the chosen deployment in each WebView before distribution, including YouTube playback, microphone and sign-in. The iOS distribution path is [Safari installation](content/docs/install/ios.md). A future TestFlight build needs Apple signing and distribution setup.
 
-### Daily limits per person
-YouTube search and Gemini share one free quota for everybody, so each person gets their own daily allowance on top of the global caps. All reset at midnight Pacific time. Searches answered from the cache cost nothing, and simple Puff commands never use the AI.
+## Checks and releases
 
-| Variable | Default | Who |
-| --- | --- | --- |
-| `SEARCH_USER_DAILY_CAP` | 20 | each signed-in user (max 100) |
-| `SEARCH_GUEST_DAILY_CAP` | 5 | not signed in, counted per network address (stored as a hash) |
-| `PUFF_USER_DAILY_CAP` | 40 | each signed-in user, Gemini calls |
-| `PUFF_GUEST_DAILY_CAP` | 10 | not signed in, per network address |
+```sh
+npm run typecheck
+npm test
+npm --prefix desktop test
+npm --prefix mobile test
+npm run build
+```
 
-With the defaults and the global caps (`SEARCH_DAILY_CAP` 90, `PUFF_DAILY_CAP` 200), about four people searching at their limit use up the search quota for the day. Raise or lower these to fit how many people you expect. These limits need `SUPABASE_SERVICE_ROLE_KEY`; without it only the global caps apply.
+[CI](.github/workflows/ci.yml) checks pull requests. [Release](.github/workflows/release.yml) runs on version tags such as `v1.0.0`. Before tagging a reviewed revision, configure the repository variable `APP_URL` and Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Keep a secure backup of the signing key for updates. Permit GitHub Actions to publish packages and releases.
 
-### What syncs
-Playlists, likes and play history sync when you sign in (Account tab). Newest change wins per playlist or song, and deleting a playlist syncs too. History keeps the latest 200 plays. If Supabase is paused or unreachable the app keeps working from localStorage, shows "saved on this device", and uploads the changes when it answers again. Free projects pause after a week without activity: restore it in the dashboard.
+Release jobs build unsigned Windows installers, ad hoc signed macOS images without Developer ID notarization, and a signed Android APK. They check the unsigned iOS build and the container before publishing versioned and latest GHCR tags and attaching installers to GitHub Releases. Asset names and URLs live in [shared/lib/dl.ts](shared/lib/dl.ts). Private repositories and packages require access. Decide how to distribute them before public launch.
 
-### Phone remote
-- On the PC, sign in and leave Jubeline open. It is the one that plays.
-- On the phone open `/remote`. Sign in with the **same account** (email, Google or GitHub), or tap "Pair a phone with a code" in the PC's Account tab and type the one-time code (8 characters, 5 minutes, one use, 5 wrong tries then a lockout) on the phone.
-- The phone shows now playing, seek, volume, shuffle, repeat, search, and the queue. It says **PC is offline** if no state arrives for 3 seconds.
-- The PC sends one small message a second only while a phone is connected, to stay inside Realtime's free message limit. "Remove paired phones" revokes all code-paired phones.
-
-### Mini player
-Account tab > "Pop out mini player" opens a small always-on-top window (Document Picture-in-Picture: Chrome, Edge, Brave on a PC). It shows the song, progress, previous / play / next and like. The video keeps playing in the main tab, so keep that tab open.
-
-### Shared counters and caches
-Search and Puff daily counters, the 24 hour search cache and the playlist cache now live in the `api_usage` and `api_cache` tables, reached with the service role key. Only those routes can read them: the tables have no public policies. If Supabase doesn't answer within 2.5 seconds the routes use memory for the next 30 seconds.
-
-### Voice test
-In the Puff tab tap the mic (up to 8 seconds). The clip goes to Gemini as inline audio, and Puff says what it heard and acts on it. It counts as one AI call. To test a file: `node scripts/voice-test.mjs clip.webm http://localhost:3000`. Your voice goes to Google Gemini, and free-tier content may be used by Google.
+Fill in the operator name and email in [legal.ts](app/%28site%29/legal.ts), review the notices and choose a license for the project and artwork. The repository currently has no published open source license.

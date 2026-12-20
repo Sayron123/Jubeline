@@ -1,0 +1,15 @@
+**
+!app/**
+!features/**
+!styles/**
+!shared/**
+!content/**
+!public/**
+!scripts/copy-rive-wasm.mjs
+!package.json
+!package-lock.json
+!next.config.ts
+!tsconfig.json
+public/vendor
+**/.env*
+**/*.test.ts

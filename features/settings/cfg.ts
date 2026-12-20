@@ -1,0 +1,39 @@
+import { DEFAULT_PREFS, type MascotPrefs } from "../mas/prefs.ts";
+
+export type Cfg = {
+  mic: string;
+  lang: string;
+  tone: "friendly" | "short" | "playful" | "plain";
+  voice: string;
+  tts: string;
+  local: boolean;
+  url: string;
+  model: string;
+  keys: Record<"play" | "next" | "prev" | "shf" | "rep" | "up" | "down" | "mute", string>;
+  top: boolean;
+  thm: "dark" | "light" | "system";
+  accent: string;
+  glass: number;
+  motion: boolean;
+  intensity: number;
+  mas: MascotPrefs;
+};
+
+export const defaults: Cfg = {
+  mic: "",
+  lang: "",
+  tone: "friendly",
+  voice: "",
+  tts: "",
+  local: false,
+  url: "http://localhost:11434/v1",
+  model: "llama3.2",
+  keys: { play: " ", next: "n", prev: "p", shf: "s", rep: "r", up: "arrowup", down: "arrowdown", mute: "m" },
+  top: false,
+  thm: "dark",
+  accent: "#b4a4ff",
+  glass: 60,
+  motion: true,
+  intensity: 65,
+  mas: DEFAULT_PREFS,
+};
