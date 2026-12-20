@@ -27,6 +27,9 @@ test("old signed-in caches stay with their owner and guests keep a separate queu
   save({ ...EMPTY, volume: 42 });
   save({ ...EMPTY, volume: 16 }, "other");
   assert.equal(load().volume, 42);
+  assert.equal(load("new").volume, 42);
+  assert.deepEqual(load(), EMPTY);
+  assert.deepEqual(load("next"), EMPTY);
   assert.equal(load("other").volume, 16);
   assert.deepEqual(load("first"), data);
 });

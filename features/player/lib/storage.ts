@@ -37,13 +37,18 @@ export function load(id?: string): Saved {
       localStorage.removeItem(KEY);
       localStorage.removeItem("jubeline:sync-owner");
     }
-    const raw = (id && localStorage.getItem(KEY + ":" + id)) || localStorage.getItem(KEY);
+    const saved = id ? localStorage.getItem(KEY + ":" + id) : null;
+    const raw = saved ?? localStorage.getItem(KEY);
     if (!raw) return EMPTY;
     const d = JSON.parse(raw) as Partial<Saved>;
+    if (id && saved === null) {
+      localStorage.setItem(KEY + ":" + id, raw);
+      localStorage.removeItem(KEY);
+    }
     const q = Array.isArray(d.queue) ? d.queue.filter(isTrack) : [];
     return {
       queue: q,
-      current: typeof d.current === "number" && d.current < q.length ? d.current : -1,
+      current: typeof d.current === "number" && Number.isInteger(d.current) && d.current >= 0 && d.current < q.length ? d.current : -1,
       volume: typeof d.volume === "number" ? Math.min(100, Math.max(0, d.volume)) : 80,
       shuffle: !!d.shuffle,
       repeat: d.repeat === "all" || d.repeat === "one" ? d.repeat : "off",
