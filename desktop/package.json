@@ -1,0 +1,13 @@
+{
+  "name": "jubeline-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "build": "node cli.mjs build",
+    "dev": "node cli.mjs dev",
+    "test": "node --test cfg.test.mjs"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1"
+  }
+}
