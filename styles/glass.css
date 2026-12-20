@@ -71,6 +71,7 @@ html[data-refraction] .glass::before {
   position: absolute;
   inset: 0;
   padding: 3px;
+  opacity: 0.32;
   border-radius: inherit;
   pointer-events: none;
   mask:
@@ -206,4 +207,31 @@ input[type="checkbox"] {
   html[data-refraction] .glass::before {
     display: none;
   }
+}
+
+.native-bar {
+  display: flex;
+  align-items: center;
+  background: var(--solid);
+  padding: 4px 16px;
+  user-select: none;
+  cursor: move;
+}
+.native-bar a,
+.native-bar button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  background: none;
+  color: inherit;
+  border: none;
+  min-height: 34px;
+  padding: 0 12px;
+}
+.native-bar a {
+  margin-right: auto;
+}
+.native-bar button:hover {
+  background: var(--panel);
 }

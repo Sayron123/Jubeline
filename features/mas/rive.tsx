@@ -1,5 +1,6 @@
 "use client";
 
+import { useReducedMotion } from "@/shared/hooks/motion";
 import { useEffect, useRef } from "react";
 import { STATE_VALUE, type MascotState } from "./prefs";
 
@@ -16,6 +17,7 @@ type RiveInstance = {
 };
 
 export default function RiveSkin({ src, buffer, state, onError }: Props) {
+  const reduce = useReducedMotion();
   const canvas = useRef<HTMLCanvasElement>(null);
   const rive = useRef<RiveInstance | null>(null);
   const input = useRef<{ value: number | boolean } | null>(null);
@@ -39,7 +41,10 @@ export default function RiveSkin({ src, buffer, state, onError }: Props) {
           autoBind: false,
           onLoad: () => {
             r.resizeDrawingSurfaceToCanvas();
-            if(matchMedia("(prefers-reduced-motion: reduce)").matches){r.drawFrame();return;}
+            if (reduce) {
+              r.drawFrame();
+              return;
+            }
             const names = r.stateMachineNames ?? [];
             if (names.length === 0) {
               const first = r.animationNames?.[0];
@@ -64,7 +69,7 @@ export default function RiveSkin({ src, buffer, state, onError }: Props) {
       rive.current?.cleanup();
       rive.current = null;
     };
-  }, [src, buffer]);
+  }, [src, buffer, reduce]);
 
   useEffect(() => {
     if (input.current) input.current.value = STATE_VALUE[state];

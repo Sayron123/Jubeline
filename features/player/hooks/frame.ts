@@ -13,12 +13,12 @@ export function useFrame() {
 
   useEffect(() => {
     if (desktop()) return;
-    let saved = home;
-    try {
-      const data = JSON.parse(localStorage.getItem(key) ?? "null");
-      if (data && Object.keys(home).every((k) => Number.isFinite(data[k]))) saved = data;
-    } catch {}
     function fit() {
+      let saved = home;
+      try {
+        const data = JSON.parse(localStorage.getItem(key) ?? "null");
+        if (data && Object.keys(home).every((k) => Number.isFinite(data[k]))) saved = data;
+      } catch {}
       const w = Math.max(710, Math.min(saved.w, innerWidth - 32));
       const h = Math.max(438, Math.min(saved.h, innerHeight - 80));
       setPos({ ...clamp(saved.x, saved.y, w, h), w, h });

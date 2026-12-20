@@ -2,7 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, AudioLines, CircleUserRound, Keyboard, MonitorSmartphone, Palette, SlidersHorizontal, X } from "lucide-react";
+import {
+  ArrowLeft,
+  AudioLines,
+  CircleUserRound,
+  Keyboard,
+  MonitorSmartphone,
+  Palette,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import { Btn, Glass, Icn, Tab } from "@/shared/ui";
 import { useAuth } from "@/features/auth/auth";
 import Devices from "@/features/dev/list";
@@ -40,28 +49,51 @@ export default function Settings({ onClose, beforeLeave }: Props) {
   const auth = useAuth();
   const actions = useLeave(auth, beforeLeave);
 
-  return <Glass data-settings="" className="prefs" role="region" aria-label="Settings"
-    onKeyDown={ev => { if (ev.key === "Escape" && !ev.defaultPrevented) onClose?.(); }}>
-    <div className="pref-rail">
-      <strong>Settings</strong>
-      <nav aria-label="Settings sections">
-        {tabs.map(([name, icon], i) => <Tab key={name} ref={i === 0 ? first : undefined} aria-current={tab === i ? "page" : undefined} onClick={() => setTab(i)}>
-          <Icn icon={icon} />{name}
-        </Tab>)}
-      </nav>
-    </div>
-    <div className="pref-body">
-      <div className="pref-top">
-        <h2>{title}</h2>
-        <small role="status">{status}</small>
-        {onClose
-          ? <Btn aria-label="Close settings" onClick={onClose}><Icn icon={X} /></Btn>
-          : <Link className="btn" href="/player" aria-label="Back to player"><Icn icon={ArrowLeft} /></Link>}
+  return (
+    <Glass
+      data-settings=""
+      className="prefs"
+      role="region"
+      aria-label="Settings"
+      onKeyDown={(ev) => {
+        if (ev.key === "Escape" && !ev.defaultPrevented) onClose?.();
+      }}
+    >
+      <div className="pref-rail">
+        <strong>Settings</strong>
+        <nav aria-label="Settings sections">
+          {tabs.map(([name, icon], i) => (
+            <Tab
+              key={name}
+              ref={i === 0 ? first : undefined}
+              aria-current={tab === i ? "page" : undefined}
+              onClick={() => setTab(i)}
+            >
+              <Icn icon={icon} />
+              {name}
+            </Tab>
+          ))}
+        </nav>
       </div>
-      {actions.msg && <p role="alert">{actions.msg}</p>}
-      <section className="pref-pane" key={title + (auth.usr?.id ?? "")} aria-label={title} tabIndex={0}>
-        <View {...actions} />
-      </section>
-    </div>
-  </Glass>;
+      <div className="pref-body">
+        <div className="pref-top">
+          <h2>{title}</h2>
+          <small role="status">{status}</small>
+          {onClose ? (
+            <Btn aria-label="Close settings" onClick={onClose}>
+              <Icn icon={X} />
+            </Btn>
+          ) : (
+            <Link className="btn" href="/player" aria-label="Back to player">
+              <Icn icon={ArrowLeft} />
+            </Link>
+          )}
+        </div>
+        {actions.msg && <p role="alert">{actions.msg}</p>}
+        <section className="pref-pane" key={title + (auth.usr?.id ?? "")} aria-label={title} tabIndex={0}>
+          <View {...actions} />
+        </section>
+      </div>
+    </Glass>
+  );
 }

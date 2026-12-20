@@ -20,20 +20,46 @@ export default function Shortcuts() {
     setMsg("");
   }
 
-  return <>
-    <div className="pref-note">
-      <small>Shortcuts work when the player has focus.{desktop() && " Media keys also work in the background."}</small>
-      <Btn onClick={() => { setCfg({ keys: defaults.keys }); setMsg("Default keys restored."); }}><RotateCcw size={15} /> Reset</Btn>
-    </div>
-    {msg && <p role="status">{msg}</p>}
-    <table>
-      <thead><tr><th>Action</th><th>Key</th></tr></thead>
-      <tbody>{actions.map(act => <tr key={act}>
-        <td>{names[act]}</td>
-        <td><Sel aria-label={names[act]} value={cfg.keys[act]} onChange={ev => change(act, ev.target.value)}>
-          {choices.map(key => <option key={key} value={key}>{label(key)}</option>)}
-        </Sel></td>
-      </tr>)}</tbody>
-    </table>
-  </>;
+  return (
+    <>
+      <div className="pref-note">
+        <small>
+          Shortcuts work when the player has focus.{desktop() && " Media keys also work in the background."}
+        </small>
+        <Btn
+          onClick={() => {
+            setCfg({ keys: defaults.keys });
+            setMsg("Default keys restored.");
+          }}
+        >
+          <RotateCcw size={15} /> Reset
+        </Btn>
+      </div>
+      {msg && <p role="status">{msg}</p>}
+      <table>
+        <thead>
+          <tr>
+            <th>Action</th>
+            <th>Key</th>
+          </tr>
+        </thead>
+        <tbody>
+          {actions.map((act) => (
+            <tr key={act}>
+              <td>{names[act]}</td>
+              <td>
+                <Sel aria-label={names[act]} value={cfg.keys[act]} onChange={(ev) => change(act, ev.target.value)}>
+                  {choices.map((key) => (
+                    <option key={key} value={key}>
+                      {label(key)}
+                    </option>
+                  ))}
+                </Sel>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
 }

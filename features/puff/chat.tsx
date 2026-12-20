@@ -119,8 +119,15 @@ export default function PuffChat({ getContext, onActions, onState }: Props) {
       if (body.actions?.length) onActions(body.actions);
       if (body.rest && body.rest !== "off" && body.rest !== "no_key" && !body.actions?.length) animate("resting", 3500);
       else animate("speaking", Math.min(6000, Math.max(1500, body.reply.length * 60)));
-    } catch {
-      say("puff", "I can't reach the server. Check your connection.");
+    } catch (err) {
+      say(
+        "puff",
+        err instanceof Error && err.message === "Personal API keys require HTTPS."
+          ? err.message
+          : local
+            ? "I can’t reach the local model. Check its address and connection in Settings."
+            : "I can’t reach the server. Check your connection.",
+      );
       animate("resting", 3500);
     } finally {
       setBusy(false);

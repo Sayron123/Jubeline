@@ -5,6 +5,7 @@ import "@fontsource-variable/inter";
 import "./globals.css";
 import "@/styles/tokens.css";
 import "@/styles/glass.css";
+import NativeBar from "@/features/dev/bar";
 import Sky from "@/shared/ui/sky";
 import { Prefs } from "@/features/settings/provider";
 
@@ -30,10 +31,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   if (docker) await connection();
   const env = process.env;
   return (
-    <html lang="en" data-docker={docker?"1":undefined} data-sb={docker?env.NEXT_PUBLIC_SUPABASE_URL:undefined} data-pub={docker?env.NEXT_PUBLIC_SUPABASE_ANON_KEY||env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:undefined}>
+    <html
+      lang="en"
+      data-docker={docker ? "1" : undefined}
+      data-sb={docker ? env.NEXT_PUBLIC_SUPABASE_URL : undefined}
+      data-pub={docker ? env.NEXT_PUBLIC_SUPABASE_ANON_KEY || env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY : undefined}
+    >
       <body>
         <Prefs>
           <Sky />
+          <NativeBar />
           {children}
           <RegisterSW />
         </Prefs>

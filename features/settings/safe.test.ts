@@ -13,8 +13,14 @@ test("reject duplicate shortcuts and invalid keys", () => {
 
 test("only portable, validated preferences reach sync", () => {
   const data = portable({
-    ...defaults, tts: "https://voice.invalid", mic: "test", local: true, model: "private",
-    mas: { ...defaults.mas, skin: "pengu", secret: "test" }, apiKey: "test", keys: { ...defaults.keys, secret: "test" },
+    ...defaults,
+    tts: "https://voice.invalid",
+    mic: "test",
+    local: true,
+    model: "private",
+    mas: { ...defaults.mas, skin: "pengu", secret: "test" },
+    apiKey: "test",
+    keys: { ...defaults.keys, secret: "test" },
   });
   assert.equal(data.mas.skin, "pengu");
   for (const key of ["apiKey", "tts", "mic", "model", "local", "url", "top"]) assert.ok(!(key in data));
@@ -26,7 +32,13 @@ test("only portable, validated preferences reach sync", () => {
 test("allow HTTPS or loopback endpoints and reject embedded credentials", () => {
   assert.ok(safeUrl("https://test.invalid/speech"));
   assert.ok(safeUrl("http://localhost:11434/v1"));
-  for (const bad of ["http://localhost.invalid", "https://u:p@test.invalid", "https://test.invalid/?key=test", "file:///etc", ""]) {
+  for (const bad of [
+    "http://localhost.invalid",
+    "https://u:p@test.invalid",
+    "https://test.invalid/?key=test",
+    "file:///etc",
+    "",
+  ]) {
     assert.equal(safeUrl(bad), false);
   }
 });

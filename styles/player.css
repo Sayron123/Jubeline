@@ -432,3 +432,28 @@ a.tool:hover,
     justify-items: center;
   }
 }
+
+.stack .list > .saved-song {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) repeat(3, 30px);
+  gap: 3px;
+  padding: 4px;
+}
+.saved-song span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stack .saved-song .btn {
+  padding: 0;
+  min-height: 30px;
+}
+.native {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 390px) {
+  .buddy {
+    left: 50% !important;
+  }
+}

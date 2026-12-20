@@ -1,5 +1,6 @@
 "use client";
 
+import { useReducedMotion } from "@/shared/hooks/motion";
 import { useEffect, useRef } from "react";
 import type { MascotState } from "./prefs";
 
@@ -26,6 +27,7 @@ const ROW: Record<MascotState, string> = {
 type Props = { skin: string; state: MascotState; headphones: boolean; onError: () => void };
 
 export default function SpriteSkin({ skin, state, headphones, onError }: Props) {
+  const reduce = useReducedMotion();
   const canvas = useRef<HTMLCanvasElement>(null);
   const latest = useRef({ state, headphones });
   latest.current = { state, headphones };
@@ -42,7 +44,6 @@ export default function SpriteSkin({ skin, state, headphones, onError }: Props) 
       pointer.at = performance.now();
     };
     window.addEventListener("pointermove", onMove, { passive: true });
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const load = (src: string) =>
       new Promise<HTMLImageElement>((resolve, reject) => {
@@ -55,7 +56,7 @@ export default function SpriteSkin({ skin, state, headphones, onError }: Props) 
     (async () => {
       try {
         const sheet = (await (await fetch(BASE + "puff.json")).json()) as Sheet;
-        const base=skin==="kit"?BASE:"/mascots/"+skin+"/";
+        const base = skin === "kit" ? BASE : "/mascots/" + skin + "/";
         const [withPhones, bare] = await Promise.all([load(base + sheet.file), load(base + sheet.withoutHeadphones)]);
         const el = canvas.current;
         if (dead || !el) return;
@@ -105,7 +106,7 @@ export default function SpriteSkin({ skin, state, headphones, onError }: Props) 
             ctx.imageSmoothingQuality = "high";
             ctx.drawImage(useBare ? bare : withPhones, col * fw, row * fh, fw, fh, 0, 0, el.width, el.height);
           }
-          raf = requestAnimationFrame(tick);
+          if (!reduce) raf = requestAnimationFrame(tick);
         };
         raf = requestAnimationFrame(tick);
       } catch {
@@ -118,7 +119,9 @@ export default function SpriteSkin({ skin, state, headphones, onError }: Props) 
       cancelAnimationFrame(raf);
       window.removeEventListener("pointermove", onMove);
     };
-  }, [skin]);
+  }, [skin, reduce, headphones]);
 
-  return <canvas ref={canvas} width={384} height={416} className="sprite-canvas" role="img" aria-label={`Puff, ${state}`} />;
+  return (
+    <canvas ref={canvas} width={384} height={416} className="sprite-canvas" role="img" aria-label={`Puff, ${state}`} />
+  );
 }

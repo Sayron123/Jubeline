@@ -17,6 +17,7 @@ import type { MascotState } from "@/features/mas/prefs";
 import { parsePlaylistId, parseVideoId } from "@/features/player/lib/youtube";
 import { useFrame } from "../hooks/frame";
 import { useShortcuts } from "../hooks/shortcuts";
+import Lists from "@/features/plist/lists";
 import PrefPanel from "@/features/settings/panel";
 import { useCfg } from "@/features/settings/provider";
 import { desktop } from "@/features/dev/bridge";
@@ -120,7 +121,6 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const [found, setFound] = useState<Found | null>(null);
   const [notice, setNotice] = useState("");
   const [remaining, setRemaining] = useState<number | null>(null);
-  const [plName, setPlName] = useState("");
   const [chatState, setChatState] = useState<MascotState | null>(null);
 
   const live = useRef({ queue: q, current: cur, shuffle: shf, repeat: rep, volume: vol });
@@ -213,7 +213,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
         created = new YT.Player(holder, {
           width: "100%",
           height: "100%",
-          playerVars: { playsinline: 1, rel: 0, controls: 0, origin: window.location.origin },
+          playerVars: { playsinline: 1, rel: 0, controls: 1, origin: window.location.origin },
           events: {
             onReady: () => {
               playerRef.current = created;
@@ -235,7 +235,10 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               }
             },
             onError: (e) => {
-              if (!SKIP_ERRORS.includes(e.data)) return;
+              if (!SKIP_ERRORS.includes(e.data)) {
+                setNotice("YouTube couldn’t start this video. Try another song or check your connection.");
+                return;
+              }
               const t = live.current.queue[live.current.current];
               goNext(true);
               setNotice(`Skipped "${t?.title ?? "a video"}": it can't be played here.`);
@@ -535,42 +538,16 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       const tracks: Track[] = body.results;
       setFound({ tracks, kind: list ? "playlist" : vid ? "video" : "search" });
       if (tracks.length === 0) setNotice("No songs found.");
-    } catch {
-      setNotice("You look offline. Try again.");
+    } catch (err) {
+      setNotice(
+        err instanceof Error && err.message === "Personal API keys require HTTPS."
+          ? err.message
+          : "You look offline. Try again.",
+      );
     } finally {
       setBusy(false);
     }
   };
-
-  const saveQueueAs = (e: React.FormEvent) => {
-    e.preventDefault();
-    const name = plName.trim();
-    if (!name || q.length === 0) return;
-    setPlaylists((p) => [...p, { id: crypto.randomUUID(), name, tracks: q, updatedAt: Date.now() }]);
-    setPlName("");
-    setNotice(`Saved "${name}".`);
-  };
-
-  const appendQueueTo = (id: string) =>
-    setPlaylists((all) =>
-      all.map((p) => {
-        if (p.id !== id) return p;
-        const have = new Set(p.tracks.map((t) => t.id));
-        return { ...p, tracks: [...p.tracks, ...q.filter((t) => !have.has(t.id))], updatedAt: Date.now() };
-      }),
-    );
-
-  const dropFromPlaylist = (id: string, trackIndex: number) =>
-    setPlaylists((all) =>
-      all.map((p) =>
-        p.id === id ? { ...p, tracks: p.tracks.filter((_, i) => i !== trackIndex), updatedAt: Date.now() } : p,
-      ),
-    );
-
-  const deletePlaylist = (id: string) =>
-    setPlaylists((all) =>
-      all.map((p) => (p.id === id ? { ...p, tracks: [], deleted: true, updatedAt: Date.now() } : p)),
-    );
 
   const toggleLike = (t: Track) => setLikes((l) => setLike(l, t, !isLiked(l, t.id)));
   const likedTracks = likes.filter((l) => l.liked).map((l) => l.track);
@@ -585,6 +562,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const shuffleQ = () => setShf((s) => !s);
   const next = () => goNext();
   const openChat = () => {
+    setNotice("");
     frame.restore();
     setTab("puff");
     requestAnimationFrame(() => stack.current?.querySelector<HTMLInputElement>(".chat input")?.focus());
@@ -619,9 +597,10 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
           <button
             type="button"
             className="resize"
-            title="Drag or use arrow keys to resize. Click to reset."
+            title="Drag or use arrow keys to resize. Double-click to reset."
             aria-label="Resize player or reset size"
             onKeyDown={frame.resizeKey}
+            onDoubleClick={frame.reset}
             onPointerDown={(ev) => frame.drag(ev, true)}
             onClick={(ev) => {
               if (!ev.detail) frame.reset();
@@ -974,79 +953,15 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               )}
 
               {tab === "playlists" && (
-                <div className="panel">
-                  <form onSubmit={saveQueueAs} className="row">
-                    <input
-                      value={plName}
-                      onChange={(e) => setPlName(e.target.value)}
-                      placeholder="Save the queue as…"
-                      aria-label="Playlist name"
-                      maxLength={60}
-                    />
-                    <button type="submit" className="btn solid" disabled={q.length === 0 || !plName.trim()}>
-                      Save
-                    </button>
-                  </form>
-                  {playlists.length === 0 && (
-                    <p className="hint">No playlists yet. Fill the queue, name it, and save.</p>
-                  )}
-                  <ul className="list">
-                    {playlists.map((p) => (
-                      <li key={p.id} className="pl">
-                        <details>
-                          <summary>
-                            <strong>{p.name}</strong> <span className="hint">{p.tracks.length} songs</span>
-                          </summary>
-                          <ul className="list inner">
-                            {p.tracks.map((t, i) => (
-                              <li key={`${t.id}-${i}`}>
-                                <TrackRow t={t}>
-                                  <button
-                                    type="button"
-                                    className="btn sq"
-                                    onClick={() => dropFromPlaylist(p.id, i)}
-                                    aria-label="Remove from playlist"
-                                  >
-                                    ✕
-                                  </button>
-                                </TrackRow>
-                              </li>
-                            ))}
-                          </ul>
-                        </details>
-                        <div className="row wrap">
-                          <button
-                            type="button"
-                            className="btn solid"
-                            onClick={() => playAll(p.tracks)}
-                            disabled={!ready || p.tracks.length === 0}
-                          >
-                            Play
-                          </button>
-                          <button
-                            type="button"
-                            className="btn"
-                            onClick={() => addToQueue(p.tracks)}
-                            disabled={p.tracks.length === 0}
-                          >
-                            Add to queue
-                          </button>
-                          <button
-                            type="button"
-                            className="btn"
-                            onClick={() => appendQueueTo(p.id)}
-                            disabled={q.length === 0}
-                          >
-                            Add queue here
-                          </button>
-                          <button type="button" className="btn" onClick={() => deletePlaylist(p.id)}>
-                            Delete
-                          </button>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <Lists
+                  q={q}
+                  lists={playlists}
+                  ready={ready}
+                  update={setPlaylists}
+                  play={playAll}
+                  add={addToQueue}
+                  notify={setNotice}
+                />
               )}
             </div>
             <footer className="player-foot">

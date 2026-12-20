@@ -40,7 +40,7 @@ function read(owner: string): Row {
 
 export function Prefs({ children }: { children: ReactNode }) {
   const auth = useAuth();
-  const owner = auth.ready ? auth.usr?.id ?? "guest" : "";
+  const owner = auth.ready ? (auth.usr?.id ?? "guest") : "";
   const token = auth.ses?.access_token;
   const [row, setRow] = useState<Row>({ owner: "", cfg: defaults, stamp: 0 });
   const [dev, setDev] = useState("");
@@ -62,15 +62,20 @@ export function Prefs({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("storage", changed);
   }, [owner]);
 
-  const setCfg = useCallback((patch: Partial<Cfg>) => {
-    if (owner && owner !== "guest") setStatus("Syncing…");
-    setRow(prev => {
-      if (!owner || prev.owner !== owner) return prev;
-      const share = portable(prev.cfg);
-      const stamp = Object.keys(patch).some(key => key in share) ? Math.max(Date.now(), prev.stamp + 1) : prev.stamp;
-      return { owner, cfg: clean({ ...prev.cfg, ...patch }), stamp };
-    });
-  }, [owner]);
+  const setCfg = useCallback(
+    (patch: Partial<Cfg>) => {
+      if (owner && owner !== "guest") setStatus("Syncing…");
+      setRow((prev) => {
+        if (!owner || prev.owner !== owner) return prev;
+        const share = portable(prev.cfg);
+        const stamp = Object.keys(patch).some((key) => key in share)
+          ? Math.max(Date.now(), prev.stamp + 1)
+          : prev.stamp;
+        return { owner, cfg: clean({ ...prev.cfg, ...patch }), stamp };
+      });
+    },
+    [owner],
+  );
 
   useEffect(() => {
     if (!ready) return;
@@ -93,9 +98,15 @@ export function Prefs({ children }: { children: ReactNode }) {
       busy = true;
       try {
         const { name, platform } = info();
-        const { error: err, data } = await client.rpc("sync_settings", {
-          p_usr: owner, p_cfg: portable(cfg), p_stamp: row.stamp, p_name: name, p_platform: platform,
-        }).abortSignal(AbortSignal.timeout(10000));
+        const { error: err, data } = await client
+          .rpc("sync_settings", {
+            p_usr: owner,
+            p_cfg: portable(cfg),
+            p_stamp: row.stamp,
+            p_name: name,
+            p_platform: platform,
+          })
+          .abortSignal(AbortSignal.timeout(10000));
         if (!live) return;
         if (err) throw err;
         if (!data) {
@@ -105,10 +116,15 @@ export function Prefs({ children }: { children: ReactNode }) {
         }
         setDev(data.dev);
         setStatus("Synced");
-        if (data.stamp > row.stamp || (row.stamp === 0 && JSON.stringify(portable(data.cfg)) !== JSON.stringify(portable(cfg)))) {
-          setRow(prev => prev.owner === owner && prev.stamp <= data.stamp
-            ? { owner, cfg: { ...prev.cfg, ...portable(data.cfg) }, stamp: data.stamp }
-            : prev);
+        if (
+          data.stamp > row.stamp ||
+          (row.stamp === 0 && JSON.stringify(portable(data.cfg)) !== JSON.stringify(portable(cfg)))
+        ) {
+          setRow((prev) =>
+            prev.owner === owner && prev.stamp <= data.stamp
+              ? { owner, cfg: { ...prev.cfg, ...portable(data.cfg) }, stamp: data.stamp }
+              : prev,
+          );
         }
       } catch {
         if (live) setStatus("Sync unavailable");
@@ -149,11 +165,17 @@ export function Prefs({ children }: { children: ReactNode }) {
     if (!ready || !desktop()) return;
     let live = true;
     setPinErr(false);
-    invoke("pin", { on: cfg.top }).catch(() => { if (live) setPinErr(true); });
-    return () => { live = false; };
+    invoke("pin", { on: cfg.top }).catch(() => {
+      if (live) setPinErr(true);
+    });
+    return () => {
+      live = false;
+    };
   }, [ready, cfg.top]);
 
-  return <Context.Provider value={{ cfg, setCfg, dev, status: blocked ? "Local storage blocked" : status, pinErr }}>
-    {children}
-  </Context.Provider>;
+  return (
+    <Context.Provider value={{ cfg, setCfg, dev, status: blocked ? "Local storage blocked" : status, pinErr }}>
+      {children}
+    </Context.Provider>
+  );
 }

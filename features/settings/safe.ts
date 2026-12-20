@@ -1,45 +1,69 @@
 import { defaults, type Cfg } from "./cfg.ts";
 
 export const names = {
-  play: "Play or pause", next: "Next", prev: "Previous", shf: "Shuffle", rep: "Repeat",
-  up: "Volume up", down: "Volume down", mute: "Mute",
+  play: "Play or pause",
+  next: "Next",
+  prev: "Previous",
+  shf: "Shuffle",
+  rep: "Repeat",
+  up: "Volume up",
+  down: "Volume down",
+  mute: "Mute",
 };
 
 export type Action = keyof typeof names;
 export const actions = Object.keys(names) as Action[];
-export const choices = [" ", "arrowup", "arrowdown", "arrowleft", "arrowright", ..."abcdefghijklmnopqrstuvwxyz0123456789,./-=[]"];
-const labels: Record<string, string> = { " ": "Space", arrowup: "↑ Up", arrowdown: "↓ Down", arrowleft: "← Left", arrowright: "→ Right" };
+export const choices = [
+  " ",
+  "arrowup",
+  "arrowdown",
+  "arrowleft",
+  "arrowright",
+  ..."abcdefghijklmnopqrstuvwxyz0123456789,./-=[]",
+];
+const labels: Record<string, string> = {
+  " ": "Space",
+  arrowup: "↑ Up",
+  arrowdown: "↓ Down",
+  arrowleft: "← Left",
+  arrowright: "→ Right",
+};
 
 export function label(key: string) {
   return labels[key] ?? key.toUpperCase();
 }
 
 export function conflict(keys: Cfg["keys"], act: Action, key: string) {
-  return actions.find(other => other !== act && keys[other] === key);
+  return actions.find((other) => other !== act && keys[other] === key);
 }
 
 export function safeUrl(raw: string) {
   try {
     const url = new URL(raw);
     const loop = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-    return (url.protocol === "https:" || (url.protocol === "http:" && loop)) &&
-      !url.username && !url.password && !url.search && !url.hash;
+    return (
+      (url.protocol === "https:" || (url.protocol === "http:" && loop)) &&
+      !url.username &&
+      !url.password &&
+      !url.search &&
+      !url.hash
+    );
   } catch {
     return false;
   }
 }
 
-const text = (val: unknown, fallback = "") => typeof val === "string" && val.length <= 512 ? val : fallback;
-const bool = (val: unknown, fallback: boolean) => typeof val === "boolean" ? val : fallback;
+const text = (val: unknown, fallback = "") => (typeof val === "string" && val.length <= 512 ? val : fallback);
+const bool = (val: unknown, fallback: boolean) => (typeof val === "boolean" ? val : fallback);
 const num = (val: unknown, fallback: number, low = 0, high = 100) =>
   typeof val === "number" && Number.isFinite(val) ? Math.max(low, Math.min(high, val)) : fallback;
-const color = (val: unknown, fallback: string) => /^#[\da-f]{6}$/i.test(text(val)) ? text(val) : fallback;
+const color = (val: unknown, fallback: string) => (/^#[\da-f]{6}$/i.test(text(val)) ? text(val) : fallback);
 
 export function clean(raw: unknown): Cfg {
   const cfg = (raw ?? {}) as Partial<Cfg>;
   const mas = cfg.mas ?? defaults.mas;
-  const keys = Object.fromEntries(actions.map(act => [act, cfg.keys?.[act]])) as Cfg["keys"];
-  const valid = actions.every(act => choices.includes(keys[act]) && !conflict(keys, act, keys[act]));
+  const keys = Object.fromEntries(actions.map((act) => [act, cfg.keys?.[act]])) as Cfg["keys"];
+  const valid = actions.every((act) => choices.includes(keys[act]) && !conflict(keys, act, keys[act]));
   return {
     mic: text(cfg.mic),
     lang: text(cfg.lang),
