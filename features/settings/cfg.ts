@@ -10,6 +10,8 @@ export type Cfg = {
   voice: string;
   tts: string;
   local: boolean;
+  prov: "compat" | "anthropic";
+  amodel: string;
   url: string;
   model: string;
   keys: Record<"play" | "next" | "prev" | "shf" | "rep" | "up" | "down" | "mute", string>;
@@ -32,6 +34,8 @@ export const defaults: Cfg = {
   voice: "",
   tts: "",
   local: false,
+  prov: "compat",
+  amodel: "claude-haiku-5-5",
   url: "http://localhost:11434/v1",
   model: "llama3.2",
   keys: { play: " ", next: "n", prev: "p", shf: "s", rep: "r", up: "arrowup", down: "arrowdown", mute: "m" },

@@ -50,7 +50,7 @@ The player keeps local copies and merges playlists and likes by modification tim
 
 The player keeps the YouTube iframe at least 200 by 200 pixels without a visual layer over it. On the web the header moves the player and the lower corner resizes it. Minimize or close switches to compact playback. Document Picture-in-Picture opens controls in a separate window on supported browsers. Keep the video tab open.
 
-Puff supports basic playback commands without a model. With Gemini enabled, messages or up to eight seconds of recorded audio and the player context may go to Google. Free-tier data may be reviewed. Local models handle text directly from the browser using an OpenAI-compatible endpoint. The custom speech endpoint accepts a JSON POST with `text` and `lang` and returns audio. Both endpoints must allow the web origin. Read the [Puff guide](content/docs/puff.md), [settings guide](content/docs/settings.md) and [shortcuts](content/docs/shortcuts.md).
+Puff supports basic playback commands without a model. With Gemini enabled, messages or up to 60 seconds of recorded audio and the player context may go to Google. Free-tier data may be reviewed. Local models handle text directly from the browser using an OpenAI-compatible endpoint. The custom speech endpoint accepts a JSON POST with `text` and `lang` and returns audio. Both endpoints must allow the web origin. Read the [Puff guide](content/docs/puff.md), [settings guide](content/docs/settings.md) and [shortcuts](content/docs/shortcuts.md).
 
 ## Docker
 

@@ -119,7 +119,7 @@ export type Audio = { mime: string; data: string };
 
 export const AUDIO_MIMES = ["audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav"];
 
-export const AUDIO_MAX_B64 = 400_000;
+export const AUDIO_MAX_B64 = 900_000;
 
 export function readAudio(raw: unknown): Audio | null {
   if (!raw || typeof raw !== "object") return null;
@@ -142,6 +142,30 @@ export function firstTurn(msg: string, ctx: PuffContext, audio?: Audio): Content
       { inlineData: { mimeType: audio.mime, data: audio.data } },
     ],
   };
+}
+
+export async function transcribe(deps: Pick<Deps, "call">, audio: Audio, lang?: string): Promise<string> {
+  const res = await deps.call({
+    contents: [
+      {
+        role: "user",
+        parts: [
+          {
+            text: `Transcribe the speech in this audio clip exactly, in the language spoken${lang && lang !== "auto" ? " (expected: " + lang + ")" : ""}. Output only the words, no quotes, no notes. If there is no clear speech, output nothing.`,
+          },
+          { inlineData: { mimeType: audio.mime, data: audio.data } },
+        ],
+      },
+    ],
+    generationConfig: { temperature: 0, maxOutputTokens: 600 },
+  });
+  const parts = res.candidates?.[0]?.content?.parts ?? [];
+  return parts
+    .filter((p) => typeof p.text === "string" && !p.thought)
+    .map((p) => p.text as string)
+    .join("")
+    .trim()
+    .slice(0, 300);
 }
 
 export async function runGemini(

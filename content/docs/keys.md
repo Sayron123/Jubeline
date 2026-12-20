@@ -22,6 +22,14 @@ Pick the provider in **Settings > AI > AI API key**.
 2. Select **Create API key**.
 3. Paste it into the Gemini key field.
 
+**Anthropic**
+
+1. Choose **Anthropic** as the provider.
+2. Create a key in the [Anthropic Console](https://console.anthropic.com/settings/keys) and paste it into the Anthropic key field.
+3. Keep the default model or type another model name, then select **Save model**. Use **Test connection** to check it.
+
+Like the option below, this is for typed requests only and is hidden on iOS.
+
 **OpenAI, Groq, OpenRouter or Ollama**
 
 1. Choose **OpenAI, Groq, OpenRouter or Ollama** as the provider.

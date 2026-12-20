@@ -114,7 +114,7 @@
 .pref-field {
   min-height: 40px;
 }
-.pref-field > :is(.sel, .slider) {
+.pref-field > :is(.sel, .slider, .pick) {
   width: min(54%, 240px);
   margin: 0;
 }

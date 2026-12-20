@@ -74,6 +74,8 @@ export function clean(raw: unknown): Cfg {
     voice: text(cfg.voice),
     tts: safeUrl(text(cfg.tts)) ? text(cfg.tts) : "",
     local: cfg.local === true && safeUrl(text(cfg.url)),
+    prov: cfg.prov === "anthropic" ? "anthropic" : "compat",
+    amodel: /^[\w.-]{3,80}$/.test(text(cfg.amodel)) ? text(cfg.amodel) : defaults.amodel,
     url: safeUrl(text(cfg.url)) ? text(cfg.url) : defaults.url,
     model: text(cfg.model, defaults.model),
     keys: valid ? keys : defaults.keys,

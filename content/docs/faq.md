@@ -14,7 +14,7 @@ Daily limits reset at midnight Pacific time. Try a direct YouTube video or playl
 
 ## Can Puff hear me in the background?
 
-Start a recording with the microphone button. Each clip ends after at most eight seconds. Read [Privacy](/privacy) to see where recordings go.
+Start a recording with the microphone button. Each clip ends after at most 60 seconds. The words are written into the chat box for you to edit. Read [Privacy](/privacy) to see where recordings go.
 
 ## Can I download songs?
 

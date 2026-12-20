@@ -8,7 +8,7 @@ Make sure **AI replies** is on in **Settings → AI** and try “Find some quiet
 
 ## Talk to Puff
 
-Choose your microphone in **Settings → General**. With AI on, press the microphone, allow access and speak. Press Stop to finish early. Recording stops after eight seconds.
+Choose your microphone in **Settings → General**. With AI on, press the microphone, allow access and speak. Your words land in the chat box so you can edit them before you press Send. Press Stop to finish early. Recording stops after 60 seconds or when you go quiet.
 
 Jubeline sends the recording and player context to the server for Google Gemini. Free-tier submissions may be reviewed or used to improve Google products. Keep private information out of chat and recordings. See [Privacy](/privacy).
 

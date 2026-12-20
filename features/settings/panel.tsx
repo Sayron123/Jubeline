@@ -44,7 +44,6 @@ export default function Settings({ onClose, beforeLeave }: Props) {
   useEffect(() => {
     if (!inline) return;
     first.current?.focus({ preventScroll: true });
-    first.current?.closest("[data-settings]")?.scrollIntoView({ block: "center" });
   }, [inline]);
   const auth = useAuth();
   const actions = useLeave(auth, beforeLeave);
@@ -52,8 +51,9 @@ export default function Settings({ onClose, beforeLeave }: Props) {
   return (
     <Glass
       data-settings=""
-      className="prefs"
-      role="region"
+      className={inline ? "prefs inline" : "prefs"}
+      role={inline ? "dialog" : "region"}
+      aria-modal={inline ? true : undefined}
       aria-label="Settings"
       onKeyDown={(ev) => {
         if (ev.key === "Escape" && !ev.defaultPrevented) onClose?.();

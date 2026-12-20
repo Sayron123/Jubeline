@@ -37,6 +37,14 @@ export default function Nav() {
   }
 
   useEffect(() => {
+    const el = bar.current;
+    const edge = () => el?.toggleAttribute("data-stuck", window.scrollY > 8);
+    edge();
+    window.addEventListener("scroll", edge, { passive: true });
+    return () => window.removeEventListener("scroll", edge);
+  }, []);
+
+  useEffect(() => {
     function outside(ev: PointerEvent) {
       if (!bar.current?.contains(ev.target as Node)) close();
     }
