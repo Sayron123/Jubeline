@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Jubeline</string>
+    <string name="title_activity_main">Jubeline</string>
+    <string name="package_name">com.sayron123.jubeline</string>
+    <string name="custom_url_scheme">com.sayron123.jubeline</string>
+</resources>
