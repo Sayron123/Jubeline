@@ -4,7 +4,7 @@
 
 ## Listen and save
 
-Play a result now or add it to the queue. Reorder tracks with the move controls. Remove a track to skip it in this queue. Save a playlist to use the same order again later.
+Play a result now or add it to the queue. Reorder tracks with the move controls. Remove a track to skip it in this queue. Save a playlist to use the same order again later. Expand a saved playlist to move or remove individual tracks. Use **Play** to switch to that playlist or **Add to queue** to keep the current queue.
 
 Select the heart to like a song. You can return to previous plays through history. The library keeps up to 200 recent plays.
 
