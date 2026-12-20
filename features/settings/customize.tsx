@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { Btn, Inp, Sel, Slider, Sw } from "@/shared/ui";
+import { Btn, Inp, Sel, Seg, Slider, Sw } from "@/shared/ui";
+import { MascotArt } from "@/features/mas/mas";
+import { MOVES } from "@/features/mas/sprite";
 import { ACCESSORIES, COLORS, clearUpload, loadManifest, loadUpload, saveUpload } from "@/features/mas/prefs";
 import type { Cfg } from "./cfg";
 import { useCfg } from "./provider";
@@ -43,6 +45,7 @@ function Mascot() {
   const [skins, setSkins] = useState<Awaited<ReturnType<typeof loadManifest>>>([]);
   const [file, setFile] = useState("");
   const [msg, setMsg] = useState("");
+  const [move, setMove] = useState("idle");
   const set = (patch: Partial<Cfg["mas"]>) => setCfg({ mas: { ...mas, ...patch } });
 
   useEffect(() => {
@@ -102,9 +105,47 @@ function Mascot() {
         </Sel>
       </Field>
       {["kit", "moon", "sun"].includes(mas.skin) && (
-        <Field name="Headphones">
-          <Sw checked={mas.headphones} onChange={(ev) => set({ headphones: ev.target.checked })} />
-        </Field>
+        <>
+          <Field name="Headphones">
+            <Sw checked={mas.headphones} onChange={(ev) => set({ headphones: ev.target.checked })} />
+          </Field>
+          <div className="mas-stage">
+            <div className="mas-preview" aria-live="polite">
+              <MascotArt state="idle" move={move === "idle" ? undefined : move} />
+            </div>
+          </div>
+          <div className="mas-head">
+            <h3>Animations</h3>
+            <Seg
+              label="Animation style"
+              value={mas.look}
+              onChange={(look) => set({ look })}
+              options={[
+                { id: "smooth", name: "Smooth" },
+                { id: "sprites", name: "Sprites" },
+              ]}
+            />
+          </div>
+          <div className="mas-moves" role="group" aria-label="Preview an animation">
+            {MOVES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                aria-pressed={move === m.id}
+                onClick={() => setMove(m.id)}
+              >
+                <span
+                  aria-hidden="true"
+                  style={{
+                    backgroundImage: `url(/mascots/${mas.skin === "kit" ? "puff" : mas.skin}/${mas.headphones ? "sheet" : "sheet-bare"}.webp)`,
+                    backgroundPosition: `${(100 * 1) / 7}% ${(100 * m.n) / 10}%`,
+                  }}
+                />
+                {m.name}
+              </button>
+            ))}
+          </div>
+        </>
       )}
       {mas.skin === "puff" && (
         <>

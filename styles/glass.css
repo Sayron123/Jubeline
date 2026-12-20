@@ -162,21 +162,28 @@ input[type="checkbox"] {
   background: #08071da1;
 }
 .brand {
-  position: relative;
-  display: inline-block;
-  width: 142px;
-  aspect-ratio: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.07em;
+  width: 128px;
+  aspect-ratio: 2.69;
   flex-shrink: 0;
   vertical-align: middle;
-  background: url(/logo.webp) left/100% no-repeat;
 }
-:root:not([data-theme="light"]) .brand::after {
+.brand::before,
+.brand::after {
   content: "";
-  position: absolute;
-  inset: 0;
-  background: #fff;
-  mask: url(/logo.webp) left/100% no-repeat;
-  clip-path: inset(0 0 0 21.5%);
+  height: 100%;
+  background: no-repeat left / 100% 100%;
+}
+.brand::before {
+  aspect-ratio: 146 / 227;
+  background-image: url(/logo-j.webp);
+}
+.brand::after {
+  flex: 1;
+  background: var(--text, #fff);
+  mask: url(/logo-text.webp) left / 100% 100% no-repeat;
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -234,4 +241,50 @@ input[type="checkbox"] {
 }
 .native-bar button:hover {
   background: var(--panel);
+}
+.btn.oauth {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.seg {
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  isolation: isolate;
+}
+.seg::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 3px auto 3px 3px;
+  width: calc((100% - 6px) / var(--n));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tint) 30%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tint) 55%, transparent) inset, 0 4px 14px color-mix(in srgb, var(--tint) 25%, transparent);
+  transform: translateX(calc(var(--i) * 100%));
+  transition: transform 0.45s cubic-bezier(0.34, 1.35, 0.5, 1);
+}
+.seg > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 999px;
+  font-weight: 600;
+  transition: color 0.25s;
+}
+.seg > button[aria-checked="true"] {
+  color: var(--text);
 }

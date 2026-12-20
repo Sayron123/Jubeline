@@ -45,6 +45,15 @@ const TOOLS = [
   {
     functionDeclarations: [
       {
+        name: "heard",
+        description: "Only for a spoken request. Call it first with the exact words the user said in the audio clip.",
+        parameters: {
+          type: "object",
+          properties: { text: { type: "string", description: "Transcript of the audio clip." } },
+          required: ["text"],
+        },
+      },
+      {
         name: "search_song",
         description: "Search YouTube for songs. Returns up to 5 results with id, title and channel.",
         parameters: {
@@ -128,7 +137,7 @@ export function firstTurn(msg: string, ctx: PuffContext, audio?: Audio): Content
     role: "user",
     parts: [
       {
-        text: `${describe(ctx)}\nThe request is spoken in the audio clip. Start your reply with what you heard, in quotes, then do what was asked. If the clip is silent or unclear, say so and call no tools.`,
+        text: `${describe(ctx)}\nThe request is spoken in the audio clip. Call heard first with the exact words you heard, then do what was asked. Do not quote the words in your reply. If the clip is silent or unclear, call heard with an empty text, say so, and call no other tools.`,
       },
       { inlineData: { mimeType: audio.mime, data: audio.data } },
     ],
@@ -141,16 +150,21 @@ export async function runGemini(
   deps: Deps,
   audio?: Audio,
   style?: { tone: string; lang: string },
-): Promise<{ reply: string; actions: PuffAction[] }> {
+): Promise<{ reply: string; actions: PuffAction[]; heard?: string }> {
   const contents: Content[] = [firstTurn(msg, ctx, audio)];
   const found = new Map<string, Track>();
   const actions: PuffAction[] = [];
   let searches = 0;
   let played = false;
+  let heard: string | undefined;
 
   const handle = async (name: string, args: Record<string, unknown>): Promise<Record<string, unknown>> => {
     if (actions.length >= MAX_ACTIONS) return { error: "Too many actions." };
     switch (name) {
+      case "heard": {
+        heard = str(args.text, 300);
+        return { ok: true };
+      }
       case "search_song": {
         if (searches >= MAX_SEARCHES) return { error: "No more searches for this request. Use the results you have." };
         searches += 1;
@@ -228,7 +242,7 @@ export async function runGemini(
     text = "";
   }
 
-  return { reply: (text || summarize(actions)).slice(0, 280), actions };
+  return { reply: (text || summarize(actions)).slice(0, 280), actions, ...(heard !== undefined ? { heard } : {}) };
 }
 
 export function summarize(actions: PuffAction[]): string {

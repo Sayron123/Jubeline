@@ -1,5 +1,6 @@
 "use client";
 
+import Brand from "@/shared/ui/brand";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { authHeaders } from "@/features/auth/headers";
@@ -126,7 +127,9 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <main className="app remote">
       <header className="top">
-        <h1>Jubeline</h1>
+        <h1 aria-label="Jubeline">
+          <Brand />
+        </h1>
         <p>Remote</p>
       </header>
       {children}

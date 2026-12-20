@@ -1,7 +1,10 @@
 import { DEFAULT_PREFS, type MascotPrefs } from "../mas/prefs.ts";
 
 export type Cfg = {
+  puff: boolean;
+  ai: boolean;
   mic: string;
+  sens: number;
   lang: string;
   tone: "friendly" | "short" | "playful" | "plain";
   voice: string;
@@ -20,7 +23,10 @@ export type Cfg = {
 };
 
 export const defaults: Cfg = {
+  puff: true,
+  ai: true,
   mic: "",
+  sens: 40,
   lang: "",
   tone: "friendly",
   voice: "",

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { MIN_PASSWORD, type Auth } from "./auth";
+import { GitHubLogo, GoogleLogo } from "./logos";
 
 type Props = { auth: Auth; google?: boolean };
 
@@ -10,7 +11,8 @@ export default function SignInForm({ auth, google = true }: Props) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ text: string; bad: boolean } | null>(null);
+  const [shown, setMsg] = useState<{ text: string; bad: boolean } | null>(null);
+  const msg = shown ?? (auth.problem ? { text: "Sign-in problem: " + auth.problem, bad: true } : null);
 
   const done = (r: { err?: string; notice?: string }) => setMsg(r.err ? { text: r.err, bad: true } : r.notice ? { text: r.notice, bad: false } : null);
 
@@ -44,10 +46,12 @@ export default function SignInForm({ auth, google = true }: Props) {
     <div className="panel">
       {google && (
         <>
-          <button type="button" className="btn solid" onClick={() => oauth(auth.signInWithGoogle)} disabled={!auth.ready}>
+          <button type="button" className="btn solid oauth" onClick={() => oauth(auth.signInWithGoogle)} disabled={!auth.ready}>
+            <GoogleLogo />
             Continue with Google
           </button>
-          <button type="button" className="btn solid" onClick={() => oauth(auth.signInWithGitHub)} disabled={!auth.ready}>
+          <button type="button" className="btn solid oauth" onClick={() => oauth(auth.signInWithGitHub)} disabled={!auth.ready}>
+            <GitHubLogo />
             Continue with GitHub
           </button>
           <p className="hint">or with email</p>

@@ -74,7 +74,7 @@ export default function Privacy() {
       <p>
         Google may use free-tier prompts, audio and replies to improve its products. Human reviewers may see them. Avoid
         sharing private information. Read the <a href="https://ai.google.dev/gemini-api/terms">Gemini API terms</a>.
-        Turn off Use AI in Puff chat for basic typed commands.
+        Turn off AI replies in Settings for basic typed commands.
       </p>
       <p>
         In local model mode, the configured server receives text requests, player context, tone and language directly

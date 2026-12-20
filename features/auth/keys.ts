@@ -1,6 +1,6 @@
 import { desktop, invoke } from "@/features/dev/bridge";
 
-type Kind = "gemini" | "youtube";
+export type Kind = "gemini" | "youtube" | "ai";
 const name = (kind: Kind) => "jubeline:key:" + kind;
 
 export async function readKey(kind: Kind): Promise<string> {

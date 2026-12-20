@@ -5,6 +5,7 @@ import { safeUrl } from "@/features/settings/safe";
 import type { PuffContext, PuffResponse } from "./types";
 import { parseBasic } from "./basic";
 import { authHeaders } from "@/features/auth/headers";
+import { readKey } from "@/features/auth/keys";
 
 export function localOk() {
   return (
@@ -31,9 +32,10 @@ async function complete(cfg: Cfg, msg: string, ctx?: PuffContext): Promise<strin
       ]
     : [];
   messages.push({ role: "user", content: msg });
+  const key = await readKey("ai").catch(() => "");
   const res = await fetch(cfg.url.replace(/\/+$/, "") + "/chat/completions", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(key ? { Authorization: "Bearer " + key } : {}) },
     credentials: "omit",
     redirect: "error",
     signal: AbortSignal.timeout(30000),

@@ -14,6 +14,7 @@ import Choices from "./choices";
 import { SiteLinks } from "./links";
 import Preview from "./preview";
 import Cover from "./cover";
+import { Feel } from "./feel";
 
 const features = [
   {
@@ -61,7 +62,7 @@ const faq = [
   ],
   [
     "Can I use Jubeline without AI?",
-    "Yes. Switch off Use AI in Puff chat. You can still type simple commands like “next” or “volume 40”.",
+    "Yes. Switch off AI replies in Settings. You can still type simple commands like “next” or “volume 40”.",
   ],
   [
     "Can I listen offline?",
@@ -90,9 +91,9 @@ export default function Home() {
       </div>
       <section className="site-section" id="features">
         <h2>Features</h2>
-        <div className="site-grid">
+        <Feel className="site-grid">
           {features.map(({ icon: Icon, title, text, slug }, i) => (
-            <Link key={title} className="site-feature glass" href={"/docs/" + slug}>
+            <Link key={title} className="site-feature glass" data-glow href={"/docs/" + slug}>
               <div>
                 <Icon size={24} />
                 <span>0{i + 1}</span>
@@ -101,7 +102,7 @@ export default function Home() {
               <p>{text}</p>
             </Link>
           ))}
-        </div>
+        </Feel>
       </section>
       <section className="site-section site-steps">
         <h2>How it works</h2>

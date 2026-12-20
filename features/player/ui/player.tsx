@@ -561,7 +561,11 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const cycle = () => setRep((r) => (r === "off" ? "all" : r === "all" ? "one" : "off"));
   const shuffleQ = () => setShf((s) => !s);
   const next = () => goNext();
+  useEffect(() => {
+    if (!cfg.puff && tab === "puff") setTab("search");
+  }, [cfg.puff, tab]);
   const openChat = () => {
+    if (!cfg.puff) return;
     setNotice("");
     frame.restore();
     setTab("puff");
@@ -618,6 +622,12 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
           onPrev={goPrev}
           onNext={() => goNext()}
           onLike={() => cur >= 0 && q[cur] && toggleLike(q[cur])}
+          shuffle={shf}
+          repeat={rep}
+          volume={vol}
+          onShuffle={shuffleQ}
+          onRepeat={cycle}
+          onVolume={setVol}
         />
         <header className="bar" onPointerDown={(ev) => frame.drag(ev)} onDoubleClick={frame.reset}>
           <Link href="/" aria-label="Jubeline home">
@@ -707,7 +717,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
           </section>
           <section className="stack" ref={stack} aria-label="Library" hidden={frame.mini}>
             <nav aria-label="Library views">
-              {tabs.map(([id, name, icon]) => (
+              {tabs.filter(([id]) => cfg.puff || id !== "puff").map(([id, name, icon]) => (
                 <Tool
                   key={id}
                   name={name}
@@ -732,7 +742,12 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               )}
 
               <div hidden={tab !== "puff"}>
-                <PuffChat getContext={puffContext} onActions={runActions} onState={setChatState} />
+                <PuffChat
+                  getContext={puffContext}
+                  onActions={runActions}
+                  mood={chatState ?? (playing ? "listening" : "idle")}
+                  onState={setChatState}
+                />
               </div>
 
               {tab === "account" && (
