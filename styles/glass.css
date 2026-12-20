@@ -170,20 +170,65 @@ input[type="checkbox"] {
   flex-shrink: 0;
   vertical-align: middle;
 }
-.brand::before,
-.brand::after {
-  content: "";
+.brand-j {
+  position: relative;
   height: 100%;
-  background: no-repeat left / 100% 100%;
-}
-.brand::before {
   aspect-ratio: 146 / 227;
-  background-image: url(/logo-j.webp);
 }
-.brand::after {
+.brand-j i {
+  position: absolute;
+  inset: 0;
+  background: url(/logo-j.webp) no-repeat center / 100% 100%;
+}
+.brand-body {
+  clip-path: inset(33.25% 0 0 0);
+  transform-origin: 50% 88%;
+  animation: brand-smile 4.6s ease-in-out infinite;
+}
+.brand-heart {
+  clip-path: inset(0 0 66.75% 0);
+  transform-origin: 74% 28%;
+  animation: brand-beat 4.6s ease-in-out infinite;
+}
+.brand-text {
   flex: 1;
+  height: 100%;
   background: var(--text, #fff);
   mask: url(/logo-text.webp) left / 100% 100% no-repeat;
+}
+@keyframes brand-smile {
+  0%,
+  9%,
+  35%,
+  100% {
+    transform: none;
+  }
+  14% {
+    transform: scale(1.035, 0.94);
+  }
+  22% {
+    transform: translateY(-2%) rotate(-5deg);
+  }
+  28% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes brand-beat {
+  0%,
+  10%,
+  39%,
+  100% {
+    transform: none;
+  }
+  19% {
+    transform: translate(-0.6%, -6%) scale(1.14) rotate(-9deg);
+  }
+  25% {
+    transform: translateY(-1%) scale(0.97);
+  }
+  30% {
+    transform: translateY(-4%) scale(1.09) rotate(5deg);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
