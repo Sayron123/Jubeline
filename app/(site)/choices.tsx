@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, ChevronRight, Download } from "lucide-react";
+import { ChevronRight, Download, Globe } from "lucide-react";
 import { detect, systems, platforms, type System } from "@/shared/lib/dl";
 import { Os } from "./os";
 
@@ -28,7 +28,7 @@ export default function Choices() {
           ))}
       </div>
       <Link className="site-open" href="/player">
-        Open in browser <ArrowUpRight size={18} />
+        <Globe size={18} aria-hidden="true" /> Open in browser
       </Link>
     </section>
   );

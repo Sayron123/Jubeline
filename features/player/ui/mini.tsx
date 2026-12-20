@@ -2,8 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { Heart, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, type LucideIcon } from "lucide-react";
+import Brand from "@/shared/ui/brand";
+import { MascotArt } from "@/features/mas/mas";
+import { useCfg } from "@/features/settings/provider";
 import { fmtTime } from "@/shared/lib/format";
-import type { Track } from "@/shared/lib/types";
+import type { RepeatMode, Track } from "@/shared/lib/types";
 
 type DocPiP = {
   requestWindow: (o?: { width?: number; height?: number; disallowReturnToOpener?: boolean }) => Promise<Window>;
@@ -36,8 +40,11 @@ export function useMiniWindow() {
     }
     setError("");
     try {
-      const w = await api.requestWindow({ width: 340, height: 190 });
+      const w = await api.requestWindow({ width: 330, height: 440 });
       copyStyles(document, w.document);
+      const root = document.documentElement;
+      w.document.documentElement.dataset.theme = root.dataset.theme ?? "dark";
+      w.document.documentElement.setAttribute("style", root.getAttribute("style") ?? "");
       w.document.documentElement.lang = "en";
       w.document.body.className = "mini";
       w.document.title = "Jubeline";
@@ -83,42 +90,98 @@ type Props = {
   time: number;
   duration: number;
   liked: boolean;
+  shuffle: boolean;
+  repeat: RepeatMode;
+  volume: number;
   onToggle: () => void;
   onPrev: () => void;
   onNext: () => void;
   onLike: () => void;
+  onShuffle: () => void;
+  onRepeat: () => void;
+  onVolume: (v: number) => void;
 };
 
-export default function MiniPlayer({ win, track, playing, time, duration, liked, onToggle, onPrev, onNext, onLike }: Props) {
+function Btn({ name, icon: Icon, className = "", ...rest }: React.ComponentProps<"button"> & { name: string; icon: LucideIcon }) {
+  return (
+    <button type="button" title={name} aria-label={name} className={"tool " + className} {...rest}>
+      <Icon aria-hidden size={18} strokeWidth={1.9} />
+    </button>
+  );
+}
+
+export default function MiniPlayer({
+  win,
+  track,
+  playing,
+  time,
+  duration,
+  liked,
+  shuffle,
+  repeat,
+  volume,
+  onToggle,
+  onPrev,
+  onNext,
+  onLike,
+  onShuffle,
+  onRepeat,
+  onVolume,
+}: Props) {
+  const {
+    cfg: { puff, mas },
+  } = useCfg();
   if (!win) return null;
   const pct = duration > 0 ? Math.min(100, (time / duration) * 100) : 0;
   return createPortal(
-    <div className="mini-box">
-      <div className="mini-top">
-        {track?.thumb ? (
-
-          <img src={track.thumb} alt="" width={96} height={72} />
-        ) : (
-          <div className="mini-noart" />
-        )}
-        <div className="mini-meta">
-          <strong>{track?.title ?? "Nothing playing"}</strong>
-          <span>{track?.channel ?? "Pick a song in the main tab"}</span>
+    <div className="pop widget glass">
+      {puff && mas.visible && (
+        <div className="pop-buddy" aria-hidden="true">
+          <MascotArt state={playing ? "listening" : "idle"} />
         </div>
-      </div>
-      <div className="mini-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} aria-label="Progress">
-        <div style={{ width: `${pct}%` }} />
-      </div>
-      <div className="mini-time">
-        <span>{fmtTime(time)}</span>
-        <span>{fmtTime(duration)}</span>
-      </div>
-      <div className="mini-ctl">
-        <button type="button" className="ico" onClick={onPrev} aria-label="Previous">⏮</button>
-        <button type="button" className="play mini-play" onClick={onToggle} aria-label={playing ? "Pause" : "Play"}>{playing ? "⏸" : "▶"}</button>
-        <button type="button" className="ico" onClick={onNext} aria-label="Next">⏭</button>
-        <button type="button" className={liked ? "ico on" : "ico"} onClick={onLike} aria-pressed={liked} aria-label="Like">♥</button>
-      </div>
+      )}
+      <header className="pop-bar">
+        <Brand />
+      </header>
+      <section className="deck" aria-label="Now playing">
+        {track?.thumb ? (
+          <div className="screen pop-art">
+            <img src={track.thumb} alt="" />
+          </div>
+        ) : (
+          <div className="sleeve">
+            <img src="/mascots/chill.webp" alt="" />
+          </div>
+        )}
+        <div className="now-title">
+          <div className="meta">
+            <strong className="title" title={track?.title}>
+              {track?.title ?? "Nothing playing"}
+            </strong>
+            <span className="chan">{track?.channel ?? "Search for a song or ask Puff"}</span>
+          </div>
+          {track && <Btn name={liked ? "Unlike" : "Like"} icon={Heart} aria-pressed={liked} onClick={onLike} />}
+        </div>
+        <div className="seek" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} aria-label="Progress">
+          <span>{fmtTime(time)}</span>
+          <div className="pop-bar-track">
+            <div style={{ width: `${pct}%` }} />
+          </div>
+          <span>{fmtTime(duration)}</span>
+        </div>
+        <div className="transport">
+          <Btn name="Shuffle" icon={Shuffle} aria-pressed={shuffle} onClick={onShuffle} />
+          <Btn name="Previous" icon={SkipBack} onClick={onPrev} />
+          <Btn name={playing ? "Pause" : "Play"} icon={playing ? Pause : Play} className="main-play" onClick={onToggle} />
+          <Btn name="Next" icon={SkipForward} onClick={onNext} />
+          <Btn name={"Repeat " + repeat} icon={repeat === "one" ? Repeat1 : Repeat} aria-pressed={repeat !== "off"} onClick={onRepeat} />
+        </div>
+        <div className="level">
+          <Volume2 aria-hidden size={18} />
+          <input type="range" min={0} max={100} value={volume} aria-label="Volume" onChange={(ev) => onVolume(Number(ev.target.value))} />
+          <span>{volume}%</span>
+        </div>
+      </section>
     </div>,
     win.document.body,
   );

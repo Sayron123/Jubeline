@@ -4,7 +4,7 @@ Select the mascot above the player to chat. Try **next**, **pause**, **resume**,
 
 ## Ask for a mood
 
-Turn on **Use AI** and try “Find some quiet piano for reading.” Puff can search YouTube and act on the results. A single request may take several Gemini calls. If Puff rests, use the simple commands or paste a link into search.
+Make sure **AI replies** is on in **Settings → AI** and try “Find some quiet piano for reading.” Puff can search YouTube and act on the results. A single request may take several Gemini calls. If Puff rests, use the simple commands or paste a link into search.
 
 ## Talk to Puff
 

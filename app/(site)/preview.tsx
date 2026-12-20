@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { detect, systems } from "@/shared/lib/dl";
 import { Os } from "./os";
+import { Seg } from "@/shared/ui";
 import Brand from "@/shared/ui/brand";
 
 const tracks = [
@@ -130,13 +131,20 @@ export default function Preview({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </div>
-      <div className="demo-switch" role="group" aria-label="Preview a desktop frame">
-        {(["windows", "macos"] as const).map((os) => (
-          <button key={os} aria-pressed={mac === (os === "macos")} onClick={() => setMac(os === "macos")}>
-            <Os os={os} /> {systems[os]}
-          </button>
-        ))}
-      </div>
+      <Seg
+        className="demo-switch"
+        label="Preview a desktop frame"
+        value={mac ? "macos" : "windows"}
+        onChange={(os) => setMac(os === "macos")}
+        options={(["windows", "macos"] as const).map((os) => ({
+          id: os,
+          name: (
+            <>
+              <Os os={os} /> {systems[os]}
+            </>
+          ),
+        }))}
+      />
     </div>
   );
 }

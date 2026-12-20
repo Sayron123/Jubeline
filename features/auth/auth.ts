@@ -13,6 +13,7 @@ export type Auth = {
   usr: { id: string; email: string } | null;
 
   recovering: boolean;
+  problem: string;
   signInWithGoogle: () => Promise<string | null>;
   signInWithGitHub: () => Promise<string | null>;
 
@@ -40,7 +41,21 @@ export function useAuth(): Auth {
   const [ready, setReady] = useState(false);
   const [ses, setSes] = useState<Session | null>(null);
   const [recovering, setRecovering] = useState(false);
+  const [problem, setProblem] = useState("");
   const sb = typeof window === "undefined" ? null : getSupabase();
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const hash = new URLSearchParams(url.hash.replace(/^#/, ""));
+    const text = url.searchParams.get("error_description") || hash.get("error_description");
+    if (!text) return;
+    setProblem(text.replace(/\+/g, " ").slice(0, 200));
+    url.searchParams.delete("error");
+    url.searchParams.delete("error_code");
+    url.searchParams.delete("error_description");
+    url.hash = "";
+    window.history.replaceState(null, "", url.pathname + url.search);
+  }, []);
 
   useEffect(() => {
     if (!sb) {
@@ -133,6 +148,7 @@ export function useAuth(): Auth {
     ses,
     usr: usr,
     recovering,
+    problem,
     signInWithGoogle,
     signInWithGitHub,
     signUpWithEmail,

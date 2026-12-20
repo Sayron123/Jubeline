@@ -117,3 +117,11 @@ test("readAudio accepts a WebM clip with a codec suffix and rejects bad input", 
   assert.equal(readAudio({ mime: "audio/webm", data: "not base64 !!" + "A".repeat(200) }), null);
   assert.equal(readAudio(null), null);
 });
+
+test("spoken request returns what Puff heard without adding an action", async () => {
+  const d = deps([turn(call("heard", { text: "next song please" }), call("control", { command: "next" })), turn({ text: "Skipping." })]);
+  const out = await runGemini("", ctx, d, { mime: "audio/webm", data: "A".repeat(200) });
+  assert.equal(out.heard, "next song please");
+  assert.equal(out.reply, "Skipping.");
+  assert.deepEqual(out.actions, [{ type: "control", command: "next" }]);
+});

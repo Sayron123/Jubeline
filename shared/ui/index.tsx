@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import type { LucideIcon, LucideProps } from "lucide-react";
 
 export function Glass({ className = "", ...props }: ComponentProps<"div">) {
@@ -43,4 +43,48 @@ export function Tip({ className = "", ...props }: ComponentProps<"span">) {
 
 export function Chip({ className = "", ...props }: ComponentProps<"span">) {
   return <span className={"chip " + className} {...props} />;
+}
+
+export function Seg<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+  className = "",
+}: {
+  value: T;
+  options: { id: T; name: ReactNode }[];
+  onChange: (id: T) => void;
+  label: string;
+  className?: string;
+}) {
+  const at = Math.max(0, options.findIndex((o) => o.id === value));
+  return (
+    <div
+      className={"seg " + className}
+      role="radiogroup"
+      aria-label={label}
+      style={{ "--i": at, "--n": options.length } as CSSProperties}
+    >
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          role="radio"
+          aria-checked={o.id === value}
+          onClick={() => onChange(o.id)}
+          onKeyDown={(ev) => {
+            const step = ev.key === "ArrowRight" || ev.key === "ArrowDown" ? 1 : ev.key === "ArrowLeft" || ev.key === "ArrowUp" ? -1 : 0;
+            if (!step) return;
+            ev.preventDefault();
+            const next = options[(at + step + options.length) % options.length];
+            onChange(next.id);
+            (ev.currentTarget.parentElement?.children[options.indexOf(next)] as HTMLElement | undefined)?.focus();
+          }}
+        >
+          {o.name}
+        </button>
+      ))}
+    </div>
+  );
 }
