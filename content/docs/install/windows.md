@@ -1,0 +1,13 @@
+# Install on Windows
+
+Open [Windows downloads](/download#windows). Choose the EXE for an interactive setup or the MSI for Windows Installer. Both require access to the project's GitHub release.
+
+1. Verify that the file is from the Jubeline release you intended to use.
+2. Run the installer. The package is unsigned. [SmartScreen](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation) may warn that Windows protected your PC.
+3. Only if you trust the file, choose **More info → Run anyway** where offered and follow the installer.
+
+If your device policy blocks the installer, use the [browser player](/player). The desktop app also needs internet access to load Jubeline and YouTube.
+
+## Keep the player visible
+
+Open **Settings → General** in the desktop app and turn on Always on top.

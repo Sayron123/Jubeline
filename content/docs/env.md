@@ -1,0 +1,37 @@
+# Environment variables
+
+Copy `.env.example` to `.env.local` for local development or `.env` for Docker. Keep secret values out of Git, browser bundles and logs.
+
+## Music and AI
+
+| Variable          | Purpose                                         |
+| ----------------- | ----------------------------------------------- |
+| `YOUTUBE_API_KEY` | Server key for YouTube Data API v3              |
+| `GEMINI_API_KEY`  | Optional server key for Puff AI and voice input |
+| `GEMINI_MODEL`    | Model ID, default `gemini-3.1-flash-lite`       |
+
+## Shared limits
+
+| Variable                 | Default                        |
+| ------------------------ | ------------------------------ |
+| `SEARCH_DAILY_CAP`       | 90 uncached calls, maximum 100 |
+| `SEARCH_USER_DAILY_CAP`  | 20 per account                 |
+| `SEARCH_GUEST_DAILY_CAP` | 5 per guest network            |
+| `PUFF_DAILY_CAP`         | 200 Gemini calls               |
+| `PUFF_RPM`               | 10 Gemini calls per minute     |
+| `PUFF_USER_DAILY_CAP`    | 40 per account                 |
+| `PUFF_GUEST_DAILY_CAP`   | 10 per guest network           |
+
+Daily counters reset at midnight Pacific time. Per-person limits require the Supabase service role configuration.
+
+## Supabase
+
+- `NEXT_PUBLIC_SUPABASE_URL` is the project URL.
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY` is the public client key.
+- `SUPABASE_SERVICE_ROLE_KEY` is a secret used by server routes for shared quotas, caching and account administration.
+
+In Docker, provide the Supabase URL and public key at runtime. The image sets `DOCKER=1` to expose local model settings on supported devices.
+
+## Native builds
+
+`APP_URL` points desktop and mobile builds at the HTTPS deployment. Keep credentials out of the URL.
