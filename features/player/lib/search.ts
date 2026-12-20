@@ -1,7 +1,7 @@
 import type { Who } from "../../auth/identity.ts";
-import { personCap, searchCache, searchCap } from "@/shared/lib/server";
+import { personCap, searchCache, searchCap } from "../../../shared/lib/server.ts";
 import type { Track } from "@/shared/lib/types";
-import { YouTubeError, parseSearch, ytFetch } from "./youtube";
+import { YouTubeError, parseSearch, ytFetch } from "./youtube.ts";
 
 export type SearchOutcome =
   | { ok: true; results: Track[]; cached: boolean }

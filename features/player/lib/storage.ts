@@ -1,4 +1,4 @@
-import { HISTORY_MAX } from "@/features/plist/merge";
+import { HISTORY_MAX } from "../../plist/merge.ts";
 import type { HistoryItem, Like, Plist, RepeatMode, Track } from "@/shared/lib/types";
 
 const KEY = "jubeline:v1";
