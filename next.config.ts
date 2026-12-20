@@ -1,8 +1,10 @@
 import type { NextConfig } from "next";
 
-const config: NextConfig = {
+const cfg: NextConfig = {
+  output: "standalone",
+  devIndicators: false,
   reactStrictMode: true,
   poweredByHeader: false,
 };
 
-export default config;
+export default cfg;

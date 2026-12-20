@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import type { Metadata, Viewport } from "next";
 import RegisterSW from "@/features/install/sw";
 import "@fontsource-variable/inter";
@@ -24,9 +25,12 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const docker = process.env.DOCKER === "1";
+  if (docker) await connection();
+  const env = process.env;
   return (
-    <html lang="en">
+    <html lang="en" data-docker={docker?"1":undefined} data-sb={docker?env.NEXT_PUBLIC_SUPABASE_URL:undefined} data-pub={docker?env.NEXT_PUBLIC_SUPABASE_ANON_KEY||env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:undefined}>
       <body>
         <Prefs>
           <Sky />
