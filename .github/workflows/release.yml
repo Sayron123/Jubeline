@@ -4,12 +4,14 @@ on:
   push:
     tags:
       - "v[0-9]+.[0-9]+.[0-9]+"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 env:
   APP_URL: ${{ vars.APP_URL }}
+  APP_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v0.0.0' }}
   CAPACITOR_TELEMETRY_DISABLED: "1"
 
 jobs:
@@ -52,7 +54,7 @@ jobs:
       - run: npm ci
       - name: Build installers
         run: |
-          export APP_VERSION="${GITHUB_REF_NAME#v}"
+          export APP_VERSION="${APP_TAG#v}"
           mkdir -p dist
           if [[ "$ARCH" == windows ]]; then
             npm run build -- --bundles msi,nsis
@@ -96,7 +98,7 @@ jobs:
           platform=$(sdkmanager --list | awk '$1 ~ /^platforms;android-37(\.0)?$/ { sdk=$1 } END { print sdk }')
           test -n "$platform"
           sdkmanager --install "$platform" "build-tools;37.0.0"
-          export APP_VERSION="${GITHUB_REF_NAME#v}"
+          export APP_VERSION="${APP_TAG#v}"
           export APP_BUILD="$GITHUB_RUN_NUMBER"
           sh android/gradlew --no-daemon :app:assembleRelease
       - name: Sign and verify APK
@@ -143,11 +145,11 @@ jobs:
         run: |
           xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
             -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO \
-            MARKETING_VERSION="${GITHUB_REF_NAME#v}" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" build
+            MARKETING_VERSION="${APP_TAG#v}" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" build
 
   publish:
     needs: [desktop, android, ios]
-    if: ${{ !cancelled() && needs.desktop.result == 'success' }}
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') && needs.desktop.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
