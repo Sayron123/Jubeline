@@ -25,3 +25,7 @@ test("reject insecure URLs, wildcard hosts, credentials, paths and queries", () 
     assert.throws(() => cfg(raw));
   }
 });
+
+test("a trailing newline from a pasted variable is ignored", () => {
+  assert.equal(cfg("https://player.example\n", "1.0.0").app.windows[0].url, "https://player.example/player");
+});
