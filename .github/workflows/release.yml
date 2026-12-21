@@ -174,7 +174,7 @@ jobs:
             -t "$IMAGE:latest" -t "$IMAGE:$GITHUB_REF_NAME" .
           id=$(docker run -d --rm -p 127.0.0.1:3000:3000 "$IMAGE:latest")
           trap 'docker stop "$id"' EXIT
-          curl -fsS --retry 12 --retry-delay 2 --retry-connrefused http://127.0.0.1:3000/api/health
+          curl -fsS --retry 12 --retry-delay 2 --retry-connrefused --retry-all-errors http://127.0.0.1:3000/api/health
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           pattern: jubeline-*
