@@ -113,7 +113,12 @@ jobs:
           umask 077
           store=$(mktemp "$RUNNER_TEMP/jubeline.XXXXXX")
           trap 'rm -f "$store"' EXIT
-          printf '%s' "$KEYSTORE" | base64 --decode > "$store"
+          for name in KEYSTORE STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            test -n "${!name}" || { echo "::error::Secret ANDROID_${name/KEYSTORE/KEYSTORE_BASE64} is empty. Set it in Settings > Secrets and variables > Actions."; exit 1; }
+          done
+          printf '%s' "$KEYSTORE" | tr -d ' \t\r\n"' | base64 --decode > "$store"
+          keytool -list -keystore "$store" -storepass:env STORE_PASSWORD > /dev/null || {
+            echo "::error::ANDROID_KEYSTORE_BASE64 is not a valid keystore. Re-create it as base64 of the raw .jks or .keystore file."; exit 1; }
           signer="$ANDROID_HOME/build-tools/37.0.0/apksigner"
           "$signer" sign --ks "$store" --ks-key-alias "$KEY_ALIAS" \
             --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
