@@ -95,6 +95,8 @@ jobs:
       - run: npm run sync:android
       - name: Build release APK
         run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          yes | sdkmanager --licenses > /dev/null || true
           platform=$(sdkmanager --list | awk '$1 ~ /^platforms;android-37(\.0)?$/ { sdk=$1 } END { print sdk }')
           test -n "$platform"
           sdkmanager --install "$platform" "build-tools;37.0.0"
