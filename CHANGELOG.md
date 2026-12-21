@@ -16,7 +16,7 @@
 - Removed the "AI on" line and the Gemini notice under the chat.
 - Puff sits centered in an empty chat and moves to the top after the first message.
 - AI provider is a smooth custom dropdown and now includes Anthropic.
-- Landing navbar stays at the top while scrolling. Docker icon redrawn without containers to match the new Docker whale.
+- Landing navbar stays at the top while scrolling. Docker icon is the official Docker mark from docker.com.
 - Sign-in form: one clear primary button, outlined secondary buttons, link-style extras and a show/hide password eye.
 
 ### Fixes and polish
