@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Btn, Inp, Sel, Sw } from "@/shared/ui";
+import { Pick } from "@/shared/ui/pick";
 import { readKey, writeKey, type Kind } from "@/features/auth/keys";
 import { desktop } from "@/features/dev/bridge";
 import { localOk, testModel } from "@/features/puff/local";
@@ -8,7 +9,7 @@ import { Field } from "./field";
 import { useCfg } from "./provider";
 import { safeUrl } from "./safe";
 
-const KEY_NAMES: Record<Kind, string> = { gemini: "Gemini", youtube: "YouTube", ai: "AI" };
+const KEY_NAMES: Record<Kind, string> = { gemini: "Gemini", youtube: "YouTube", ai: "AI", anthropic: "Anthropic" };
 
 function ApiKey({ kind }: { kind: Kind }) {
   const [stored, setStored] = useState(false);
@@ -54,7 +55,7 @@ function ApiKey({ kind }: { kind: Kind }) {
         <Inp
           type="password"
           value={value}
-          placeholder={stored ? "Saved · enter a replacement" : kind === "ai" ? "Paste your key" : "Use shared limits"}
+          placeholder={stored ? "Saved · enter a replacement" : kind === "ai" || kind === "anthropic" ? "Paste your key" : "Use shared limits"}
           autoComplete="off"
           spellCheck={false}
           required
@@ -192,8 +193,66 @@ function Endpoint({ local = false }: { local?: boolean }) {
   );
 }
 
+function Model() {
+  const { cfg, setCfg } = useCfg();
+  const [model, setModel] = useState(cfg.amodel);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(ev: FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    const name = model.trim();
+    if (!/^[\w.-]{3,80}$/.test(name)) {
+      setMsg("Enter a model name such as claude-haiku-5-5.");
+      return;
+    }
+    if ((ev.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "test") {
+      setBusy(true);
+      setMsg("Testing connection…");
+      try {
+        setMsg(await testModel({ ...cfg, amodel: name }));
+      } catch (err) {
+        setMsg(err instanceof Error && err.message.startsWith("Add your") ? err.message : "Couldn’t connect. Check the key and model name.");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+    setCfg({ amodel: name });
+    setMsg("Saved on this device.");
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <label className="pref-stack">
+        Model
+        <Inp
+          value={model}
+          required
+          maxLength={80}
+          onChange={(ev) => {
+            setModel(ev.target.value);
+            setMsg("");
+          }}
+        />
+      </label>
+      <small>Puff sends text and player context to Anthropic. Voice input is off with this provider.</small>
+      <div className="pref-actions">
+        <Btn type="submit" disabled={busy}>
+          Save model
+        </Btn>
+        <Btn type="submit" value="test" disabled={busy}>
+          Test connection
+        </Btn>
+      </div>
+      {msg && <small role="status">{msg}</small>}
+    </form>
+  );
+}
+
 export default function Ai() {
   const { cfg, setCfg } = useCfg();
+  const provider = cfg.local && localOk() ? cfg.prov : "gemini";
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   useEffect(() => {
     const speech = window.speechSynthesis;
@@ -248,13 +307,29 @@ export default function Ai() {
           How to get your API keys
         </a>
       </div>
-      <Field name="AI provider">
-        <Sel value={cfg.local ? "compat" : "gemini"} onChange={(ev) => setCfg({ local: ev.target.value === "compat" })}>
-          <option value="gemini">Gemini</option>
-          {localOk() && <option value="compat">OpenAI, Groq, OpenRouter or Ollama</option>}
-        </Sel>
-      </Field>
-      {cfg.local && localOk() ? (
+      <div className="pref-field">
+        <span>AI provider</span>
+        <Pick
+          label="AI provider"
+          value={provider}
+          onChange={(id) => setCfg(id === "gemini" ? { local: false } : { local: true, prov: id })}
+          options={[
+            { id: "gemini", name: "Gemini" },
+            ...(localOk()
+              ? [
+                  { id: "anthropic" as const, name: "Anthropic" },
+                  { id: "compat" as const, name: "OpenAI, Groq, OpenRouter or Ollama" },
+                ]
+              : []),
+          ]}
+        />
+      </div>
+      {provider === "anthropic" ? (
+        <>
+          <ApiKey kind="anthropic" />
+          <Model />
+        </>
+      ) : provider === "compat" ? (
         <>
           <ApiKey kind="ai" />
           <Endpoint local />

@@ -12,7 +12,7 @@ import type { PuffAction, PuffContext, PuffResponse } from "./types";
 
 type Msg = { id: number; from: "you" | "puff"; text: string };
 
-const MAX_VOICE_MS = 8000;
+const MAX_VOICE_MS = 60_000;
 const VOICE_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
 
 const toBase64 = (blob: Blob) =>
@@ -28,9 +28,10 @@ type Props = {
   onActions: (actions: PuffAction[]) => void;
   mood: MascotState;
   onState: (s: MascotState | null) => void;
+  onStarted?: (started: boolean) => void;
 };
 
-export default function PuffChat({ getContext, onActions, mood, onState }: Props) {
+export default function PuffChat({ getContext, onActions, mood, onState, onStarted }: Props) {
   const { cfg } = useCfg();
   const aiOn = cfg.ai;
   const local = cfg.local && localOk();
@@ -39,7 +40,6 @@ export default function PuffChat({ getContext, onActions, mood, onState }: Props
   ]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const [aiLeft, setAiLeft] = useState<number | null>(null);
   const [resting, setResting] = useState(false);
   const [recording, setRecording] = useState(false);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -48,6 +48,10 @@ export default function PuffChat({ getContext, onActions, mood, onState }: Props
   const typing = useRef<ReturnType<typeof setTimeout>>(undefined);
   const speak = useRef<ReturnType<typeof setTimeout>>(undefined);
   const end = useRef<HTMLLIElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const started = log.some((m) => m.from === "you");
+  const startedCb = useRef(onStarted);
+  startedCb.current = onStarted;
   const stateCb = useRef(onState);
   stateCb.current = onState;
 
@@ -69,12 +73,15 @@ export default function PuffChat({ getContext, onActions, mood, onState }: Props
     end.current?.scrollIntoView?.({ block: "nearest" });
   }, [log]);
 
+  useEffect(() => {
+    startedCb.current?.(started);
+  }, [started]);
+
   const say = (from: Msg["from"], text: string) => {
     const id = idRef.current++;
     setLog((l) => [...l.slice(-39), { id, from, text }]);
     return id;
   };
-  const edit = (id: number, text: string) => setLog((l) => l.map((m) => (m.id === id ? { ...m, text } : m)));
 
   const animate = (s: MascotState, ms: number) => {
     clearTimeout(speak.current);
@@ -90,10 +97,10 @@ export default function PuffChat({ getContext, onActions, mood, onState }: Props
     typing.current = setTimeout(() => stateCb.current(null), 2500);
   };
 
-  const ask = async (payload: { message?: string; audio?: { mime: string; data: string } }, shown: string) => {
+  const ask = async (payload: { message: string }, shown: string) => {
     clearTimeout(typing.current);
     clearTimeout(speak.current);
-    const mine = say("you", shown);
+    say("you", shown);
     setBusy(true);
     stateCb.current("thinking");
     try {
@@ -108,8 +115,6 @@ export default function PuffChat({ getContext, onActions, mood, onState }: Props
                 body: JSON.stringify({ ...payload, ai: aiOn, tone: cfg.tone, lang: cfg.lang, context: getContext() }),
               })
             ).json();
-      if (payload.audio) edit(mine, body.heard ? body.heard : "(couldn’t make out the words)");
-      setAiLeft(body.aiRemaining ?? null);
       setResting(Boolean(body.rest) && body.rest !== "off");
       say("puff", body.reply);
       void speakReply(cfg, body.reply).catch(() => say("puff", "Speech playback failed. Check your voice settings."));
@@ -117,10 +122,9 @@ export default function PuffChat({ getContext, onActions, mood, onState }: Props
       if (body.rest && body.rest !== "off" && body.rest !== "no_key" && !body.actions?.length) animate("resting", 3500);
       else animate("speaking", Math.min(6000, Math.max(1500, body.reply.length * 60)));
     } catch (err) {
-      if (payload.audio) edit(mine, "(voice message)");
       say(
         "puff",
-        err instanceof Error && err.message === "Personal API keys require HTTPS."
+        err instanceof Error && (err.message === "Personal API keys require HTTPS." || err.message.startsWith("Add your"))
           ? err.message
           : local
             ? "I can’t reach the local model. Check its address and connection in Settings."
@@ -129,6 +133,34 @@ export default function PuffChat({ getContext, onActions, mood, onState }: Props
       animate("resting", 3500);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const dictate = async (audio: { mime: string; data: string }) => {
+    setBusy(true);
+    stateCb.current("thinking");
+    try {
+      const res = await fetch("/api/puff", {
+        redirect: "error",
+        method: "POST",
+        headers: { "content-type": "application/json", ...(await authHeaders(aiOn)) },
+        body: JSON.stringify({ audio, transcribe: true, ai: aiOn, lang: cfg.lang }),
+      });
+      const body: PuffResponse = await res.json();
+      if (body.heard) {
+        setInput((prev) => (prev ? prev + " " + body.heard : (body.heard as string)).slice(0, 300));
+        setTimeout(() => field.current?.focus(), 0);
+      } else say("puff", body.reply || "I couldn't make out the words. Try again.");
+    } catch (err) {
+      say(
+        "puff",
+        err instanceof Error && err.message === "Personal API keys require HTTPS."
+          ? err.message
+          : "I can’t reach the server. Check your connection.",
+      );
+    } finally {
+      setBusy(false);
+      stateCb.current(null);
     }
   };
 
@@ -183,7 +215,7 @@ export default function PuffChat({ getContext, onActions, mood, onState }: Props
         if (Math.sqrt(sum / wave.length) > gate) {
           talked = true;
           quiet = now;
-        } else if ((talked && now - quiet > 1300) || (!talked && now - began > 4500)) stopVoice();
+        } else if ((talked && now - quiet > 2200) || (!talked && now - began > 6000)) stopVoice();
       }, 80);
     } catch {
       talked = true;
@@ -203,7 +235,7 @@ export default function PuffChat({ getContext, onActions, mood, onState }: Props
         return;
       }
       try {
-        await ask({ audio: { mime: blob.type, data: await toBase64(blob) } }, "…");
+        await dictate({ mime: blob.type, data: await toBase64(blob) });
       } catch {
         say("puff", "I couldn't read the recording.");
       }
@@ -215,22 +247,22 @@ export default function PuffChat({ getContext, onActions, mood, onState }: Props
     stopTimer.current = setTimeout(stopVoice, MAX_VOICE_MS);
   };
 
-  const status =
+  const warn =
     local && aiOn
-      ? "Local model · text only"
+      ? ""
       : !aiOn
         ? "AI is off in Settings. Simple commands only."
         : resting
           ? "Puff is resting. Simple commands still work."
-          : aiLeft !== null
-            ? `AI on · ${aiLeft} AI calls left today`
-            : "AI on";
+          : "";
 
   return (
-    <div className="chat">
-      <div className="chat-hero" aria-hidden="true">
-        <MascotArt state={mood} />
-      </div>
+    <div className={started ? "chat" : "chat empty"}>
+      {!started && (
+        <div className="chat-hero" aria-hidden="true">
+          <MascotArt state={mood} />
+        </div>
+      )}
       <ul className="chat-log" role="log" aria-live="polite" aria-label="Chat with Puff">
         {log.map((m) => (
           <li key={m.id} className={m.from === "you" ? "bubble you" : "bubble puff"}>
@@ -242,10 +274,11 @@ export default function PuffChat({ getContext, onActions, mood, onState }: Props
 
       <form onSubmit={send} className="chat-form">
         <input
+          ref={field}
           value={input}
           onChange={(e) => onType(e.target.value)}
-          onBlur={() => !busy && stateCb.current(null)}
-          placeholder="Ask Puff: play something chill"
+          onBlur={() => !busy && !recording && stateCb.current(null)}
+          placeholder={recording ? "Listening… tap the square to stop" : busy ? "Working…" : "Ask Puff: play something chill"}
           aria-label="Message Puff"
           maxLength={300}
           autoComplete="off"
@@ -272,15 +305,9 @@ export default function PuffChat({ getContext, onActions, mood, onState }: Props
         </button>
       </form>
 
-      <p className="hint" role="status">
-        {status}
-      </p>
-      {aiOn && (
-        <p className="hint">
-          {local
-            ? "Your model receives text and player context. Song searches use YouTube."
-            : "Gemini may receive your message or up to 8 seconds of audio and player context."}{" "}
-          <a href="/privacy">Privacy</a>
+      {warn && (
+        <p className="hint" role="status">
+          {warn}
         </p>
       )}
     </div>

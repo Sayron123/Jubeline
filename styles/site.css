@@ -78,9 +78,28 @@
 }
 .site-bar {
   min-height: 86px;
-  position: relative;
-  z-index: 10;
+  position: sticky;
+  top: 0;
+  z-index: 40;
   justify-content: space-between;
+}
+.site-bar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 10px -14px;
+  border-radius: 22px;
+  border: 1px solid var(--rim);
+  background: color-mix(in srgb, var(--solid) 62%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow: 0 10px 30px #08051d40;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+.site-bar[data-stuck]::before {
+  opacity: 1;
 }
 .site-bar,
 .site-foot {

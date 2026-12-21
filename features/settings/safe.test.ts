@@ -42,3 +42,11 @@ test("allow HTTPS or loopback endpoints and reject embedded credentials", () => 
     assert.equal(safeUrl(bad), false);
   }
 });
+
+test("provider settings fall back to safe values", () => {
+  assert.equal(clean({}).prov, "compat");
+  assert.equal(clean({ prov: "anthropic" }).prov, "anthropic");
+  assert.equal(clean({ prov: "x" }).prov, "compat");
+  assert.equal(clean({ amodel: "claude haiku!" }).amodel, defaults.amodel);
+  assert.equal(clean({ amodel: "claude-haiku-5-5" }).amodel, "claude-haiku-5-5");
+});

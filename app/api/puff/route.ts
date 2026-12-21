@@ -1,6 +1,6 @@
 import { personal, badKey } from "@/features/auth/personal";
 import { NextResponse } from "next/server";
-import { GeminiError, readAudio, runGemini, type GeminiResult } from "@/features/puff/ai";
+import { GeminiError, readAudio, runGemini, transcribe, type GeminiResult } from "@/features/puff/ai";
 import { HELP, parseBasic, type BasicIntent } from "@/features/puff/basic";
 import type { PuffAction, PuffContext, PuffResponse, RestReason } from "@/features/puff/types";
 import { searchTracks } from "@/features/player/lib/search";
@@ -20,6 +20,23 @@ const REST_TEXT: Record<RestReason, string> = {
   limit: "Puff is resting. Too many requests, try again in a minute.",
   error: "Puff is resting. The AI isn't answering.",
 };
+
+function restOf(e: unknown, own: boolean): RestReason {
+  if (!(e instanceof GeminiError)) return "error";
+  if (e.local)
+    return e.status === 503
+      ? "no_key"
+      : e.message === "daily cap"
+        ? "cap"
+        : e.message === "user cap"
+          ? "user_cap"
+          : "limit";
+  if (e.status === 429) {
+    if (!own) geminiRest.until = Date.now() + 60_000;
+    return "limit";
+  }
+  return "error";
+}
 
 async function respond(own: boolean, who: Who | null, body: Omit<PuffResponse, "aiRemaining">, status = 200) {
   return NextResponse.json({ ...body, aiRemaining: own ? null : await leftToday("puff", who) } satisfies PuffResponse, {
@@ -112,6 +129,20 @@ export async function POST(req: Request) {
   else if (!own && (await puffCap.remaining()) <= 0) rest = "cap";
   else if (!own && who && (await personCap("puff", who).remaining()) <= 0) rest = "user_cap";
 
+  if (!rest && audio && body.transcribe === true) {
+    try {
+      const heard = await transcribe(
+        { call: (b) => callGemini(own, who, b) },
+        audio,
+        typeof body.lang === "string" && /^[a-zA-Z-]{2,12}$/.test(body.lang) ? body.lang : undefined,
+      );
+      return await reply(who, { reply: "", heard, actions: [], mode: "ai" });
+    } catch (e) {
+      rest = restOf(e, Boolean(own));
+    }
+    return await reply(who, { reply: REST_TEXT[rest], actions: [], mode: "basic", rest });
+  }
+
   if (!rest) {
     try {
       const out = await runGemini(
@@ -135,21 +166,7 @@ export async function POST(req: Request) {
       );
       return await reply(who, { ...out, mode: "ai" });
     } catch (e) {
-      if (e instanceof GeminiError) {
-        if (e.local)
-          rest =
-            e.status === 503
-              ? "no_key"
-              : e.message === "daily cap"
-                ? "cap"
-                : e.message === "user cap"
-                  ? "user_cap"
-                  : "limit";
-        else if (e.status === 429) {
-          if (!own) geminiRest.until = Date.now() + 60_000;
-          rest = "limit";
-        } else rest = "error";
-      } else rest = "error";
+      rest = restOf(e, Boolean(own));
     }
   }
 

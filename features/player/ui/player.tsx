@@ -122,6 +122,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const [notice, setNotice] = useState("");
   const [remaining, setRemaining] = useState<number | null>(null);
   const [chatState, setChatState] = useState<MascotState | null>(null);
+  const [chatStarted, setChatStarted] = useState(false);
 
   const live = useRef({ queue: q, current: cur, shuffle: shf, repeat: rep, volume: vol });
   live.current = { queue: q, current: cur, shuffle: shf, repeat: rep, volume: vol };
@@ -633,7 +634,11 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
           <Link href="/" aria-label="Jubeline home">
             <Brand />
           </Link>
-          <Mascot open={openChat} state={chatState ?? (playing ? "listening" : "idle")} />
+          <Mascot
+            open={openChat}
+            hidden={tab === "puff" && !chatStarted}
+            state={chatState ?? (playing ? "listening" : "idle")}
+          />
           <div className="window-actions">
             {frame.mini ? (
               <Tool name="Restore player" icon={Maximize2} onClick={frame.restore} />
@@ -747,6 +752,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                   onActions={runActions}
                   mood={chatState ?? (playing ? "listening" : "idle")}
                   onState={setChatState}
+                  onStarted={setChatStarted}
                 />
               </div>
 
@@ -999,16 +1005,26 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             </footer>
           </section>
         </div>
+        {prefs && (
+          <div
+            className="prefs-scrim"
+            onPointerDown={(ev) => {
+              if (ev.target === ev.currentTarget) {
+                setPrefs(false);
+                gear.current?.focus();
+              }
+            }}
+          >
+            <PrefPanel
+              beforeLeave={sync.flush}
+              onClose={() => {
+                setPrefs(false);
+                gear.current?.focus();
+              }}
+            />
+          </div>
+        )}
       </div>
-      {prefs && (
-        <PrefPanel
-          beforeLeave={sync.flush}
-          onClose={() => {
-            setPrefs(false);
-            gear.current?.focus();
-          }}
-        />
-      )}
     </main>
   );
 }

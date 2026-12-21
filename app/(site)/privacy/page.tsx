@@ -67,7 +67,7 @@ export default function Privacy() {
       </p>
       <p>
         Showing microphones in General settings briefly checks permission without uploading audio. Pressing the
-        microphone button in Puff chat with permission starts a recording. It stops after eight seconds or when you stop
+        microphone button in Puff chat with permission starts a recording. It stops after 60 seconds or when you stop
         it. The browser sends the actual encoded sound clip, including any background speech, through Jubeline’s server
         for Gemini to interpret. The app does not save recordings to your library.
       </p>

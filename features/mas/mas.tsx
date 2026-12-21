@@ -51,19 +51,19 @@ export function MascotArt({ state, move }: ArtProps) {
   return simple;
 }
 
-export default function Mascot({ state, open }: { state: MascotState; open: () => void }) {
+export default function Mascot({ state, open, hidden = false }: { state: MascotState; open: () => void; hidden?: boolean }) {
   const {
     cfg: { mas, puff },
     setCfg,
   } = useCfg();
   const drag = useRef<number | null>(null);
   const moved = useRef(false);
-  if (!mas.visible || !puff) return null;
+  if (!mas.visible || !puff || hidden) return null;
   const width = Math.round(56 + (mas.size - 80) * 0.21);
   return (
     <button
       type="button"
-      className="buddy"
+      className="buddy drop"
       aria-label="Chat with Puff"
       title="Chat with Puff · Drag along the top edge"
       style={{ width, left: (mas.y === 0 ? Math.max(38, Math.min(62, mas.x ?? 50)) : 50) + "%" }}
