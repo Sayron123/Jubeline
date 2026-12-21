@@ -34,6 +34,7 @@ export type RestReason = "off" | "no_key" | "cap" | "user_cap" | "limit" | "erro
 
 export type PuffResponse = {
   reply: string;
+  heard?: string;
   actions: PuffAction[];
   mode: "ai" | "basic";
 

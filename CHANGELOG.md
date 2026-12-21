@@ -8,6 +8,27 @@
 - Added a compact movable player, saved size, keyboard controls, playlist reordering and a web mini mode with the video visible.
 - Brought in the supplied Jubeline logo and Puff, Pengu, Sun and Moon artwork. Added glass themes, a WebGL background and accessibility fallbacks.
 
+### PR 10
+
+- Smooth mascot: in-between frames baked with `scripts/smooth-sheet.py`, so animations play at about 40 fps instead of 6 to 10.
+- Settings opens as a popup inside the Jubeline window instead of a separate panel.
+- Voice: spoken words go into the chat box to edit before sending. Recordings run up to 60 seconds.
+- Removed the "AI on" line and the Gemini notice under the chat.
+- Puff sits centered in an empty chat and moves to the top after the first message.
+- AI provider is a smooth custom dropdown and now includes Anthropic.
+- Landing navbar stays at the top while scrolling. Docker icon redrawn without containers to match the new Docker whale.
+- Sign-in form: one clear primary button, outlined secondary buttons, link-style extras and a show/hide password eye.
+
+### Fixes and polish
+
+- Release workflow now publishes the Windows and macOS installers even if the Android or iOS build fails.
+- Logo shows the J icon followed by "ubeline" everywhere, including the remote and footer.
+- Puff chat: Puff in the middle with the chat box below, icon buttons for mic, stop and send, your spoken words appear on the right, and Puff's reply on the left.
+- Mic sensitivity setting with a standard default, and recording that stops when you stop talking.
+- Settings: Puff on/off, AI replies on/off, AI API key with provider choice, link to the key tutorial, Smooth or Sprites mascot style and the mascot animation preview.
+- Google and GitHub logos on sign-in buttons, and sign-in errors from the provider are shown.
+- Pop-out mini player now matches the main window. Landing page nav slides, Download opens on hover, OS switch slides, install button teases, feature cards and FAQ animate.
+
 ### Settings and data
 
 - Added six settings sections, remappable keys, speech output, personal provider keys, a local text model option and device controls.

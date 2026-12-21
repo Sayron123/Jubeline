@@ -65,12 +65,17 @@ export function clean(raw: unknown): Cfg {
   const keys = Object.fromEntries(actions.map((act) => [act, cfg.keys?.[act]])) as Cfg["keys"];
   const valid = actions.every((act) => choices.includes(keys[act]) && !conflict(keys, act, keys[act]));
   return {
+    puff: bool(cfg.puff, true),
+    ai: bool(cfg.ai, true),
     mic: text(cfg.mic),
+    sens: num(cfg.sens, defaults.sens),
     lang: text(cfg.lang),
     tone: cfg.tone && ["friendly", "short", "playful", "plain"].includes(cfg.tone) ? cfg.tone : defaults.tone,
     voice: text(cfg.voice),
     tts: safeUrl(text(cfg.tts)) ? text(cfg.tts) : "",
     local: cfg.local === true && safeUrl(text(cfg.url)),
+    prov: cfg.prov === "anthropic" ? "anthropic" : "compat",
+    amodel: /^[\w.-]{3,80}$/.test(text(cfg.amodel)) ? text(cfg.amodel) : defaults.amodel,
     url: safeUrl(text(cfg.url)) ? text(cfg.url) : defaults.url,
     model: text(cfg.model, defaults.model),
     keys: valid ? keys : defaults.keys,
@@ -85,6 +90,7 @@ export function clean(raw: unknown): Cfg {
       color: color(mas.color, defaults.mas.color),
       accessory: ["headphones", "none", "bow", "hat"].includes(mas.accessory) ? mas.accessory : defaults.mas.accessory,
       headphones: bool(mas.headphones, true),
+      look: mas.look === "sprites" ? "sprites" : "smooth",
       size: num(mas.size, defaults.mas.size, 80, 260),
       visible: bool(mas.visible, true),
       x: typeof mas.x === "number" ? mas.x : null,

@@ -67,14 +67,14 @@ export default function Privacy() {
       </p>
       <p>
         Showing microphones in General settings briefly checks permission without uploading audio. Pressing the
-        microphone button in Puff chat with permission starts a recording. It stops after eight seconds or when you stop
+        microphone button in Puff chat with permission starts a recording. It stops after 60 seconds or when you stop
         it. The browser sends the actual encoded sound clip, including any background speech, through Jubeline’s server
         for Gemini to interpret. The app does not save recordings to your library.
       </p>
       <p>
         Google may use free-tier prompts, audio and replies to improve its products. Human reviewers may see them. Avoid
         sharing private information. Read the <a href="https://ai.google.dev/gemini-api/terms">Gemini API terms</a>.
-        Turn off Use AI in Puff chat for basic typed commands.
+        Turn off AI replies in Settings for basic typed commands.
       </p>
       <p>
         In local model mode, the configured server receives text requests, player context, tone and language directly

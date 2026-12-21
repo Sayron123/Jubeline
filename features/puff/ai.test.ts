@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { AUDIO_MAX_B64, readAudio, runGemini, type Deps, type GeminiResult } from "./ai.ts";
+import { AUDIO_MAX_B64, readAudio, runGemini, transcribe, type Deps, type GeminiResult } from "./ai.ts";
 
 const ctx = { playing: false, title: "", channel: "", queueLength: 0, volume: 70, shuffle: false, repeat: "off" as const };
 const tracks = [1, 2, 3].map((n) => ({ id: `vid${n}`, title: `Song ${n}`, channel: "Chan", thumb: "" }));
@@ -116,4 +116,27 @@ test("readAudio accepts a WebM clip with a codec suffix and rejects bad input", 
   assert.equal(readAudio({ mime: "audio/webm", data: "A".repeat(AUDIO_MAX_B64 + 4) }), null);
   assert.equal(readAudio({ mime: "audio/webm", data: "not base64 !!" + "A".repeat(200) }), null);
   assert.equal(readAudio(null), null);
+});
+
+test("spoken request returns what Puff heard without adding an action", async () => {
+  const d = deps([turn(call("heard", { text: "next song please" }), call("control", { command: "next" })), turn({ text: "Skipping." })]);
+  const out = await runGemini("", ctx, d, { mime: "audio/webm", data: "A".repeat(200) });
+  assert.equal(out.heard, "next song please");
+  assert.equal(out.reply, "Skipping.");
+  assert.deepEqual(out.actions, [{ type: "control", command: "next" }]);
+});
+
+test("transcribe returns only the spoken words", async () => {
+  let sent: Record<string, unknown> = {};
+  const words = await transcribe(
+    {
+      call: async (body) => {
+        sent = body;
+        return { candidates: [{ content: { parts: [{ text: "  play some jazz " }] } }] };
+      },
+    },
+    { mime: "audio/webm", data: "A".repeat(200) },
+  );
+  assert.equal(words, "play some jazz");
+  assert.ok(!("tools" in sent));
 });

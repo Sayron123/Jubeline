@@ -147,6 +147,7 @@ jobs:
 
   publish:
     needs: [desktop, android, ios]
+    if: ${{ !cancelled() && needs.desktop.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -175,7 +176,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for file in dist/jubeline{.exe,.msi,-arm64.dmg,-x64.dmg,.apk}; do
+          for file in dist/jubeline{.exe,.msi,-arm64.dmg,-x64.dmg}; do
             test -s "$file"
           done
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin

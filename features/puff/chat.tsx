@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Mic, SendHorizontal, Square } from "lucide-react";
+import { Icn } from "@/shared/ui";
+import { MascotArt } from "@/features/mas/mas";
 import { useCfg } from "@/features/settings/provider";
 import { askLocal, localOk, speakReply } from "./local";
 import { authHeaders } from "@/features/auth/headers";
@@ -9,8 +12,7 @@ import type { PuffAction, PuffContext, PuffResponse } from "./types";
 
 type Msg = { id: number; from: "you" | "puff"; text: string };
 
-const AI_KEY = "jubeline:puff:ai";
-const MAX_VOICE_MS = 8000;
+const MAX_VOICE_MS = 60_000;
 const VOICE_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
 
 const toBase64 = (blob: Blob) =>
@@ -24,20 +26,20 @@ const toBase64 = (blob: Blob) =>
 type Props = {
   getContext: () => PuffContext;
   onActions: (actions: PuffAction[]) => void;
-
+  mood: MascotState;
   onState: (s: MascotState | null) => void;
+  onStarted?: (started: boolean) => void;
 };
 
-export default function PuffChat({ getContext, onActions, onState }: Props) {
+export default function PuffChat({ getContext, onActions, mood, onState, onStarted }: Props) {
   const { cfg } = useCfg();
+  const aiOn = cfg.ai;
   const local = cfg.local && localOk();
   const [log, setLog] = useState<Msg[]>([
     { id: 0, from: "puff", text: "Hi, I'm Puff. Ask for a song or a mood, or say next, pause, louder." },
   ]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const [aiOn, setAiOn] = useState(true);
-  const [aiLeft, setAiLeft] = useState<number | null>(null);
   const [resting, setResting] = useState(false);
   const [recording, setRecording] = useState(false);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -46,13 +48,14 @@ export default function PuffChat({ getContext, onActions, onState }: Props) {
   const typing = useRef<ReturnType<typeof setTimeout>>(undefined);
   const speak = useRef<ReturnType<typeof setTimeout>>(undefined);
   const end = useRef<HTMLLIElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const started = log.some((m) => m.from === "you");
+  const startedCb = useRef(onStarted);
+  startedCb.current = onStarted;
   const stateCb = useRef(onState);
   stateCb.current = onState;
 
   useEffect(() => {
-    try {
-      setAiOn(localStorage.getItem(AI_KEY) !== "off");
-    } catch {}
     return () => {
       clearTimeout(typing.current);
       clearTimeout(speak.current);
@@ -70,15 +73,15 @@ export default function PuffChat({ getContext, onActions, onState }: Props) {
     end.current?.scrollIntoView?.({ block: "nearest" });
   }, [log]);
 
-  const toggleAi = (on: boolean) => {
-    setAiOn(on);
-    try {
-      localStorage.setItem(AI_KEY, on ? "on" : "off");
-    } catch {}
-  };
+  useEffect(() => {
+    startedCb.current?.(started);
+  }, [started]);
 
-  const say = (from: Msg["from"], text: string) =>
-    setLog((l) => [...l.slice(-39), { id: idRef.current++, from, text }]);
+  const say = (from: Msg["from"], text: string) => {
+    const id = idRef.current++;
+    setLog((l) => [...l.slice(-39), { id, from, text }]);
+    return id;
+  };
 
   const animate = (s: MascotState, ms: number) => {
     clearTimeout(speak.current);
@@ -94,7 +97,7 @@ export default function PuffChat({ getContext, onActions, onState }: Props) {
     typing.current = setTimeout(() => stateCb.current(null), 2500);
   };
 
-  const ask = async (payload: { message?: string; audio?: { mime: string; data: string } }, shown: string) => {
+  const ask = async (payload: { message: string }, shown: string) => {
     clearTimeout(typing.current);
     clearTimeout(speak.current);
     say("you", shown);
@@ -112,7 +115,6 @@ export default function PuffChat({ getContext, onActions, onState }: Props) {
                 body: JSON.stringify({ ...payload, ai: aiOn, tone: cfg.tone, lang: cfg.lang, context: getContext() }),
               })
             ).json();
-      setAiLeft(body.aiRemaining ?? null);
       setResting(Boolean(body.rest) && body.rest !== "off");
       say("puff", body.reply);
       void speakReply(cfg, body.reply).catch(() => say("puff", "Speech playback failed. Check your voice settings."));
@@ -122,7 +124,7 @@ export default function PuffChat({ getContext, onActions, onState }: Props) {
     } catch (err) {
       say(
         "puff",
-        err instanceof Error && err.message === "Personal API keys require HTTPS."
+        err instanceof Error && (err.message === "Personal API keys require HTTPS." || err.message.startsWith("Add your"))
           ? err.message
           : local
             ? "I can’t reach the local model. Check its address and connection in Settings."
@@ -131,6 +133,34 @@ export default function PuffChat({ getContext, onActions, onState }: Props) {
       animate("resting", 3500);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const dictate = async (audio: { mime: string; data: string }) => {
+    setBusy(true);
+    stateCb.current("thinking");
+    try {
+      const res = await fetch("/api/puff", {
+        redirect: "error",
+        method: "POST",
+        headers: { "content-type": "application/json", ...(await authHeaders(aiOn)) },
+        body: JSON.stringify({ audio, transcribe: true, ai: aiOn, lang: cfg.lang }),
+      });
+      const body: PuffResponse = await res.json();
+      if (body.heard) {
+        setInput((prev) => (prev ? prev + " " + body.heard : (body.heard as string)).slice(0, 300));
+        setTimeout(() => field.current?.focus(), 0);
+      } else say("puff", body.reply || "I couldn't make out the words. Try again.");
+    } catch (err) {
+      say(
+        "puff",
+        err instanceof Error && err.message === "Personal API keys require HTTPS."
+          ? err.message
+          : "I can’t reach the server. Check your connection.",
+      );
+    } finally {
+      setBusy(false);
+      stateCb.current(null);
     }
   };
 
@@ -150,7 +180,7 @@ export default function PuffChat({ getContext, onActions, onState }: Props) {
   const startVoice = async () => {
     if (busy || recording) return;
     if (!aiOn) {
-      say("puff", "Turn on AI to use your voice.");
+      say("puff", "Turn on AI in Settings to use your voice.");
       return;
     }
     if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) {
@@ -165,20 +195,47 @@ export default function PuffChat({ getContext, onActions, onState }: Props) {
       return;
     }
     const type = VOICE_TYPES.find((t) => MediaRecorder.isTypeSupported(t));
+    const gate = 0.06 * Math.pow(0.1, cfg.sens / 60);
+    let talked = false;
+    let quiet = performance.now();
+    const began = quiet;
+    let meter: ReturnType<typeof setInterval> | undefined;
+    let audioCtx: AudioContext | undefined;
+    try {
+      audioCtx = new AudioContext();
+      const node = audioCtx.createAnalyser();
+      node.fftSize = 1024;
+      audioCtx.createMediaStreamSource(stream).connect(node);
+      const wave = new Uint8Array(node.fftSize);
+      meter = setInterval(() => {
+        node.getByteTimeDomainData(wave);
+        let sum = 0;
+        for (const v of wave) sum += ((v - 128) / 128) ** 2;
+        const now = performance.now();
+        if (Math.sqrt(sum / wave.length) > gate) {
+          talked = true;
+          quiet = now;
+        } else if ((talked && now - quiet > 2200) || (!talked && now - began > 6000)) stopVoice();
+      }, 80);
+    } catch {
+      talked = true;
+    }
     const mr = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: 24000 });
     const chunks: Blob[] = [];
     mr.ondataavailable = (ev) => ev.data.size > 0 && chunks.push(ev.data);
     mr.onstop = async () => {
+      clearInterval(meter);
+      void audioCtx?.close();
       stream.getTracks().forEach((t) => t.stop());
       setRecording(false);
       stateCb.current(null);
       const blob = new Blob(chunks, { type: mr.mimeType || type || "audio/webm" });
-      if (blob.size < 1500) {
-        say("puff", "I didn't hear anything. Tap the mic and speak.");
+      if (blob.size < 1500 || !talked) {
+        say("puff", "I didn't hear anything. Tap the mic and speak, or raise mic sensitivity in Settings.");
         return;
       }
       try {
-        await ask({ audio: { mime: blob.type, data: await toBase64(blob) } }, "🎤 (voice message)");
+        await dictate({ mime: blob.type, data: await toBase64(blob) });
       } catch {
         say("puff", "I couldn't read the recording.");
       }
@@ -190,19 +247,22 @@ export default function PuffChat({ getContext, onActions, onState }: Props) {
     stopTimer.current = setTimeout(stopVoice, MAX_VOICE_MS);
   };
 
-  const status =
+  const warn =
     local && aiOn
-      ? "Local model · text only"
+      ? ""
       : !aiOn
-        ? "AI off. Simple commands only."
+        ? "AI is off in Settings. Simple commands only."
         : resting
           ? "Puff is resting. Simple commands still work."
-          : aiLeft !== null
-            ? `AI on · ${aiLeft} AI calls left today`
-            : "AI on";
+          : "";
 
   return (
-    <div className="panel chat">
+    <div className={started ? "chat" : "chat empty"}>
+      {!started && (
+        <div className="chat-hero" aria-hidden="true">
+          <MascotArt state={mood} />
+        </div>
+      )}
       <ul className="chat-log" role="log" aria-live="polite" aria-label="Chat with Puff">
         {log.map((m) => (
           <li key={m.id} className={m.from === "you" ? "bubble you" : "bubble puff"}>
@@ -212,44 +272,42 @@ export default function PuffChat({ getContext, onActions, onState }: Props) {
         <li ref={end} aria-hidden="true" />
       </ul>
 
-      <form onSubmit={send} className="row">
+      <form onSubmit={send} className="chat-form">
         <input
+          ref={field}
           value={input}
           onChange={(e) => onType(e.target.value)}
-          onBlur={() => !busy && stateCb.current(null)}
-          placeholder="Ask Puff: play something chill"
+          onBlur={() => !busy && !recording && stateCb.current(null)}
+          placeholder={recording ? "Listening… tap the square to stop" : busy ? "Working…" : "Ask Puff: play something chill"}
           aria-label="Message Puff"
           maxLength={300}
           autoComplete="off"
         />
         <button
           type="button"
-          className={recording ? "btn solid" : "btn"}
+          className={recording ? "chat-btn rec" : "chat-btn"}
           onClick={recording ? stopVoice : startVoice}
           disabled={busy || local}
           aria-pressed={recording}
           aria-label={recording ? "Stop recording" : "Speak to Puff"}
-          title="Speak to Puff"
+          title={recording ? "Stop recording" : "Speak to Puff"}
         >
-          {recording ? "Stop" : "🎤"}
+          <Icn icon={recording ? Square : Mic} fill={recording ? "currentColor" : "none"} />
         </button>
-        <button type="submit" className="btn solid" disabled={busy || recording || !input.trim()}>
-          {busy ? "…" : "Send"}
+        <button
+          type="submit"
+          className="chat-btn send"
+          disabled={busy || recording || !input.trim()}
+          aria-label="Send"
+          title="Send"
+        >
+          <Icn icon={SendHorizontal} />
         </button>
       </form>
 
-      <label className="chat-ai">
-        <input type="checkbox" checked={aiOn} onChange={(e) => toggleAi(e.target.checked)} /> Use AI
-      </label>
-      <p className="hint" role="status">
-        {status}
-      </p>
-      {aiOn && (
-        <p className="hint">
-          {local
-            ? "Your model receives text and player context. Song searches use YouTube."
-            : "Gemini may receive your message or up to 8 seconds of audio and player context."}{" "}
-          <a href="/privacy">Privacy</a>
+      {warn && (
+        <p className="hint" role="status">
+          {warn}
         </p>
       )}
     </div>

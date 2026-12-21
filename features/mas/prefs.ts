@@ -20,6 +20,7 @@ export type MascotPrefs = {
   color: string;
   accessory: Accessory;
   headphones: boolean;
+  look: "smooth" | "sprites";
   size: number;
   visible: boolean;
   x: number | null;
@@ -31,6 +32,7 @@ export const DEFAULT_PREFS: MascotPrefs = {
   color: COLORS[0],
   accessory: "headphones",
   headphones: true,
+  look: "smooth",
   size: 140,
   visible: true,
   x: null,
@@ -48,6 +50,7 @@ export function loadPrefs(): MascotPrefs {
       color: typeof d.color === "string" && /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : DEFAULT_PREFS.color,
       accessory: ACCESSORIES.includes(d.accessory as Accessory) ? (d.accessory as Accessory) : DEFAULT_PREFS.accessory,
       headphones: d.headphones !== false,
+      look: d.look === "sprites" ? "sprites" : "smooth",
       size: typeof d.size === "number" ? Math.min(260, Math.max(80, d.size)) : DEFAULT_PREFS.size,
       visible: d.visible !== false,
       x: typeof d.x === "number" ? d.x : null,

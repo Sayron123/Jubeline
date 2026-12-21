@@ -4,11 +4,11 @@ Select the mascot above the player to chat. Try **next**, **pause**, **resume**,
 
 ## Ask for a mood
 
-Turn on **Use AI** and try “Find some quiet piano for reading.” Puff can search YouTube and act on the results. A single request may take several Gemini calls. If Puff rests, use the simple commands or paste a link into search.
+Make sure **AI replies** is on in **Settings → AI** and try “Find some quiet piano for reading.” Puff can search YouTube and act on the results. A single request may take several Gemini calls. If Puff rests, use the simple commands or paste a link into search.
 
 ## Talk to Puff
 
-Choose your microphone in **Settings → General**. With AI on, press the microphone, allow access and speak. Press Stop to finish early. Recording stops after eight seconds.
+Choose your microphone in **Settings → General**. With AI on, press the microphone, allow access and speak. Your words land in the chat box so you can edit them before you press Send. Press Stop to finish early. Recording stops after 60 seconds or when you go quiet.
 
 Jubeline sends the recording and player context to the server for Google Gemini. Free-tier submissions may be reviewed or used to improve Google products. Keep private information out of chat and recordings. See [Privacy](/privacy).
 

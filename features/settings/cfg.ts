@@ -1,12 +1,17 @@
 import { DEFAULT_PREFS, type MascotPrefs } from "../mas/prefs.ts";
 
 export type Cfg = {
+  puff: boolean;
+  ai: boolean;
   mic: string;
+  sens: number;
   lang: string;
   tone: "friendly" | "short" | "playful" | "plain";
   voice: string;
   tts: string;
   local: boolean;
+  prov: "compat" | "anthropic";
+  amodel: string;
   url: string;
   model: string;
   keys: Record<"play" | "next" | "prev" | "shf" | "rep" | "up" | "down" | "mute", string>;
@@ -20,12 +25,17 @@ export type Cfg = {
 };
 
 export const defaults: Cfg = {
+  puff: true,
+  ai: true,
   mic: "",
+  sens: 40,
   lang: "",
   tone: "friendly",
   voice: "",
   tts: "",
   local: false,
+  prov: "compat",
+  amodel: "claude-haiku-5-5",
   url: "http://localhost:11434/v1",
   model: "llama3.2",
   keys: { play: " ", next: "n", prev: "p", shf: "s", rep: "r", up: "arrowup", down: "arrowdown", mute: "m" },

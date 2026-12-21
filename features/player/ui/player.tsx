@@ -122,6 +122,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const [notice, setNotice] = useState("");
   const [remaining, setRemaining] = useState<number | null>(null);
   const [chatState, setChatState] = useState<MascotState | null>(null);
+  const [chatStarted, setChatStarted] = useState(false);
 
   const live = useRef({ queue: q, current: cur, shuffle: shf, repeat: rep, volume: vol });
   live.current = { queue: q, current: cur, shuffle: shf, repeat: rep, volume: vol };
@@ -561,7 +562,11 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const cycle = () => setRep((r) => (r === "off" ? "all" : r === "all" ? "one" : "off"));
   const shuffleQ = () => setShf((s) => !s);
   const next = () => goNext();
+  useEffect(() => {
+    if (!cfg.puff && tab === "puff") setTab("search");
+  }, [cfg.puff, tab]);
   const openChat = () => {
+    if (!cfg.puff) return;
     setNotice("");
     frame.restore();
     setTab("puff");
@@ -618,12 +623,22 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
           onPrev={goPrev}
           onNext={() => goNext()}
           onLike={() => cur >= 0 && q[cur] && toggleLike(q[cur])}
+          shuffle={shf}
+          repeat={rep}
+          volume={vol}
+          onShuffle={shuffleQ}
+          onRepeat={cycle}
+          onVolume={setVol}
         />
         <header className="bar" onPointerDown={(ev) => frame.drag(ev)} onDoubleClick={frame.reset}>
           <Link href="/" aria-label="Jubeline home">
             <Brand />
           </Link>
-          <Mascot open={openChat} state={chatState ?? (playing ? "listening" : "idle")} />
+          <Mascot
+            open={openChat}
+            hidden={tab === "puff" && !chatStarted}
+            state={chatState ?? (playing ? "listening" : "idle")}
+          />
           <div className="window-actions">
             {frame.mini ? (
               <Tool name="Restore player" icon={Maximize2} onClick={frame.restore} />
@@ -707,7 +722,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
           </section>
           <section className="stack" ref={stack} aria-label="Library" hidden={frame.mini}>
             <nav aria-label="Library views">
-              {tabs.map(([id, name, icon]) => (
+              {tabs.filter(([id]) => cfg.puff || id !== "puff").map(([id, name, icon]) => (
                 <Tool
                   key={id}
                   name={name}
@@ -732,7 +747,13 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               )}
 
               <div hidden={tab !== "puff"}>
-                <PuffChat getContext={puffContext} onActions={runActions} onState={setChatState} />
+                <PuffChat
+                  getContext={puffContext}
+                  onActions={runActions}
+                  mood={chatState ?? (playing ? "listening" : "idle")}
+                  onState={setChatState}
+                  onStarted={setChatStarted}
+                />
               </div>
 
               {tab === "account" && (
@@ -984,16 +1005,26 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             </footer>
           </section>
         </div>
+        {prefs && (
+          <div
+            className="prefs-scrim"
+            onPointerDown={(ev) => {
+              if (ev.target === ev.currentTarget) {
+                setPrefs(false);
+                gear.current?.focus();
+              }
+            }}
+          >
+            <PrefPanel
+              beforeLeave={sync.flush}
+              onClose={() => {
+                setPrefs(false);
+                gear.current?.focus();
+              }}
+            />
+          </div>
+        )}
       </div>
-      {prefs && (
-        <PrefPanel
-          beforeLeave={sync.flush}
-          onClose={() => {
-            setPrefs(false);
-            gear.current?.focus();
-          }}
-        />
-      )}
     </main>
   );
 }

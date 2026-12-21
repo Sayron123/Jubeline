@@ -17,6 +17,7 @@ const pages = [
   "player",
   "puff",
   "settings",
+  "keys",
   "remote",
   "shortcuts",
   "docker",

@@ -4,7 +4,7 @@ use tauri::{Manager, WebviewUrl, WebviewWindow};
 const FAIL: &str = "Key store unavailable";
 
 fn service(window: &WebviewWindow, kind: &str) -> Result<String, &'static str> {
-    if !matches!(kind, "youtube" | "gemini") {
+    if !matches!(kind, "youtube" | "gemini" | "ai" | "anthropic") {
         return Err("Invalid key type");
     }
     let WebviewUrl::External(url) = &window.app_handle().config().app.windows[0].url else {

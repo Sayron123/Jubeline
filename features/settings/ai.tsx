@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Btn, Inp, Sel, Sw } from "@/shared/ui";
-import { readKey, writeKey } from "@/features/auth/keys";
+import { Pick } from "@/shared/ui/pick";
+import { readKey, writeKey, type Kind } from "@/features/auth/keys";
 import { desktop } from "@/features/dev/bridge";
 import { localOk, testModel } from "@/features/puff/local";
 import type { Cfg } from "./cfg";
@@ -8,12 +9,14 @@ import { Field } from "./field";
 import { useCfg } from "./provider";
 import { safeUrl } from "./safe";
 
-function ApiKey({ kind }: { kind: "gemini" | "youtube" }) {
+const KEY_NAMES: Record<Kind, string> = { gemini: "Gemini", youtube: "YouTube", ai: "AI", anthropic: "Anthropic" };
+
+function ApiKey({ kind }: { kind: Kind }) {
   const [stored, setStored] = useState(false);
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(true);
   const [msg, setMsg] = useState("");
-  const name = kind === "gemini" ? "Gemini" : "YouTube";
+  const name = KEY_NAMES[kind];
 
   useEffect(() => {
     readKey(kind)
@@ -52,7 +55,7 @@ function ApiKey({ kind }: { kind: "gemini" | "youtube" }) {
         <Inp
           type="password"
           value={value}
-          placeholder={stored ? "Saved · enter a replacement" : "Use shared limits"}
+          placeholder={stored ? "Saved · enter a replacement" : kind === "ai" || kind === "anthropic" ? "Paste your key" : "Use shared limits"}
           autoComplete="off"
           spellCheck={false}
           required
@@ -74,6 +77,13 @@ function ApiKey({ kind }: { kind: "gemini" | "youtube" }) {
     </form>
   );
 }
+
+const PRESETS = [
+  { name: "OpenAI", url: "https://api.openai.com/v1", model: "" },
+  { name: "Groq", url: "https://api.groq.com/openai/v1", model: "" },
+  { name: "OpenRouter", url: "https://openrouter.ai/api/v1", model: "" },
+  { name: "Ollama (this computer)", url: "http://localhost:11434/v1", model: "llama3.2" },
+];
 
 function Endpoint({ local = false }: { local?: boolean }) {
   const { cfg, setCfg } = useCfg();
@@ -112,8 +122,30 @@ function Endpoint({ local = false }: { local?: boolean }) {
 
   return (
     <form onSubmit={submit}>
+      {local && (
+        <label className="pref-stack">
+          Service
+          <Sel
+            value=""
+            onChange={(ev) => {
+              const hit = PRESETS.find((p) => p.url === ev.target.value);
+              if (!hit) return;
+              setUrl(hit.url);
+              setModel(hit.model);
+              setMsg("");
+            }}
+          >
+            <option value="">Pick a service…</option>
+            {PRESETS.map((p) => (
+              <option key={p.url} value={p.url}>
+                {p.name}
+              </option>
+            ))}
+          </Sel>
+        </label>
+      )}
       <label className="pref-stack">
-        {local ? "OpenAI-compatible server" : "Custom text-to-speech URL"}
+        {local ? "Base URL" : "Custom text-to-speech URL"}
         <Inp
           type="url"
           autoComplete="off"
@@ -143,12 +175,12 @@ function Endpoint({ local = false }: { local?: boolean }) {
       )}
       <small>
         {local
-          ? "Puff sends text here and turns off voice input. Testing sends “Reply with OK” to this server."
+          ? "Puff sends text to this service and turns off voice input. Type the model name from your provider. Testing sends “Reply with OK”."
           : "Puff sends text and language as JSON and receives audio. Leave blank to use your voice selection."}
       </small>
       <div className="pref-actions">
         <Btn type="submit" disabled={busy}>
-          Save {local ? "model" : "speech URL"}
+          Save {local ? "service" : "speech URL"}
         </Btn>
         {local && (
           <Btn type="submit" value="test" disabled={busy}>
@@ -161,8 +193,66 @@ function Endpoint({ local = false }: { local?: boolean }) {
   );
 }
 
+function Model() {
+  const { cfg, setCfg } = useCfg();
+  const [model, setModel] = useState(cfg.amodel);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(ev: FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    const name = model.trim();
+    if (!/^[\w.-]{3,80}$/.test(name)) {
+      setMsg("Enter a model name such as claude-haiku-5-5.");
+      return;
+    }
+    if ((ev.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "test") {
+      setBusy(true);
+      setMsg("Testing connection…");
+      try {
+        setMsg(await testModel({ ...cfg, amodel: name }));
+      } catch (err) {
+        setMsg(err instanceof Error && err.message.startsWith("Add your") ? err.message : "Couldn’t connect. Check the key and model name.");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+    setCfg({ amodel: name });
+    setMsg("Saved on this device.");
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <label className="pref-stack">
+        Model
+        <Inp
+          value={model}
+          required
+          maxLength={80}
+          onChange={(ev) => {
+            setModel(ev.target.value);
+            setMsg("");
+          }}
+        />
+      </label>
+      <small>Puff sends text and player context to Anthropic. Voice input is off with this provider.</small>
+      <div className="pref-actions">
+        <Btn type="submit" disabled={busy}>
+          Save model
+        </Btn>
+        <Btn type="submit" value="test" disabled={busy}>
+          Test connection
+        </Btn>
+      </div>
+      {msg && <small role="status">{msg}</small>}
+    </form>
+  );
+}
+
 export default function Ai() {
   const { cfg, setCfg } = useCfg();
+  const provider = cfg.local && localOk() ? cfg.prov : "gemini";
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   useEffect(() => {
     const speech = window.speechSynthesis;
@@ -176,6 +266,12 @@ export default function Ai() {
   return (
     <>
       <h3>Puff</h3>
+      <Field name="Puff" hint="Mascot and chat">
+        <Sw checked={cfg.puff} onChange={(ev) => setCfg({ puff: ev.target.checked })} />
+      </Field>
+      <Field name="AI replies" hint="Off keeps simple commands only">
+        <Sw checked={cfg.ai} onChange={(ev) => setCfg({ ai: ev.target.checked })} />
+      </Field>
       <Field name="Tone">
         <Sel value={cfg.tone} onChange={(ev) => setCfg({ tone: ev.target.value as Cfg["tone"] })}>
           <option value="friendly">Friendly</option>
@@ -200,23 +296,49 @@ export default function Ai() {
         </Sel>
       </Field>
       <Endpoint />
-      <h3>Personal API keys</h3>
+      <h3>AI API key</h3>
       <small>
-        Personal keys require HTTPS and use your provider quotas. They bypass shared limits and stay in{" "}
-        {desktop() ? "the operating system’s secure store" : "this browser’s local storage"}. Remove them before sharing
-        this device.
+        Your own keys use your provider’s quota and skip the shared limits. They stay in{" "}
+        {desktop() ? "the operating system’s secure store" : "this browser’s local storage"}. Use HTTPS and remove them
+        before sharing this device.
       </small>
-      <ApiKey kind="gemini" />
-      <ApiKey kind="youtube" />
-      {localOk() && (
+      <div>
+        <a className="btn" href="/docs/keys" target="_blank" rel="noopener">
+          How to get your API keys
+        </a>
+      </div>
+      <div className="pref-field">
+        <span>AI provider</span>
+        <Pick
+          label="AI provider"
+          value={provider}
+          onChange={(id) => setCfg(id === "gemini" ? { local: false } : { local: true, prov: id })}
+          options={[
+            { id: "gemini", name: "Gemini" },
+            ...(localOk()
+              ? [
+                  { id: "anthropic" as const, name: "Anthropic" },
+                  { id: "compat" as const, name: "OpenAI, Groq, OpenRouter or Ollama" },
+                ]
+              : []),
+          ]}
+        />
+      </div>
+      {provider === "anthropic" ? (
         <>
-          <h3>Local model</h3>
-          <Field name="Use local model">
-            <Sw checked={cfg.local} onChange={(ev) => setCfg({ local: ev.target.checked })} />
-          </Field>
+          <ApiKey kind="anthropic" />
+          <Model />
+        </>
+      ) : provider === "compat" ? (
+        <>
+          <ApiKey kind="ai" />
           <Endpoint local />
         </>
+      ) : (
+        <ApiKey kind="gemini" />
       )}
+      <h3>YouTube API key</h3>
+      <ApiKey kind="youtube" />
     </>
   );
 }
