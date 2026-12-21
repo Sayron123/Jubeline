@@ -1,4 +1,4 @@
-const raw = process.env.APP_URL;
+const raw = (process.env.APP_URL || "").trim();
 if (!/^https:\/\/[\w.-]+(:\d+)?\/?$/i.test(raw)) {
   throw new Error("Set APP_URL to a single HTTPS origin.");
 }

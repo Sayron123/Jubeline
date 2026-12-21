@@ -1,4 +1,5 @@
-export function cfg(raw, version) {
+export function cfg(input, version) {
+  const raw = typeof input === "string" ? input.trim() : input;
   if (!/^https:\/\/[\w.-]+(:\d+)?\/?$/i.test(raw) || !URL.canParse(raw)) {
     throw new Error("APP_URL must be a single HTTPS origin.");
   }
