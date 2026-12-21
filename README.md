@@ -93,7 +93,7 @@ npm --prefix mobile test
 npm run build
 ```
 
-[CI](.github/workflows/ci.yml) checks pull requests. [Release](.github/workflows/release.yml) runs on version tags such as `v1.0.0`. Before tagging a reviewed revision, configure the repository variable `APP_URL` and Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Keep a secure backup of the signing key for updates. Permit GitHub Actions to publish packages and releases.
+[CI](.github/workflows/ci.yml) checks pull requests. [Release](.github/workflows/release.yml) runs on version tags such as `v1.0.0`. Before tagging a reviewed revision, configure the repository variable `APP_URL` and Actions secrets `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASS`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASS` (the older `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD` and `ANDROID_KEY_PASSWORD` also work). Keep a secure backup of the signing key for updates. Permit GitHub Actions to publish packages and releases.
 
 Release jobs build unsigned Windows installers, ad hoc signed macOS images without Developer ID notarization, and a signed Android APK. They check the unsigned iOS build and the container before publishing versioned and latest GHCR tags and attaching installers to GitHub Releases. Asset names and URLs live in [shared/lib/dl.ts](shared/lib/dl.ts). Private repositories and packages require access. Decide how to distribute them before public launch.
 

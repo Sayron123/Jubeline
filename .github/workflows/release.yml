@@ -105,15 +105,20 @@ jobs:
           sh android/gradlew --no-daemon :app:assembleRelease
       - name: Sign and verify APK
         env:
-          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_B64 || secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASS || secrets.ANDROID_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASS || secrets.ANDROID_KEY_PASSWORD }}
         run: |
           umask 077
           store=$(mktemp "$RUNNER_TEMP/jubeline.XXXXXX")
           trap 'rm -f "$store"' EXIT
-          printf '%s' "$KEYSTORE" | base64 --decode > "$store"
+          for name in KEYSTORE STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            test -n "${!name}" || { echo "::error::The Android signing value $name is empty. Check ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASS, ANDROID_KEY_ALIAS and ANDROID_KEY_PASS in Settings > Secrets and variables > Actions."; exit 1; }
+          done
+          printf '%s' "$KEYSTORE" | tr -d ' \t\r\n"' | sed 's/^=//' | base64 --decode > "$store"
+          keytool -list -keystore "$store" -storepass:env STORE_PASSWORD > /dev/null || {
+            echo "::error::ANDROID_KEYSTORE_B64 is not a valid keystore, or its password is wrong. Re-create it as base64 of the raw .jks or .keystore file."; exit 1; }
           signer="$ANDROID_HOME/build-tools/37.0.0/apksigner"
           "$signer" sign --ks "$store" --ks-key-alias "$KEY_ALIAS" \
             --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
