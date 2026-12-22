@@ -46,6 +46,12 @@
 - Set a shortcut by pressing the key. If it is already used, you can swap the two keys or keep the old one. One bad saved key no longer resets the others.
 - The AI tab shows whether YouTube and Gemini use the built-in key or yours. Your own keys moved to an optional section.
 
+### Colors
+
+- The background colors you pick in Settings > Customize now color the whole app: the player, Settings, pop-ups and text. Black at 100% is black and neutral, with no violet left. The Jubeline preset looks as before.
+- The first accent color follows your background. Any other accent you pick stays as picked.
+- Text, muted text and the focus ring keep their contrast on every background, with the animated background off and with reduced transparency.
+
 ### Player
 
 - Moved playback to `/player` and retained the existing login, remote, library sync, Puff commands and install flow.

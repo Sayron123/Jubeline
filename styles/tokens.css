@@ -1,15 +1,22 @@
 :root {
   color-scheme: dark;
   --accent: #b4a4ff;
+  --accent-2: #ff7ab8;
+  --on-accent: #17132e;
+  --deep: #15132e;
+  --scrim: #08071da1;
+  --veil: #0a0720a8;
   --strength: 0.6;
-  /* First paint only: the settings provider replaces these with the chosen colors. */
+  /* First paint only: the settings provider replaces these (and the colors above) with ones worked
+     out from the chosen background, see look() in shared/lib/sky.ts. */
   --sky-top: #3b2e6c;
   --sky-bottom: #142d6c;
   --solid: #211f36;
   --panel: #ffffff0f;
   --line: #ffffff24;
   --rim: #ffffff3b;
-  --fill: rgb(23 21 45 / calc(0.92 - 0.37 * var(--strength)));
+  --fill-rgb: 23 21 45;
+  --fill: rgb(var(--fill-rgb) / calc(0.92 - 0.37 * var(--strength)));
   --text: #faf9ff;
   --muted: #d1cfe3;
   --shadow: 0 18px 64px #06051a47, 0 3px 12px #06051a18;
@@ -30,10 +37,11 @@
   --panel: #3830650d;
   --line: #3327622b;
   --rim: #ffffffd6;
-  --fill: rgb(255 255 255 / calc(0.94 - 0.38 * var(--strength)));
+  --fill-rgb: 255 255 255;
+  --fill: rgb(var(--fill-rgb) / calc(0.94 - 0.38 * var(--strength)));
   --text: #19172c;
   --muted: #494662;
   --shadow: 0 15px 50px #42266a20, 0 2px 6px #3221680c;
   --focus: #4825af;
-  --tint: color-mix(in srgb, var(--accent), #15132e 68%);
+  --tint: color-mix(in srgb, var(--accent), var(--deep) 68%);
 }

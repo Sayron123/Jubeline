@@ -6,7 +6,7 @@ import { getSupabase } from "@/features/auth/supabase";
 import { desktop, invoke } from "@/features/dev/bridge";
 import { info } from "@/features/dev/info";
 import { loadPrefs } from "@/features/mas/prefs";
-import { tone } from "@/shared/lib/sky";
+import { look, tone } from "@/shared/lib/sky";
 import { cacheKey, defaults, type Cfg } from "./cfg";
 import { clean, merge, portable } from "./safe";
 
@@ -178,17 +178,22 @@ export function Prefs({ children }: { children: ReactNode }) {
   );
   const light = cfg.thm === "system" ? system : cfg.thm === "light";
   const sky = tone(cfg.sky, cfg.intensity, light);
+  const surfaces = look(cfg.sky, cfg.intensity, light, cfg.accent);
+  // One string, so the callback below only runs again when a color really changed.
+  const surfaceKey = JSON.stringify(surfaces);
 
   /** Puts the look on <html>, which React does not render here. Runs again when a value changes. */
   const dress = useCallback(() => {
     const root = document.documentElement;
     root.dataset.theme = light ? "light" : "dark";
-    root.style.setProperty("--accent", cfg.accent);
     root.style.setProperty("--strength", String(cfg.glass / 100));
     root.style.setProperty("--sky-top", sky.top);
     root.style.setProperty("--sky-bottom", sky.bottom);
+    // The surfaces, text and accent come from the same colors as the sky, so the whole app follows them.
+    for (const [name, value] of Object.entries(JSON.parse(surfaceKey) as Record<string, string>))
+      root.style.setProperty(name, value);
     return () => {};
-  }, [light, cfg.accent, cfg.glass, sky.top, sky.bottom]);
+  }, [light, cfg.glass, sky.top, sky.bottom, surfaceKey]);
 
   return (
     <Context.Provider

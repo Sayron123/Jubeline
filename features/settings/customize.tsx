@@ -111,7 +111,7 @@ export default function Customize() {
       />
       <Colors
         name="Accent color"
-        hint="Sliders, buttons and selected items. It does not change the background."
+        hint="Sliders, buttons and selected items. The first color follows your background."
         list={["#b4a4ff", "#88cdff", "#80ded0", "#ffcd83", "#ff918b", "#f59bd6"]}
         value={cfg.accent}
         onPick={(accent) => setCfg({ accent })}

@@ -580,7 +580,7 @@ html:has(.cut) .dlg::backdrop {
   place-items: center;
   padding: 10px;
   border-radius: inherit;
-  background: #0a0720a8;
+  background: var(--veil);
   animation: scrim-in 0.2s ease both;
 }
 .prefs-scrim .prefs {
