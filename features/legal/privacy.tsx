@@ -6,8 +6,8 @@ export default function PrivacyBody() {
   return (
     <>
       <p>
-        Last updated {legal.date}. {legal.name} operates Jubeline. If you use a self-hosted copy, its operator controls
-        that server and its configuration.
+        Last updated {legal.date}. If you use a self-hosted copy of Jubeline, its operator controls that server and its
+        configuration.
       </p>
 
       <h2>On this device</h2>
@@ -107,7 +107,7 @@ export default function PrivacyBody() {
       </p>
       <h2 id="contact">Contact</h2>
       <p>
-        For privacy questions or deletion help, contact {legal.name} at {legal.email}.
+        For privacy questions or deletion help, email <a href={"mailto:" + legal.email}>{legal.email}</a>.
       </p>
     </>
   );

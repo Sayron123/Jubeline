@@ -6,8 +6,7 @@ export default function TermsBody() {
   return (
     <>
       <p>
-        Last updated {legal.date}. These terms cover personal use of Jubeline, operated by {legal.name}. Read our{" "}
-        <Link href="/privacy">privacy notice</Link> before using the service.
+        Last updated {legal.date}. These terms cover personal use of Jubeline. Read our <Link href="/privacy">privacy notice</Link> before using the service.
       </p>
 
       <h2>YouTube playback</h2>
@@ -43,8 +42,8 @@ export default function TermsBody() {
 
       <h2>Source and contact</h2>
       <p>
-        See the <Link href="/license">open source license status</Link> for the project. For questions, contact{" "}
-        {legal.email}.
+        See the <Link href="/license">open source license status</Link> for the project. For questions, email{" "}
+        <a href={"mailto:" + legal.email}>{legal.email}</a>.
       </p>
     </>
   );

@@ -1,5 +1,5 @@
 export const legal = {
-  name: "TODO: legal name",
-  email: "TODO: contact email",
+  name: "Jubeline",
+  email: "sayrondpabilando@gmail.com",
   date: "December 20, 2026",
 };
