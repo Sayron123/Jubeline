@@ -3,11 +3,11 @@ identifier = "player-controls"
 description = "Jubeline player window, media preferences and device key store"
 commands.allow = [
   "minimize", "close", "pin", "drag", "toggle_maximize", "window_state", "read_key", "write_key",
-  "folder", "choose_folder", "old_data", "take_link", "open_mini", "close_mini",
+  "folder", "choose_folder", "old_data", "take_link", "open_mini", "close_mini", "shape", "resize_top",
 ]
 
 # The mini player window only mirrors the player: no keys, files, links or old data.
 [[permission]]
 identifier = "mini-controls"
 description = "Jubeline mini player window: move it, close it, go back to the player"
-commands.allow = ["drag", "close", "show_main"]
+commands.allow = ["drag", "close", "show_main", "shape", "resize_top"]

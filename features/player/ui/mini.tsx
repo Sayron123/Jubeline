@@ -8,6 +8,7 @@ import { MascotArt } from "@/features/mas/mas";
 import { useCfg } from "@/features/settings/provider";
 import { invoke, useDesktop } from "@/features/dev/bridge";
 import { useWindowState } from "@/features/dev/window";
+import { popOut, shapeTo, TopEdge } from "@/features/dev/shape";
 import { CHANNEL, parseMiniCmd, type MiniCmd, type MiniMsg, type MiniState } from "@/features/player/lib/mini-link";
 import type { Cfg } from "@/features/settings/cfg";
 import { fmtTime } from "@/shared/lib/format";
@@ -166,7 +167,8 @@ function Btn({ name, icon: Icon, className = "", ...rest }: React.ComponentProps
 /**
  * The mini player's markup, shared by the website's pop-out and the desktop mini window.
  *
- * @param solo - the desktop window: Puff sits in the top bar instead of above it, and `bar` holds its buttons
+ * @param solo - the desktop window: `bar` holds its buttons, and Puff sits in the top bar unless the window pops
+ *   it out over its top edge (Windows)
  * @param onGrab - mousedown on the top bar, to move the desktop window
  */
 export function MiniDeck({
@@ -198,8 +200,14 @@ export function MiniDeck({
       <MascotArt state={playing ? "listening" : "idle"} />
     </div>
   );
+  // The desktop mini window on Windows is see-through and shaped like the player window (features/dev/shape.tsx).
+  const cut = solo && popOut();
   return (
-    <div className={solo ? "pop solo widget glass" : "pop widget glass"}>
+    <div
+      ref={cut ? shapeTo : undefined}
+      className={"pop widget glass" + (solo ? " solo" : "") + (cut ? " cut" : "") + (cut && buddy ? " lift" : "")}
+    >
+      {cut && <TopEdge />}
       {!solo && buddy}
       <header className="pop-bar" onMouseDown={onGrab}>
         <Brand />

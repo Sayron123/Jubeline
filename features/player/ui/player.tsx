@@ -23,6 +23,7 @@ import PrefPanel from "@/features/settings/panel";
 import { useCfg } from "@/features/settings/provider";
 import { useDesktop } from "@/features/dev/bridge";
 import { grab, toggleMaximize, useWindowState } from "@/features/dev/window";
+import { popOut, shapeTo, TopEdge } from "@/features/dev/shape";
 import { Icn, Slider } from "@/shared/ui";
 import Brand from "@/shared/ui/brand";
 import {
@@ -600,9 +601,18 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             : null;
   const liked = !!track && isLiked(likes, track.id);
 
+  // Windows desktop app: a see-through window shaped to the player, with Puff half above it (features/dev/shape.tsx).
+  // A maximized window has no room above, so it stays a plain rectangle with Puff in the bar.
+  const shaped = native && popOut();
+  const cut = shaped && !maximized;
+  const lift = cut && cfg.mas.visible && cfg.puff;
   return (
-    <main className={native ? "desk native" : "desk"}>
+    <main
+      ref={shaped ? shapeTo : undefined}
+      className={"desk" + (native ? " native" : "") + (cut ? " cut" : "") + (lift ? " lift" : "")}
+    >
       <div ref={frame.ref} style={frame.style} className={frame.mini ? "widget glass compact" : "widget glass"}>
+        {cut && <TopEdge />}
         {!frame.mini && !native && (
           <button
             type="button"

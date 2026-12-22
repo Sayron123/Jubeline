@@ -20,7 +20,22 @@ fn is_site(url: &Url) -> bool {
 
 /// Opens the window described in tauri.conf.json.
 pub fn open_main(app: &AppHandle) -> tauri::Result<WebviewWindow> {
-    guard(WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?).build()
+    let config = &app.config().app.windows[0];
+    let window = crate::shape::see_through(guard(WebviewWindowBuilder::from_config(app, config)?)).build()?;
+    if let (Some(width), Some(height)) = (config.min_width, config.min_height) {
+        at_least(&window, width, height);
+    }
+    Ok(window)
+}
+
+/// Grows a window to its minimum size, in logical pixels. The window-state plugin puts back the size saved
+/// last time, which can be smaller than a minimum raised since (the strip above the player).
+pub fn at_least<R: Runtime>(window: &WebviewWindow<R>, width: f64, height: f64) {
+    let (Ok(scale), Ok(now)) = (window.scale_factor(), window.inner_size()) else { return };
+    let now = now.to_logical::<f64>(scale);
+    if now.width < width || now.height < height {
+        let _ = window.set_size(tauri::LogicalSize::new(now.width.max(width), now.height.max(height)));
+    }
 }
 
 /// The rules every window of the app's own pages gets: it can never show the hosted site, and links to it,

@@ -1,11 +1,14 @@
 use tauri::{AppHandle, LogicalPosition, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
-use crate::{link, site};
+use crate::{link, shape, site};
 
 /// The mini player's window label. capabilities in tauri.conf.json give it only the mini-controls permission.
 pub const LABEL: &str = "mini";
 const WIDTH: f64 = 330.0;
-const HEIGHT: f64 = 440.0;
+/// Includes the 48px see-through strip that Puff pops out into on Windows (shape.rs, --lift in styles/player.css).
+const HEIGHT: f64 = 488.0;
+const MIN_WIDTH: f64 = 280.0;
+const MIN_HEIGHT: f64 = 428.0;
 const FAIL: &str = "Could not open the mini player";
 
 /// Opens the always-on-top mini player, or brings the open one to the front.
@@ -18,10 +21,10 @@ pub async fn open_mini(app: AppHandle) -> Result<(), &'static str> {
     if focus(&app) {
         return Ok(());
     }
-    let mut builder = site::guard(WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App("mini.html".into())))
+    let mut builder = shape::see_through(site::guard(WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App("mini.html".into()))))
         .title("Jubeline mini player")
         .inner_size(WIDTH, HEIGHT)
-        .min_inner_size(280.0, 380.0)
+        .min_inner_size(MIN_WIDTH, MIN_HEIGHT)
         .use_https_scheme(true)
         .decorations(false)
         .always_on_top(true)
@@ -37,6 +40,7 @@ pub async fn open_mini(app: AppHandle) -> Result<(), &'static str> {
         // Two quick clicks: the first call made it while this one was waiting.
         Err(_) => return if focus(&app) { Ok(()) } else { Err(FAIL) },
     };
+    site::at_least(&window, MIN_WIDTH, MIN_HEIGHT);
     let handle = app.clone();
     window.on_window_event(move |ev| {
         if matches!(ev, WindowEvent::Destroyed) {

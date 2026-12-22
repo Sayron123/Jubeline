@@ -26,7 +26,7 @@
 - On desktop, your queue, library, settings and sign-in move over the first time you open this version. An uploaded Rive mascot has to be added again. On Android, local data starts fresh and synced data returns when you sign in.
 - On desktop, Google and GitHub sign-in opens in your browser and brings you back to the app. Picked the wrong one? Go back to the app and pick again. The phone app uses email sign-in for now.
 - Desktop runs one copy at a time. Opening Jubeline again brings the open window to the front.
-- On desktop the player fills its window, with no background band around it, and Puff sits in the top bar.
+- On desktop there is no background band around the player any more. On Windows, Puff pops out over the top edge of the player and of the mini player, with your desktop showing around it; a maximized window, and macOS, keep Puff in the top bar.
 - The desktop window has a maximize button, and double-clicking the top bar maximizes or restores it. A window closed while maximized opens maximized.
 - The desktop mini player works: it opens in its own small window that stays on top, and keeps controlling the music while the main window is minimized.
 

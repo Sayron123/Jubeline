@@ -1,6 +1,7 @@
 "use client";
 
 import type { Auth } from "./auth";
+import { useDesktop } from "@/features/dev/bridge";
 import SignInForm, { NewPasswordForm } from "./form";
 import type { Link } from "@/features/remote/link";
 import Phones from "@/features/remote/phones";
@@ -16,6 +17,7 @@ type Props = {
 };
 
 export default function AccountPanel({ auth, sync, onSyncNow, onSignOut, remote, mini }: Props) {
+  const native = useDesktop();
   return (
     <div className="panel">
       {auth.recovering && <NewPasswordForm auth={auth} />}
@@ -63,7 +65,10 @@ export default function AccountPanel({ auth, sync, onSyncNow, onSignOut, remote,
         ) : (
           <p className="hint">This browser can&apos;t pop out the player. Use Chrome, Edge or Brave on a PC.</p>
         )}
-        <p className="hint">A small always-on-top window with the song and buttons. Keep this tab open: the music plays here.</p>
+        <p className="hint">
+          A small always-on-top window with the song and buttons. Keep this {native ? "window" : "tab"} open: the
+          music plays here.
+        </p>
         {mini.error && <p className="notice">{mini.error}</p>}
       </section>
     </div>

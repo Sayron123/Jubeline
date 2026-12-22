@@ -30,7 +30,7 @@ test("the mini player window gets only the commands it needs", () => {
   const toml = readFileSync(new URL("./src-tauri/permissions/player.toml", import.meta.url), "utf8");
   const block = toml.slice(toml.indexOf('identifier = "mini-controls"'));
   const allowed = JSON.parse(block.match(/commands\.allow = (\[[^\]]*\])/)[1]);
-  assert.deepEqual(allowed.sort(), ["close", "drag", "show_main"]);
+  assert.deepEqual(allowed.sort(), ["close", "drag", "resize_top", "shape", "show_main"]);
 });
 
 test("the mini player window has the main window's origin and guards", () => {

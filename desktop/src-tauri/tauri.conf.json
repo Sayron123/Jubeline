@@ -17,9 +17,9 @@
         "url": "index.html",
         "useHttpsScheme": true,
         "width": 772,
-        "height": 460,
+        "height": 508,
         "minWidth": 750,
-        "minHeight": 440,
+        "minHeight": 488,
         "center": true,
         "decorations": false,
         "resizable": true

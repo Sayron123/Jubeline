@@ -4,6 +4,7 @@ mod imports;
 mod keys;
 mod link;
 mod mini;
+mod shape;
 mod site;
 
 use tauri::{AppHandle, Manager, WebviewWindow, WindowEvent};
@@ -70,7 +71,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             minimize, close, drag, pin, toggle_maximize, window_state, keys::read_key, keys::write_key,
             imports::folder, imports::choose_folder, site::old_data, link::take_link,
-            mini::open_mini, mini::close_mini, mini::show_main
+            mini::open_mini, mini::close_mini, mini::show_main, shape::shape, shape::resize_top
         ])
         .setup(|app| {
             link::listen(app.handle());
@@ -81,6 +82,9 @@ fn main() {
                 WindowEvent::Resized(_) | WindowEvent::Focused(_) => {
                     if let Ok(hidden) = view.is_minimized() {
                         let _ = view.eval(format!("window.dispatchEvent(new CustomEvent('jubeline-hidden',{{detail:{hidden}}}))"));
+                    }
+                    if view.is_maximized().unwrap_or(false) {
+                        shape::reset(&view);
                     }
                     // Also covers Win+Up, snapping and the window-state plugin restoring a maximized window.
                     report(&handle, handle.get_webview_window(mini::LABEL).is_some());
