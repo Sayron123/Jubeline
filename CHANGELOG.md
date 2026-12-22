@@ -9,6 +9,11 @@
 - A looping song is listed once in History. Repeats saved earlier are joined into one entry.
 - "Play" buttons in the player now say "Start".
 
+### Mascot
+
+- Smooth moves evenly on every screen refresh. Before, each drawing stood still and then changed in a short burst, which looked like dropped frames.
+- **Follow cursor** in Settings > Customize stops the mascot from looking at your cursor.
+
 ### Desktop and mobile apps
 
 - The apps ship their own copy of the player and no longer open the website. The logo stays in the player, and Docs, Privacy and Terms open in your browser.
