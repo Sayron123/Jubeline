@@ -23,7 +23,9 @@ export function useShortcuts(keys: Cfg["keys"], actions: Record<Action, () => vo
     }
     function media(ev: Event) {
       // A media key pressed while Settings records a shortcut must not start the music. A click is meant.
-      if (ev.type === "jubeline-media" && document.querySelector("[data-recording]")) return;
+      // On Windows the keys come through the Media Session as "jubeline-taskbar", so both events are stopped.
+      // A taskbar or media panel click takes focus from the window, which ends the recording first.
+      if (document.querySelector("[data-recording]")) return;
       const action = (ev as CustomEvent<Action>).detail;
       if (["play", "prev", "next"].includes(action)) actions[action]();
     }

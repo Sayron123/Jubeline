@@ -32,6 +32,7 @@
 - On desktop, going to Settings or the sign-in page no longer leaves the window cut off with its buttons missing.
 - On Windows, Puff is never cut off at the top edge while it flies in or moves, and pressing Puff opens its chat instead of resizing the window.
 - On Windows, control the music without opening Jubeline: hover its taskbar icon for Previous, Start or Pause, and Next under the preview. The song, its channel and its picture also show in Windows' media controls (Quick Settings and the lock screen), with working buttons.
+- On Windows, Jubeline no longer takes the keyboard's media keys from other apps. Play/Pause, Next and Previous control the player Windows' media controls show: Jubeline after you start a song in it, or Spotify, your browser and other players when you use them.
 
 ### Settings
 
