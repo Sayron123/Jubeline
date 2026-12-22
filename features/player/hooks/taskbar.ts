@@ -63,6 +63,23 @@ function handle(media: MediaSession) {
 }
 
 /**
+ * Runs when the player leaves the page by the app's own links (Sign in, for one): the song stops with it, so
+ * Windows must stop showing it, and the silence must stop too, or the media keys would stay with Jubeline.
+ */
+const leave = () => () => {
+  if (!windows()) return;
+  sent = "";
+  playingNow = false;
+  hush(false);
+  invoke("taskbar", { playing: false, play: false, prev: false, next: false, title: null }).catch(() => {});
+  const media = navigator.mediaSession;
+  if (media) {
+    media.metadata = null;
+    media.playbackState = "none";
+  }
+};
+
+/**
  * Windows desktop app: shows the song and Previous, Start or Pause, and Next in the taskbar preview
  * (desktop/src-tauri/src/taskbar.rs) and in Windows' media controls (the Media Session, which WebView2 passes
  * on to Windows, see hush()). Presses come back as `jubeline-taskbar` events, which useShortcuts runs. Does
@@ -92,5 +109,8 @@ export function useTaskbar({ track, playing, play, prev, next }: Now) {
     }
     return () => {};
   }, [playing, play, prev, next, title, channel, art]);
+  // Its own subscription with a fixed function: a cleanup inside tell would also run on every change of song or
+  // state, and briefly stop the silence.
+  useSyncExternalStore(leave, nothing, nothing);
   useSyncExternalStore(tell, nothing, nothing);
 }
