@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Heart, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, type LucideIcon } from "lucide-react";
 import Brand from "@/shared/ui/brand";
@@ -16,12 +16,16 @@ type DocPiP = {
 const getApi = (): DocPiP | null =>
   typeof window !== "undefined" && "documentPictureInPicture" in window ? ((window as unknown as { documentPictureInPicture: DocPiP }).documentPictureInPicture) : null;
 
-export function useMiniWindow() {
-  const [win, setWin] = useState<Window | null>(null);
-  const [supported, setSupported] = useState(false);
-  const [err, setError] = useState("");
+const still = () => () => {};
 
-  useEffect(() => setSupported(getApi() !== null), []);
+/**
+ * The website's mini player: a Document Picture-in-Picture window that the player renders into (MiniPlayer
+ * below). The desktop app shrinks its own window instead (shrink in desktop/src-tauri/src/shrink.rs).
+ */
+export function useMiniWindow() {
+  const supported = useSyncExternalStore(still, () => getApi() !== null, () => false);
+  const [win, setWin] = useState<Window | null>(null);
+  const [err, setError] = useState("");
 
   const close = useCallback(() => {
     setWin((w) => {
@@ -48,6 +52,7 @@ export function useMiniWindow() {
       w.document.documentElement.lang = "en";
       w.document.body.className = "mini";
       w.document.title = "Jubeline";
+      // The browser closes it by itself when this page goes away.
       w.addEventListener("pagehide", () => setWin(null));
       setWin(w);
     } catch (e) {
@@ -55,14 +60,7 @@ export function useMiniWindow() {
     }
   }, []);
 
-  useEffect(() => {
-
-    const onUnload = () => win?.close();
-    window.addEventListener("pagehide", onUnload);
-    return () => window.removeEventListener("pagehide", onUnload);
-  }, [win]);
-
-  return { win, supported, error: err, open, close };
+  return { win, supported, isOpen: win !== null, error: err, open, close };
 }
 
 function copyStyles(from: Document, to: Document) {

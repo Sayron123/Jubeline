@@ -1,7 +1,7 @@
 use std::{sync::mpsc, time::Duration};
 use tauri::{
     webview::{NewWindowResponse, PageLoadEvent},
-    AppHandle, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
+    AppHandle, Manager, Runtime, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
 };
 
 /// The hosted site's origin, checked and set by cli.mjs.
@@ -18,10 +18,30 @@ fn is_site(url: &Url) -> bool {
     url.origin().ascii_serialization() == SITE
 }
 
-/// Opens the window described in tauri.conf.json. It can never show the hosted site: links to it, and
-/// any other new window, go to the system browser.
+/// Opens the window described in tauri.conf.json.
 pub fn open_main(app: &AppHandle) -> tauri::Result<WebviewWindow> {
-    WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?
+    let config = &app.config().app.windows[0];
+    let window = crate::shape::see_through(guard(WebviewWindowBuilder::from_config(app, config)?)).build()?;
+    if let (Some(width), Some(height)) = (config.min_width, config.min_height) {
+        at_least(&window, width, height);
+    }
+    Ok(window)
+}
+
+/// Grows a window to its minimum size, in logical pixels. The window-state plugin puts back the size saved
+/// last time, which can be smaller than a minimum raised since (the strip above the player).
+pub fn at_least<R: Runtime>(window: &WebviewWindow<R>, width: f64, height: f64) {
+    let (Ok(scale), Ok(now)) = (window.scale_factor(), window.inner_size()) else { return };
+    let now = now.to_logical::<f64>(scale);
+    if now.width < width || now.height < height {
+        let _ = window.set_size(tauri::LogicalSize::new(now.width.max(width), now.height.max(height)));
+    }
+}
+
+/// The rules every window of the app's own pages gets: it can never show the hosted site, and links to it,
+/// or any other new window, go to the system browser.
+pub fn guard<'a, R: Runtime, M: Manager<R>>(builder: WebviewWindowBuilder<'a, R, M>) -> WebviewWindowBuilder<'a, R, M> {
+    builder
         // macOS also asks about iframes here, so this can't be "bundled pages only": that would block
         // YouTube and the /embed.html page the macOS app plays it through.
         .on_navigation(|url| !is_site(url) || url.path() == "/embed.html")
@@ -31,7 +51,13 @@ pub fn open_main(app: &AppHandle) -> tauri::Result<WebviewWindow> {
             }
             NewWindowResponse::Deny
         })
-        .build()
+        // A new page starts with the whole window: the page that set a smaller shape (the player's strip above
+        // it, features/dev/shape.tsx) can't undo it when it goes by a full load, a link or a reload.
+        .on_page_load(|window, load| {
+            if load.event() == PageLoadEvent::Started {
+                crate::shape::reset(&window);
+            }
+        })
 }
 
 /// Reads the local data of versions that loaded the hosted site, as a JSON object of localStorage items.

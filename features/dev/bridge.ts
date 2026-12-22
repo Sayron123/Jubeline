@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from "react";
+
 type Bridge = { core: { invoke: <T>(cmd: string, args?: Record<string, unknown>) => Promise<T> } };
 
 function bridge() {
@@ -5,6 +7,10 @@ function bridge() {
 }
 
 export const desktop = () => !!bridge();
+
+const still = () => () => {};
+/** desktop() for rendering: false on the server and while the website hydrates, so the markup matches. */
+export const useDesktop = () => useSyncExternalStore(still, desktop, () => false);
 
 export async function invoke<T = void>(cmd: string, args?: Record<string, unknown>) {
   const app = bridge();

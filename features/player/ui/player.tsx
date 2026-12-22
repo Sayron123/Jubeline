@@ -21,7 +21,9 @@ import Lists from "@/features/plist/lists";
 import Picker from "@/features/plist/picker";
 import PrefPanel from "@/features/settings/panel";
 import { useCfg } from "@/features/settings/provider";
-import { desktop } from "@/features/dev/bridge";
+import { useDesktop } from "@/features/dev/bridge";
+import { grab, shrink, toggleMaximize, useWindowState } from "@/features/dev/window";
+import { popOut, shapeTo, TopEdge } from "@/features/dev/shape";
 import { Icn, Slider } from "@/shared/ui";
 import Brand from "@/shared/ui/brand";
 import {
@@ -46,6 +48,8 @@ import {
   VolumeX,
   Settings,
   Maximize2,
+  Square,
+  Copy,
   PictureInPicture2,
   type LucideIcon,
 } from "lucide-react";
@@ -91,7 +95,8 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const [info, setInfo] = useState<InfoPage | null>(null);
   const gear = useRef<HTMLButtonElement>(null);
   const { cfg } = useCfg();
-  const [native, setNative] = useState(false);
+  const native = useDesktop();
+  const { maximized, mini: shrunk } = useWindowState();
   const [started, setStarted] = useState(false);
   const prevVol = useRef(80);
   const stack = useRef<HTMLElement>(null);
@@ -132,7 +137,6 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   live.current = { queue: q, current: cur, shuffle: shf, repeat: rep, volume: vol };
 
   useEffect(() => {
-    setNative(desktop());
     const s = load(id);
     setQ(s.queue);
     setCur(s.current);
@@ -559,6 +563,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     if (!cfg.puff) return;
     setNotice("");
     frame.restore();
+    if (shrunk) shrink(false);
     setTab("puff");
     requestAnimationFrame(() => stack.current?.querySelector<HTMLInputElement>(".chat input")?.focus());
   };
@@ -585,10 +590,22 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             : null;
   const liked = !!track && isLiked(likes, track.id);
 
+  // Windows desktop app: a see-through window shaped to the player, with Puff half above it (features/dev/shape.tsx).
+  // A maximized window has no room above, so it stays a plain rectangle with Puff in the bar.
+  const shaped = native && popOut();
+  const cut = shaped && !maximized;
+  const lift = cut && cfg.mas.visible && cfg.puff;
+  // The small player: on the website a corner of the page (useFrame), in the desktop app the whole window,
+  // shrunk by Rust (desktop/src-tauri/src/shrink.rs). Only classes change, so the YouTube player stays put.
+  const small = frame.mini || shrunk;
   return (
-    <main className={native ? "desk native" : "desk"}>
-      <div ref={frame.ref} style={frame.style} className={frame.mini ? "widget glass compact" : "widget glass"}>
-        {!frame.mini && !native && (
+    <main
+      ref={shaped ? shapeTo : undefined}
+      className={"desk" + (native ? " native" : "") + (cut ? " cut" : "") + (lift ? " lift" : "")}
+    >
+      <div ref={frame.ref} style={frame.style} className={small ? "widget glass compact" : "widget glass"}>
+        {cut && <TopEdge />}
+        {!small && !native && (
           <button
             type="button"
             className="resize"
@@ -620,7 +637,12 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
           onRepeat={cycle}
           onVolume={setVol}
         />
-        <header className="bar" onPointerDown={(ev) => frame.drag(ev)} onDoubleClick={frame.reset}>
+        <header
+          className="bar"
+          onPointerDown={native ? undefined : (ev) => frame.drag(ev)}
+          onMouseDown={native ? (ev) => grab(ev, !small) : undefined}
+          onDoubleClick={native ? undefined : frame.reset}
+        >
           <Link href="/" aria-label="Jubeline home">
             <Brand />
           </Link>
@@ -630,11 +652,24 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             state={chatState ?? (playing ? "listening" : "idle")}
           />
           <div className="window-actions">
-            {frame.mini ? (
+            {small && native ? (
+              <>
+                <Tool name="Open the full player" icon={Maximize2} onClick={() => shrink(false)} />
+                <Tool name="Close" icon={X} onClick={() => frame.hide("close")} />
+              </>
+            ) : small ? (
               <Tool name="Restore player" icon={Maximize2} onClick={frame.restore} />
             ) : (
               <>
                 <Tool name="Minimize" icon={Minus} onClick={() => frame.hide("minimize")} />
+                {native && (
+                  <Tool
+                    name={maximized ? "Restore" : "Maximize"}
+                    icon={maximized ? Copy : Square}
+                    className="max"
+                    onClick={toggleMaximize}
+                  />
+                )}
                 <Tool name="Close" icon={X} onClick={() => frame.hide("close")} />
               </>
             )}
@@ -710,7 +745,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               <span>{vol}%</span>
             </div>
           </section>
-          <section className="stack" ref={stack} aria-label="Library" hidden={frame.mini}>
+          <section className="stack" ref={stack} aria-label="Library" hidden={small}>
             <nav aria-label="Library views">
               {tabs.filter(([id]) => cfg.puff || id !== "puff").map(([id, name, icon]) => (
                 <Tool
@@ -758,13 +793,17 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                   onSyncNow={() => void sync.syncNow()}
                   onSignOut={() => void signOut()}
                   remote={remote}
-                  mini={{
-                    supported: mini.supported,
-                    open: mini.win !== null,
-                    error: mini.error,
-                    onOpen: () => void mini.open(),
-                    onClose: mini.close,
-                  }}
+                  mini={
+                    native
+                      ? { supported: true, open: false, error: "", onOpen: () => shrink(true), onClose: () => {} }
+                      : {
+                          supported: mini.supported,
+                          open: mini.isOpen,
+                          error: mini.error,
+                          onOpen: () => void mini.open(),
+                          onClose: mini.close,
+                        }
+                  }
                 />
               )}
 
@@ -1009,8 +1048,17 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                   {to === "docs" ? "Docs" : to === "privacy" ? "Privacy" : "Terms"}
                 </Link>
               ))}
-              {mini.supported && (
-                <Tool name="Pop out mini player" icon={PictureInPicture2} onClick={() => void mini.open()} />
+              {native ? (
+                <Tool name="Mini player" icon={PictureInPicture2} onClick={() => shrink(true)} />
+              ) : (
+                mini.supported && (
+                  <Tool
+                    name={mini.isOpen ? "Close mini player" : "Pop out mini player"}
+                    icon={PictureInPicture2}
+                    aria-pressed={mini.isOpen}
+                    onClick={mini.isOpen ? mini.close : () => void mini.open()}
+                  />
+                )
               )}
               <button
                 className="tool gear"

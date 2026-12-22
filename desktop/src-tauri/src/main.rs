@@ -3,11 +3,16 @@
 mod imports;
 mod keys;
 mod link;
+mod shape;
+mod shrink;
 mod site;
 
-use tauri::{Manager, WebviewWindow, WindowEvent};
+use tauri::{AppHandle, Manager, State, WebviewWindow, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use tauri_plugin_window_state::StateFlags;
+
+/// What the window-state plugin keeps between runs. shrink::before_close saves with the same flags.
+pub const KEPT: StateFlags = StateFlags::SIZE.union(StateFlags::POSITION).union(StateFlags::MAXIMIZED);
 
 #[tauri::command]
 fn minimize(window: WebviewWindow) -> tauri::Result<()> {
@@ -20,7 +25,40 @@ fn close(window: WebviewWindow) -> tauri::Result<()> {
 }
 
 #[tauri::command]
-fn pin(window: WebviewWindow, on: bool) -> tauri::Result<()> {
+fn toggle_maximize(window: WebviewWindow) -> tauri::Result<()> {
+    if window.is_maximized()? {
+        window.unmaximize()
+    } else {
+        window.maximize()
+    }
+}
+
+/// What features/dev/window.ts asks for when it starts listening: whether the player is maximized and
+/// whether it is shrunk to the mini player. Later changes arrive through report().
+#[tauri::command]
+fn window_state(app: AppHandle) -> serde_json::Value {
+    let max = app.get_webview_window("main").and_then(|w| w.is_maximized().ok()).unwrap_or(false);
+    serde_json::json!({ "maximized": max, "mini": app.state::<shrink::Small>().is_on() })
+}
+
+/// Tells the player that its window changed: maximized, or shrunk to the mini player. Only two booleans go
+/// into the script.
+pub fn report(app: &AppHandle) {
+    if let Some(main) = app.get_webview_window("main") {
+        let max = main.is_maximized().unwrap_or(false);
+        let mini = app.state::<shrink::Small>().is_on();
+        let _ = main.eval(format!(
+            "window.dispatchEvent(new CustomEvent('jubeline-window',{{detail:{{maximized:{max},mini:{mini}}}}}))"
+        ));
+    }
+}
+
+/// The "always on top" setting. The mini player is always on top, so there it waits until the window grows back.
+#[tauri::command]
+fn pin(window: WebviewWindow, small: State<'_, shrink::Small>, on: bool) -> tauri::Result<()> {
+    if small.keep_pin(on) {
+        return Ok(());
+    }
     window.set_always_on_top(on)
 }
 
@@ -36,23 +74,33 @@ fn main() {
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_window_state::Builder::default()
-            .with_state_flags(StateFlags::SIZE | StateFlags::POSITION)
+            .with_state_flags(KEPT)
             .with_denylist(&["old-data"])
             .build())
         .invoke_handler(tauri::generate_handler![
-            minimize, close, drag, pin, keys::read_key, keys::write_key,
-            imports::folder, imports::choose_folder, site::old_data, link::take_link
+            minimize, close, drag, pin, toggle_maximize, window_state, keys::read_key, keys::write_key,
+            imports::folder, imports::choose_folder, site::old_data, link::take_link,
+            shrink::shrink, shape::shape, shape::resize_top
         ])
+        .manage(shrink::Small::default())
         .setup(|app| {
             link::listen(app.handle());
             let window = site::open_main(app.handle())?;
             let view = window.clone();
-            window.on_window_event(move |ev| {
-                if matches!(ev, WindowEvent::Resized(_) | WindowEvent::Focused(_)) {
+            let handle = app.handle().clone();
+            window.on_window_event(move |ev| match ev {
+                WindowEvent::Resized(_) | WindowEvent::Focused(_) => {
                     if let Ok(hidden) = view.is_minimized() {
                         let _ = view.eval(format!("window.dispatchEvent(new CustomEvent('jubeline-hidden',{{detail:{hidden}}}))"));
                     }
+                    if view.is_maximized().unwrap_or(false) {
+                        shape::reset(&view);
+                    }
+                    // Also covers Win+Up, snapping and the window-state plugin restoring a maximized window.
+                    report(&handle);
                 }
+                WindowEvent::CloseRequested { .. } => shrink::before_close(&view),
+                _ => {}
             });
             for (key, action) in [
                 ("MediaPlayPause", "play"),

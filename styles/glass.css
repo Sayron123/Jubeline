@@ -1,6 +1,8 @@
-/* The still background. .look-stage is the preview of it in Settings > Customize. */
+/* The still background. .look-stage is the preview of it in Settings > Customize. In a see-through desktop
+   window (.cut, styles/player.css) it is painted behind the player only. */
 body,
-.look-stage {
+.look-stage,
+html:has(.cut) body::before {
   background:
     radial-gradient(ellipse 85% 65% at 16% 6%, var(--sky-top), transparent 75%),
     radial-gradient(ellipse 85% 65% at 86% 96%, var(--sky-bottom), transparent 75%),

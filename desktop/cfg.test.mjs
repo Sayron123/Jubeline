@@ -22,6 +22,15 @@ test("native commands are granted to bundled content only", () => {
   assert.deepEqual(acl.permissions, ["player-controls"]);
 });
 
+test("the player window gets exactly these commands", () => {
+  const toml = readFileSync(new URL("./src-tauri/permissions/player.toml", import.meta.url), "utf8");
+  const allowed = JSON.parse(toml.match(/commands\.allow = (\[[^\]]*\])/)[1].replace(/,\s*\]/, "]"));
+  assert.deepEqual(allowed.sort(), [
+    "choose_folder", "close", "drag", "folder", "minimize", "old_data", "pin", "read_key", "resize_top",
+    "shape", "shrink", "take_link", "toggle_maximize", "window_state", "write_key",
+  ]);
+});
+
 test("the Windows origin stays the one the API allows and local data is stored under", () => {
   assert.equal(conf.app.windows[0].useHttpsScheme, true);
 });

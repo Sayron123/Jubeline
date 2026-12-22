@@ -41,13 +41,10 @@ export function useFrame() {
     } catch {}
   }
 
+  /** Moves or resizes the player inside the web page. The desktop app moves its native window instead (grab in features/dev/window.ts). */
   function drag(ev: React.PointerEvent, resize = false) {
     if (ev.button !== 0 || (!resize && (ev.target as HTMLElement).closest("a,button,input"))) return;
-    if (desktop()) {
-      void invoke("drag");
-      return;
-    }
-    if (mini || innerWidth < 750) return;
+    if (desktop() || mini || innerWidth < 750) return;
     const { clientX, clientY } = ev;
     function move(ev: PointerEvent) {
       if (resize) scale(pos.w + 2 * (ev.clientX - clientX), pos.h + 2 * (ev.clientY - clientY));
