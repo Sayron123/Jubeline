@@ -14,8 +14,28 @@
   <body>
     <div id="player"></div>
     <script>
-      const allowed = ["loadVideoById", "playVideo", "pauseVideo", "seekTo", "setVolume"];
+      // The calls the app may make, each with a check of its arguments.
+      const num = (n) => typeof n === "number" && Number.isFinite(n) && n >= 0;
+      const id = (v) => typeof v === "string" && /^[\w-]{11}$/.test(v);
+      const video = (v) =>
+        id(v) ||
+        (typeof v === "object" && v !== null && Object.keys(v).every((k) => k === "videoId" || k === "startSeconds") &&
+          id(v.videoId) && (v.startSeconds === undefined || num(v.startSeconds)));
+      const allowed = {
+        loadVideoById: (a) => a.length === 1 && video(a[0]),
+        cueVideoById: (a) => a.length === 1 && video(a[0]),
+        playVideo: (a) => a.length === 0,
+        pauseVideo: (a) => a.length === 0,
+        seekTo: (a) => a.length === 2 && num(a[0]) && typeof a[1] === "boolean",
+        setVolume: (a) => a.length === 1 && num(a[0]) && a[0] <= 100,
+      };
       let player;
+
+      // Options from the app, each "0" or "1". Anything else, or none (older apps), keeps the defaults below.
+      const query = new URLSearchParams(location.search);
+      const flag = (name) => (query.get(name) === "1" ? 1 : query.get(name) === "0" ? 0 : null);
+      const vars = { playsinline: 1, rel: 0, controls: flag("controls") ?? 1, origin: location.origin };
+      if (flag("cc") === 1) vars.cc_load_policy = 1;
 
       // The app's own origin can be opaque (tauri://), so replies can't name it. They only hold playback status.
       function tell(type, data) {
@@ -24,6 +44,8 @@
           {
             type,
             data,
+            // Tells newer apps that this page reads the options above and takes cueVideoById.
+            ...(type === "ready" && { v: 2 }),
             ...(ready && {
               state: player.getPlayerState(),
               time: player.getCurrentTime() || 0,
@@ -39,11 +61,14 @@
         player = new YT.Player("player", {
           width: "100%",
           height: "100%",
-          playerVars: { playsinline: 1, rel: 0, controls: 1, origin: location.origin },
+          playerVars: vars,
           events: {
             onReady: () => {
               addEventListener("message", (ev) => {
-                if (ev.source === parent && allowed.includes(ev.data?.name)) player[ev.data.name](...ev.data.args);
+                const name = ev.data?.name;
+                const args = ev.data?.args;
+                if (ev.source === parent && Object.prototype.hasOwnProperty.call(allowed, name) && Array.isArray(args) && allowed[name](args))
+                  player[name](...args);
               });
               setInterval(() => tell("tick"), 250);
               tell("ready");
