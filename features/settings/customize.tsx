@@ -1,225 +1,123 @@
-import { useEffect, useState } from "react";
-import { Btn, Inp, Sel, Seg, Slider, Sw } from "@/shared/ui";
-import { MascotArt } from "@/features/mas/mas";
-import { MOVES } from "@/features/mas/sprite";
-import { ACCESSORIES, COLORS, clearUpload, loadManifest, loadUpload, saveUpload } from "@/features/mas/prefs";
-import type { Cfg } from "./cfg";
+import { Heart, Play } from "lucide-react";
+import { Btn, Icn, Inp, Slider, Sw } from "@/shared/ui";
+import { useReducedMotion } from "@/shared/hooks/motion";
+import { PRESETS, tone } from "@/shared/lib/sky";
 import { useCfg } from "./provider";
-import { Field } from "./field";
+import { MIN_INTENSITY } from "./safe";
+import { Choice, Colors, Field } from "./field";
+import Mascot from "./mascot";
 
-function Colors({
-  name,
-  list,
-  value,
-  onPick,
-}: {
-  name: string;
-  list: readonly string[];
-  value: string;
-  onPick: (color: string) => void;
-}) {
+/** Below this the theme changes a picked color so much that the other theme is worth offering. */
+const FAR_OFF = 0.36;
+
+/** A small player. It uses the same CSS variables as the real one, so it needs no props. */
+function Preview() {
   return (
-    <div className="pref-stack" role="group" aria-label={name}>
-      {name}
-      <div className="pref-actions">
-        {list.map((color) => (
-          <button
-            key={color}
-            type="button"
-            style={{ backgroundColor: color }}
-            className="pref-swatch"
-            aria-label={color}
-            aria-pressed={value === color}
-            onClick={() => onPick(color)}
-          />
-        ))}
-        <Inp type="color" aria-label={"Custom " + name} value={value} onChange={(ev) => onPick(ev.target.value)} />
+    <div className="look-stage" role="img" aria-label="Preview of the player with your colors">
+      <div className="look-card">
+        <div className="look-art">
+          <img src="/mascots/chill.webp" alt="" draggable={false} />
+        </div>
+        <div className="look-meta">
+          <span>
+            <strong>Title</strong>
+            <small>Artist</small>
+          </span>
+          <Icn icon={Heart} size={15} fill="currentColor" />
+          <span className="look-play">
+            <Icn icon={Play} size={12} fill="currentColor" />
+          </span>
+        </div>
+        <div className="look-seek">
+          <i />
+        </div>
       </div>
     </div>
   );
 }
 
-function Mascot() {
-  const { cfg, setCfg } = useCfg();
-  const mas = cfg.mas;
-  const [skins, setSkins] = useState<Awaited<ReturnType<typeof loadManifest>>>([]);
-  const [file, setFile] = useState("");
-  const [msg, setMsg] = useState("");
-  const [move, setMove] = useState("idle");
-  const set = (patch: Partial<Cfg["mas"]>) => setCfg({ mas: { ...mas, ...patch } });
-
-  useEffect(() => {
-    loadManifest().then(setSkins);
-    loadUpload().then((data) => setFile(data?.name ?? ""));
-  }, []);
-
-  async function upload(next?: File) {
-    if (!next) return;
-    if (!/\.riv$/i.test(next.name) || next.size > 5 * 1024 * 1024) {
-      setMsg("Choose a .riv file up to 5 MB.");
-      return;
-    }
-    try {
-      await saveUpload(await next.arrayBuffer(), next.name);
-      setFile(next.name);
-      set({ skin: "upload", visible: true });
-      window.dispatchEvent(new Event("jubeline:mas"));
-      setMsg("Saved on this device.");
-    } catch {
-      setMsg("Couldn’t save the file. Check your device storage.");
-    }
-  }
-
-  async function remove() {
-    await clearUpload();
-    if (await loadUpload()) return setMsg("Couldn’t remove the file.");
-    setFile("");
-    setMsg("");
-    if (mas.skin === "upload") set({ skin: "kit" });
-    window.dispatchEvent(new Event("jubeline:mas"));
-  }
+export default function Customize() {
+  const { cfg, setCfg, light, sky } = useCfg();
+  const reduced = useReducedMotion();
+  const other = light ? "dark" : "light";
+  const muted = sky.fit < FAR_OFF && tone(cfg.sky, 100, !light).fit > sky.fit;
 
   return (
     <>
-      <h3>Mascot</h3>
-      <Field name="Show mascot">
-        <Sw checked={mas.visible} onChange={(ev) => set({ visible: ev.target.checked })} />
-      </Field>
-      <Field name="Character">
-        <Sel value={mas.skin} onChange={(ev) => set({ skin: ev.target.value })}>
-          <option value="kit">Puff</option>
-          <option value="puff">Simple Puff</option>
-          <option value="pengu">Pengu</option>
-          <option value="moon">Moon</option>
-          <option value="sun">Sun</option>
-          {skins.map((skin) => (
-            <option key={skin.id} value={skin.id}>
-              {skin.name}
-            </option>
+      <div>
+        <h3>Background</h3>
+        <small>Two colors that blend from the top of the window to the bottom.</small>
+      </div>
+      <div className="look">
+        <Preview />
+        <div className="look-ends">
+          {(["top", "bottom"] as const).map((end) => (
+            <label key={end}>
+              <Inp
+                type="color"
+                aria-label={`Background ${end} color`}
+                value={cfg.sky[end]}
+                onChange={(ev) => setCfg({ sky: { ...cfg.sky, [end]: ev.target.value } })}
+              />
+              {end === "top" ? "Top" : "Bottom"}
+            </label>
           ))}
-          {(file || mas.skin === "upload") && (
-            <option value="upload" disabled={!file}>
-              {file || "Upload needed"}
-            </option>
-          )}
-        </Sel>
-      </Field>
-      {["kit", "moon", "sun"].includes(mas.skin) && (
-        <>
-          <Field name="Headphones">
-            <Sw checked={mas.headphones} onChange={(ev) => set({ headphones: ev.target.checked })} />
-          </Field>
-          <div className="mas-stage">
-            <div className="mas-preview" aria-live="polite">
-              <MascotArt state="idle" move={move === "idle" ? undefined : move} />
-            </div>
-          </div>
-          <div className="mas-head">
-            <h3>Animations</h3>
-            <Seg
-              label="Animation style"
-              value={mas.look}
-              onChange={(look) => set({ look })}
-              options={[
-                { id: "smooth", name: "Smooth" },
-                { id: "sprites", name: "Sprites" },
-              ]}
-            />
-          </div>
-          <div className="mas-moves" role="group" aria-label="Preview an animation">
-            {MOVES.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                aria-pressed={move === m.id}
-                onClick={() => setMove(m.id)}
-              >
-                <span
-                  aria-hidden="true"
-                  style={{
-                    backgroundImage: `url(/mascots/${mas.skin === "kit" ? "puff" : mas.skin}/${mas.headphones ? "sheet" : "sheet-bare"}.webp)`,
-                    backgroundPosition: `${(100 * 1) / 7}% ${(100 * m.n) / 10}%`,
-                  }}
-                />
-                {m.name}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-      {mas.skin === "puff" && (
-        <>
-          <Colors name="Puff color" value={mas.color} list={COLORS} onPick={(color) => set({ color })} />
-          <Field name="Accessory">
-            <Sel
-              value={mas.accessory}
-              onChange={(ev) => set({ accessory: ev.target.value as Cfg["mas"]["accessory"] })}
-            >
-              {ACCESSORIES.map((item) => (
-                <option key={item} value={item}>
-                  {item[0].toUpperCase() + item.slice(1)}
-                </option>
-              ))}
-            </Sel>
-          </Field>
-        </>
-      )}
-      <Field name="Size" hint={Math.round(56 + (mas.size - 80) * 0.21) + " px"}>
-        <Slider min={80} max={260} value={mas.size} onChange={(ev) => set({ size: Number(ev.target.value) })} />
-      </Field>
-      <label className="pref-stack">
-        Upload a Rive file
-        <input
-          type="file"
-          accept=".riv"
-          onChange={(ev) => {
-            void upload(ev.target.files?.[0]);
-            ev.target.value = "";
-          }}
-        />
-        <small>Up to 5 MB. Files stay on this device.</small>
-      </label>
-      {file && (
-        <div>
-          <Btn onClick={remove}>Remove upload</Btn>
+        </div>
+      </div>
+      <div className="look-presets" role="group" aria-label="Background presets">
+        {PRESETS.map(({ name, top, bottom }) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={cfg.sky.top === top && cfg.sky.bottom === bottom}
+            onClick={() => setCfg({ sky: { top, bottom } })}
+          >
+            <span aria-hidden style={{ background: `linear-gradient(168deg, ${top}, ${bottom})` }} />
+            {name}
+          </button>
+        ))}
+      </div>
+      {muted && (
+        <div className="pref-note" role="status">
+          <small>
+            The {light ? "light theme lightens dark" : "dark theme darkens light"} colors so text stays readable.
+          </small>
+          <Btn onClick={() => setCfg({ thm: other })}>Use {other} theme</Btn>
         </div>
       )}
-      {msg && <p role="status">{msg}</p>}
-    </>
-  );
-}
-
-export default function Customize() {
-  const { cfg, setCfg } = useCfg();
-
-  return (
-    <>
-      <h3>Appearance</h3>
-      <Field name="Theme">
-        <Sel value={cfg.thm} onChange={(ev) => setCfg({ thm: ev.target.value as Cfg["thm"] })}>
-          <option value="dark">Dark</option>
-          <option value="light">Light</option>
-          <option value="system">System</option>
-        </Sel>
+      <Field name="Color strength" hint={cfg.intensity + "%"}>
+        <Slider
+          min={MIN_INTENSITY}
+          value={cfg.intensity}
+          onChange={(ev) => setCfg({ intensity: Number(ev.target.value) })}
+        />
       </Field>
+      <Field
+        name="Animated background"
+        hint={reduced ? "Paused, because your device asks for less motion" : "Off keeps your colors, without movement"}
+      >
+        <Sw checked={cfg.motion} onChange={(ev) => setCfg({ motion: ev.target.checked })} />
+      </Field>
+      <h3>Theme and accent</h3>
+      <Choice
+        name="Theme"
+        value={cfg.thm}
+        onChange={(thm) => setCfg({ thm })}
+        options={[
+          { id: "dark", name: "Dark" },
+          { id: "light", name: "Light" },
+          { id: "system", name: "System" },
+        ]}
+      />
       <Colors
         name="Accent color"
+        hint="Sliders, buttons and selected items. It does not change the background."
         list={["#b4a4ff", "#88cdff", "#80ded0", "#ffcd83", "#ff918b", "#f59bd6"]}
         value={cfg.accent}
         onPick={(accent) => setCfg({ accent })}
       />
       <Field name="Glass strength" hint={cfg.glass + "%"}>
         <Slider value={cfg.glass} onChange={(ev) => setCfg({ glass: Number(ev.target.value) })} />
-      </Field>
-      <Field name="Animated background">
-        <Sw checked={cfg.motion} onChange={(ev) => setCfg({ motion: ev.target.checked })} />
-      </Field>
-      <Field name="Intensity" hint={cfg.intensity + "%"}>
-        <Slider
-          disabled={!cfg.motion}
-          value={cfg.intensity}
-          onChange={(ev) => setCfg({ intensity: Number(ev.target.value) })}
-        />
       </Field>
       <Mascot />
     </>

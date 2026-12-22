@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback } from "react";
 import { useCfg } from "@/features/settings/provider";
+import { useReducedMotion } from "@/shared/hooks/motion";
+import { rgb } from "@/shared/lib/sky";
 
 const vertex = `#version 300 es
 void main() {
@@ -9,26 +11,35 @@ void main() {
   gl_Position = vec4(2.0*p-1.0,0.,1.);
 }`;
 
+// One soft wave between the two colors. Every pixel is a blend of them and nothing else.
 const fragment = `#version 300 es
 precision highp float;
 uniform vec2 size;
-uniform vec3 tint;
+uniform vec3 high;
+uniform vec3 low;
 uniform float t;
 out vec4 pixel;
 void main(){
   vec2 uv = gl_FragCoord.xy / size;
-  vec2 p = uv + 0.09 * vec2(sin(5.*uv.y+t),cos(4.*uv.x-t));
-  float a = length(p - vec2(.24+.13*cos(t),.68+.16*sin(t)));
-  float b = length(p - vec2(.87+.14*sin(t),.46+.21*cos(t)));
-  float c = length(p - vec2(.46+.16*sin(t*.8),.06));
-  vec3 glow = tint * .62 * exp(-7.*a*a) + vec3(.67,.18,.44)*exp(-8.*b*b) + vec3(.10,.34,.77)*exp(-9.*c*c);
-  float grain = fract(sin(dot(gl_FragCoord.xy,vec2(11.763,84.32)))*4532.);
-  pixel=vec4(glow+grain*.016,1.);
+  vec2 p = uv + .1 * vec2(sin(4.*uv.y+t),cos(3.5*uv.x-t));
+  float wave = .2*sin(3.4*p.x+t) + .13*sin(5.2*p.x-1.7*p.y-t*.8);
+  float mixed = smoothstep(.12,.88,p.y+wave);
+  float grain = fract(sin(dot(gl_FragCoord.xy,vec2(11.763,84.32)))*4532.)-.5;
+  pixel=vec4(mix(low,high,mixed)+grain*.012,1.);
 }`;
 
-function paint(gl: WebGL2RenderingContext, accent: string) {
-  const program = gl.createProgram();
-  if (!program) return;
+/**
+ * Animates the background on a canvas at up to 30 frames a second, pausing while the page or
+ * the desktop window is hidden.
+ *
+ * @param el - its `data-top` and `data-bottom` hold the colors. They are read on every frame,
+ *   so a new color shows at once without rebuilding the program or restarting the wave.
+ * @returns stops the loop, or undefined when WebGL2 is unavailable
+ */
+function paint(el: HTMLCanvasElement) {
+  const gl = el.getContext("webgl2", { antialias: false, alpha: false });
+  const program = gl?.createProgram();
+  if (!gl || !program) return;
   for (const [type, source] of [
     [gl.VERTEX_SHADER, vertex],
     [gl.FRAGMENT_SHADER, fragment],
@@ -49,29 +60,30 @@ function paint(gl: WebGL2RenderingContext, accent: string) {
     return;
   }
   gl.useProgram(program);
-  gl.uniform3fv(
-    gl.getUniformLocation(program, "tint"),
-    [1, 3, 5].map((i) => parseInt(accent.slice(i, i + 2), 16) / 255),
-  );
-  const size = gl.getUniformLocation(program, "size");
-  const time = gl.getUniformLocation(program, "t");
+  const [size, time, high, low] = ["size", "t", "high", "low"].map((name) => gl.getUniformLocation(program, name));
   let frame = 0,
     last = 0,
     elapsed = 0,
     hidden = false;
+  function draw() {
+    gl!.uniform1f(time, elapsed * 0.00012);
+    gl!.uniform3fv(high, rgb(el.dataset.top!).map((v) => v / 255));
+    gl!.uniform3fv(low, rgb(el.dataset.bottom!).map((v) => v / 255));
+    gl!.drawArrays(gl!.TRIANGLES, 0, 3);
+  }
   function tick(now: number) {
     frame = requestAnimationFrame(tick);
     if (now - last < 1000 / 30) return;
     elapsed += Math.min(100, now - last);
     last = now;
-    gl.uniform1f(time, elapsed * 0.00012);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    draw();
   }
   function resize() {
-    gl.canvas.width = Math.ceil(innerWidth / 2);
-    gl.canvas.height = Math.ceil(innerHeight / 2);
-    gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
-    gl.uniform2f(size, gl.canvas.width, gl.canvas.height);
+    el.width = Math.ceil(innerWidth / 2);
+    el.height = Math.ceil(innerHeight / 2);
+    gl!.viewport(0, 0, el.width, el.height);
+    gl!.uniform2f(size, el.width, el.height);
+    draw(); // resizing cleared the canvas
   }
   function sync(ev?: Event) {
     if (ev?.type === "jubeline-hidden") hidden = (ev as CustomEvent<boolean>).detail;
@@ -92,41 +104,44 @@ function paint(gl: WebGL2RenderingContext, accent: string) {
   };
 }
 
+function refract() {
+  if (/Chrome\/|Chromium\//.test(navigator.userAgent)) document.documentElement.dataset.refraction = "";
+}
+
+/**
+ * The moving background. The canvas covers the still one that glass.css draws on <body> from
+ * the same two colors, which is all that shows with animation off, reduced motion on, or no WebGL2.
+ */
 export default function Sky() {
-  const {
-    cfg: { accent, intensity, motion },
-  } = useCfg();
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const el = ref.current!;
-    if (/Chrome\/|Chromium\//.test(navigator.userAgent)) document.documentElement.dataset.refraction = "";
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    let stop: (() => void) | undefined;
-    const start = () => {
-      stop?.();
-      const gl =
-        motion && !reduced.matches && intensity ? el.getContext("webgl2", { antialias: false, alpha: false }) : null;
-      stop = gl ? paint(gl, accent) : undefined;
+  const { cfg, sky } = useCfg();
+  const still = useReducedMotion() || !cfg.motion;
+  const run = useCallback(
+    (el: HTMLCanvasElement | null) => {
+      if (!el) return;
+      let stop = still ? undefined : paint(el);
       el.hidden = !stop;
-    };
-    start();
-    reduced.addEventListener("change", start);
-    el.addEventListener("webglcontextlost", start);
-    return () => {
-      stop?.();
-      reduced.removeEventListener("change", start);
-      el.removeEventListener("webglcontextlost", start);
-    };
-  }, [accent, motion, !!intensity]);
+      function halt() {
+        stop?.();
+        stop = undefined;
+        el!.hidden = true;
+      }
+      el.addEventListener("webglcontextlost", halt);
+      return () => {
+        halt();
+        el.removeEventListener("webglcontextlost", halt);
+      };
+    },
+    [still],
+  );
   return (
     <>
-      <svg aria-hidden width="0" height="0" style={{ position: "absolute" }}>
+      <svg ref={refract} aria-hidden width="0" height="0" style={{ position: "absolute" }}>
         <filter id="rim" colorInterpolationFilters="sRGB">
           <feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="2" result="noise" />
           <feDisplacementMap in="SourceGraphic" in2="noise" scale="14" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </svg>
-      <canvas ref={ref} className="sky" aria-hidden style={{ opacity: intensity / 160 }} />
+      <canvas ref={run} className="sky" aria-hidden data-top={sky.top} data-bottom={sky.bottom} />
     </>
   );
 }

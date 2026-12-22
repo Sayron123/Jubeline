@@ -1,0 +1,150 @@
+import { useCallback, useState } from "react";
+import { Btn, Seg, Slider, Sw } from "@/shared/ui";
+import { MascotArt } from "@/features/mas/mas";
+import { MOVES } from "@/features/mas/sprite";
+import { ACCESSORIES, COLORS, clearUpload, loadManifest, loadUpload, saveUpload } from "@/features/mas/prefs";
+import type { Cfg } from "./cfg";
+import { useCfg } from "./provider";
+import { Choice, Colors, Field } from "./field";
+
+/** The Mascot section of Settings > Customize. */
+export default function Mascot() {
+  const { cfg, setCfg } = useCfg();
+  const mas = cfg.mas;
+  const [skins, setSkins] = useState<Awaited<ReturnType<typeof loadManifest>>>([]);
+  const [file, setFile] = useState("");
+  const [msg, setMsg] = useState("");
+  const [move, setMove] = useState("idle");
+  const set = (patch: Partial<Cfg["mas"]>) => setCfg({ mas: { ...mas, ...patch } });
+
+  /** Runs once, when the section appears. */
+  const load = useCallback(() => {
+    void loadManifest().then(setSkins);
+    void loadUpload().then((data) => setFile(data?.name ?? ""));
+    return () => {};
+  }, []);
+
+  async function upload(next?: File) {
+    if (!next) return;
+    if (!/\.riv$/i.test(next.name) || next.size > 5 * 1024 * 1024) {
+      setMsg("Choose a .riv file up to 5 MB.");
+      return;
+    }
+    try {
+      await saveUpload(await next.arrayBuffer(), next.name);
+      setFile(next.name);
+      set({ skin: "upload", visible: true });
+      window.dispatchEvent(new Event("jubeline:mas"));
+      setMsg("Saved on this device.");
+    } catch {
+      setMsg("Couldn’t save the file. Check your device storage.");
+    }
+  }
+
+  async function remove() {
+    await clearUpload();
+    if (await loadUpload()) return setMsg("Couldn’t remove the file.");
+    setFile("");
+    setMsg("");
+    if (mas.skin === "upload") set({ skin: "kit" });
+    window.dispatchEvent(new Event("jubeline:mas"));
+  }
+
+  return (
+    <>
+      <h3 ref={load}>Mascot</h3>
+      <Field name="Show mascot">
+        <Sw checked={mas.visible} onChange={(ev) => set({ visible: ev.target.checked })} />
+      </Field>
+      <Choice
+        name="Character"
+        value={mas.skin}
+        onChange={(skin) => set({ skin })}
+        options={[
+          { id: "kit", name: "Puff" },
+          { id: "puff", name: "Simple Puff" },
+          { id: "pengu", name: "Pengu" },
+          { id: "moon", name: "Moon" },
+          { id: "sun", name: "Sun" },
+          ...skins.map(({ id, name }) => ({ id, name })),
+          ...(file || mas.skin === "upload" ? [{ id: "upload", name: file || "Upload needed", disabled: !file }] : []),
+        ]}
+      />
+      {["kit", "moon", "sun"].includes(mas.skin) && (
+        <>
+          <Field name="Headphones">
+            <Sw checked={mas.headphones} onChange={(ev) => set({ headphones: ev.target.checked })} />
+          </Field>
+          <div className="mas-stage">
+            <div className="mas-preview" aria-live="polite">
+              <MascotArt state="idle" move={move === "idle" ? undefined : move} />
+            </div>
+          </div>
+          <div className="mas-head">
+            <h3>Animations</h3>
+            <Seg
+              label="Animation style"
+              value={mas.look}
+              onChange={(look) => set({ look })}
+              options={[
+                { id: "smooth", name: "Smooth" },
+                { id: "sprites", name: "Sprites" },
+              ]}
+            />
+          </div>
+          <div className="mas-moves" role="group" aria-label="Preview an animation">
+            {MOVES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                aria-pressed={move === m.id}
+                onClick={() => setMove(m.id)}
+              >
+                <span
+                  aria-hidden="true"
+                  style={{
+                    backgroundImage: `url(/mascots/${mas.skin === "kit" ? "puff" : mas.skin}/${mas.headphones ? "sheet" : "sheet-bare"}.webp)`,
+                    backgroundPosition: `${(100 * 1) / 7}% ${(100 * m.n) / 10}%`,
+                  }}
+                />
+                {m.name}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {mas.skin === "puff" && (
+        <>
+          <Colors name="Puff color" value={mas.color} list={COLORS} onPick={(color) => set({ color })} />
+          <Choice
+            name="Accessory"
+            value={mas.accessory}
+            onChange={(accessory) => set({ accessory })}
+            options={ACCESSORIES.map((id) => ({ id, name: id[0].toUpperCase() + id.slice(1) }))}
+          />
+        </>
+      )}
+      <Field name="Size" hint={Math.round(56 + (mas.size - 80) * 0.21) + " px"}>
+        <Slider min={80} max={260} value={mas.size} onChange={(ev) => set({ size: Number(ev.target.value) })} />
+      </Field>
+      <label className="pref-stack">
+        Upload a Rive file
+        <input
+          type="file"
+          accept=".riv"
+          onChange={(ev) => {
+            void upload(ev.target.files?.[0]);
+            ev.target.value = "";
+          }}
+        />
+        <small>Up to 5 MB. Files stay on this device.</small>
+      </label>
+      {file && (
+        <div>
+          <Btn onClick={remove}>Remove upload</Btn>
+        </div>
+      )}
+      {msg && <p role="status">{msg}</p>}
+    </>
+  );
+}

@@ -1,0 +1,58 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { PRESETS, luminance, rgb, tone } from "./sky.ts";
+
+const css = readFileSync(new URL("../../styles/tokens.css", import.meta.url), "utf8");
+const [dark, light] = css.split('[data-theme="light"]');
+const token = (block: string, name: string) => rgb(block.match(new RegExp(`--${name}: (#[\\da-f]{6})`))![1]);
+
+function contrast(a: number[], b: number[]) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+const awkward = [
+  { name: "yellow to white", top: "#ffff00", bottom: "#ffffff" },
+  { name: "black to black", top: "#000000", bottom: "#000000" },
+  { name: "red to cyan", top: "#ff0000", bottom: "#00ffff" },
+  { name: "green to magenta", top: "#00ff00", bottom: "#ff00ff" },
+];
+
+for (const [theme, block] of [["dark", dark], ["light", light]] as const) {
+  test(`text stays readable on every background in the ${theme} theme`, () => {
+    for (const pair of [...PRESETS, ...awkward]) {
+      const { top, bottom } = tone(pair, 100, theme === "light");
+      // The background blends between the two colors, so check the blends too.
+      for (let step = 0; step <= 10; step++) {
+        const spot = rgb(top).map((v, i) => v + ((rgb(bottom)[i] - v) * step) / 10);
+        for (const name of ["text", "muted"]) {
+          const ratio = contrast(token(block, name), spot);
+          assert.ok(ratio >= 4.5, `${pair.name} at ${step}: --${name} is ${ratio.toFixed(2)}:1`);
+        }
+      }
+    }
+  });
+}
+
+test("colors that already suit the theme are drawn as picked", () => {
+  assert.deepEqual(tone({ top: "#000000", bottom: "#303030" }, 100, false), { top: "#000000", bottom: "#303030", fit: 1 });
+  assert.deepEqual(tone({ top: "#ffffff", bottom: "#dddddd" }, 100, true), { top: "#ffffff", bottom: "#dddddd", fit: 1 });
+});
+
+test("strength fades toward the theme, and the two colors stay different", () => {
+  assert.equal(tone({ top: "#303030", bottom: "#000000" }, 50, false).top, "#181818");
+  for (const pair of PRESETS)
+    for (const isLight of [true, false]) {
+      const { top, bottom } = tone(pair, 20, isLight);
+      assert.notEqual(top, bottom, pair.name);
+    }
+});
+
+test("the first paint in tokens.css matches the default settings", () => {
+  const start = PRESETS.find((p) => p.name === "Jubeline")!;
+  for (const [block, isLight] of [[dark, false], [light, true]] as const) {
+    const { top, bottom } = tone(start, 65, isLight);
+    assert.deepEqual([token(block, "sky-top"), token(block, "sky-bottom")], [rgb(top), rgb(bottom)]);
+  }
+});

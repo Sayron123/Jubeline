@@ -1,13 +1,14 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/features/auth/auth";
 import { getSupabase } from "@/features/auth/supabase";
 import { desktop, invoke } from "@/features/dev/bridge";
 import { info } from "@/features/dev/info";
 import { loadPrefs } from "@/features/mas/prefs";
+import { tone } from "@/shared/lib/sky";
 import { defaults, type Cfg } from "./cfg";
-import { clean, portable } from "./safe";
+import { clean, merge, portable } from "./safe";
 
 type Row = { owner: string; cfg: Cfg; stamp: number };
 type State = {
@@ -16,6 +17,10 @@ type State = {
   dev: string;
   status: string;
   pinErr: boolean;
+  /** The theme in use, with "system" already resolved. */
+  light: boolean;
+  /** The background colors as drawn, fitted to the theme. `cfg.sky` holds the ones the user picked. */
+  sky: ReturnType<typeof tone>;
 };
 
 const Context = createContext<State | null>(null);
@@ -35,8 +40,18 @@ function read(owner: string): Row {
     const data = JSON.parse(localStorage.getItem(cacheKey(owner)) ?? "null");
     if (data?.cfg && Number.isSafeInteger(data.stamp)) return { owner, cfg: clean(data.cfg), stamp: data.stamp };
   } catch {}
-  return { owner, cfg: { ...defaults, mas: loadPrefs() }, stamp: 0 };
+  return { owner, cfg: clean({ mas: loadPrefs() }), stamp: 0 };
 }
+
+const LIGHT = "(prefers-color-scheme: light)";
+function watchLight(update: () => void) {
+  const media = matchMedia(LIGHT);
+  media.addEventListener("change", update);
+  return () => media.removeEventListener("change", update);
+}
+
+/** Postgres check_violation: the database has not had the settings_sky migration yet. */
+const REJECTED = "23514";
 
 export function Prefs({ children }: { children: ReactNode }) {
   const auth = useAuth();
@@ -50,21 +65,34 @@ export function Prefs({ children }: { children: ReactNode }) {
   const ready = !!owner && row.owner === owner;
   const cfg = ready ? row.cfg : defaults;
 
+  /** Keeps the desktop window on top, or lets it go. Does nothing in a browser. */
+  const pin = useCallback((on: boolean) => {
+    if (!desktop()) return;
+    setPinErr(false);
+    invoke("pin", { on }).catch(() => setPinErr(true));
+  }, []);
+
   useEffect(() => {
     if (!owner) return;
-    setRow(read(owner));
+    const saved = read(owner);
+    setRow(saved);
+    pin(saved.cfg.top);
     setDev("");
     setStatus(owner === "guest" ? "On this device" : "Syncing…");
     function changed(ev: StorageEvent) {
-      if (ev.key === cacheKey(owner) && ev.newValue) setRow(read(owner));
+      if (ev.key !== cacheKey(owner) || !ev.newValue) return;
+      const next = read(owner);
+      setRow(next);
+      pin(next.cfg.top);
     }
     window.addEventListener("storage", changed);
     return () => window.removeEventListener("storage", changed);
-  }, [owner]);
+  }, [owner, pin]);
 
   const setCfg = useCallback(
     (patch: Partial<Cfg>) => {
       if (owner && owner !== "guest") setStatus("Syncing…");
+      if (owner && patch.top !== undefined) pin(patch.top);
       setRow((prev) => {
         if (!owner || prev.owner !== owner) return prev;
         const share = portable(prev.cfg);
@@ -74,7 +102,7 @@ export function Prefs({ children }: { children: ReactNode }) {
         return { owner, cfg: clean({ ...prev.cfg, ...patch }), stamp };
       });
     },
-    [owner],
+    [owner, pin],
   );
 
   useEffect(() => {
@@ -98,15 +126,14 @@ export function Prefs({ children }: { children: ReactNode }) {
       busy = true;
       try {
         const { name, platform } = info();
-        const { error: err, data } = await client
-          .rpc("sync_settings", {
-            p_usr: owner,
-            p_cfg: portable(cfg),
-            p_stamp: row.stamp,
-            p_name: name,
-            p_platform: platform,
-          })
-          .abortSignal(AbortSignal.timeout(10000));
+        const send = (p_cfg: object) =>
+          client
+            .rpc("sync_settings", { p_usr: owner, p_cfg, p_stamp: row.stamp, p_name: name, p_platform: platform })
+            .abortSignal(AbortSignal.timeout(10000));
+        const { sky: _, ...rest } = portable(cfg);
+        let { error: err, data } = await send(portable(cfg));
+        // Until the migration runs the colors stay on this device. Everything else must keep syncing.
+        if (err?.code === REJECTED) ({ error: err, data } = await send(rest));
         if (!live) return;
         if (err) throw err;
         if (!data) {
@@ -118,11 +145,11 @@ export function Prefs({ children }: { children: ReactNode }) {
         setStatus("Synced");
         if (
           data.stamp > row.stamp ||
-          (row.stamp === 0 && JSON.stringify(portable(data.cfg)) !== JSON.stringify(portable(cfg)))
+          (row.stamp === 0 && JSON.stringify(portable(merge(cfg, data.cfg))) !== JSON.stringify(portable(cfg)))
         ) {
           setRow((prev) =>
             prev.owner === owner && prev.stamp <= data.stamp
-              ? { owner, cfg: { ...prev.cfg, ...portable(data.cfg) }, stamp: data.stamp }
+              ? { owner, cfg: merge(prev.cfg, data.cfg), stamp: data.stamp }
               : prev,
           );
         }
@@ -148,33 +175,30 @@ export function Prefs({ children }: { children: ReactNode }) {
     };
   }, [ready, owner, cfg, row.stamp, token]);
 
-  useEffect(() => {
-    const root = document.documentElement;
-    const light = matchMedia("(prefers-color-scheme: light)");
-    function apply() {
-      root.dataset.theme = cfg.thm === "system" ? (light.matches ? "light" : "dark") : cfg.thm;
-      root.style.setProperty("--accent", cfg.accent);
-      root.style.setProperty("--strength", String(cfg.glass / 100));
-    }
-    apply();
-    light.addEventListener("change", apply);
-    return () => light.removeEventListener("change", apply);
-  }, [cfg.thm, cfg.accent, cfg.glass]);
+  const system = useSyncExternalStore(
+    watchLight,
+    () => matchMedia(LIGHT).matches,
+    () => false,
+  );
+  const light = cfg.thm === "system" ? system : cfg.thm === "light";
+  const sky = tone(cfg.sky, cfg.intensity, light);
 
-  useEffect(() => {
-    if (!ready || !desktop()) return;
-    let live = true;
-    setPinErr(false);
-    invoke("pin", { on: cfg.top }).catch(() => {
-      if (live) setPinErr(true);
-    });
-    return () => {
-      live = false;
-    };
-  }, [ready, cfg.top]);
+  /** Puts the look on <html>, which React does not render here. Runs again when a value changes. */
+  const dress = useCallback(() => {
+    const root = document.documentElement;
+    root.dataset.theme = light ? "light" : "dark";
+    root.style.setProperty("--accent", cfg.accent);
+    root.style.setProperty("--strength", String(cfg.glass / 100));
+    root.style.setProperty("--sky-top", sky.top);
+    root.style.setProperty("--sky-bottom", sky.bottom);
+    return () => {};
+  }, [light, cfg.accent, cfg.glass, sky.top, sky.bottom]);
 
   return (
-    <Context.Provider value={{ cfg, setCfg, dev, status: blocked ? "Local storage blocked" : status, pinErr }}>
+    <Context.Provider
+      value={{ cfg, setCfg, dev, status: blocked ? "Local storage blocked" : status, pinErr, light, sky }}
+    >
+      <i hidden ref={dress} />
       {children}
     </Context.Provider>
   );

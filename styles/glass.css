@@ -1,5 +1,13 @@
+/* The still background. .look-stage is the preview of it in Settings > Customize. */
+body,
+.look-stage {
+  background:
+    radial-gradient(ellipse 85% 65% at 16% 6%, var(--sky-top), transparent 75%),
+    radial-gradient(ellipse 85% 65% at 86% 96%, var(--sky-bottom), transparent 75%),
+    linear-gradient(168deg, var(--sky-top) 12%, var(--sky-bottom) 88%);
+}
 body {
-  background: var(--mesh) fixed;
+  background-attachment: fixed;
   color: var(--text);
   font:
     450 15px/1.5 "Inter Variable",
@@ -379,6 +387,10 @@ input[type="checkbox"] {
   right: 0;
   min-width: 100%;
   max-width: min(340px, 82vw);
+  max-height: 244px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   margin: 0;
   padding: 5px;
   list-style: none;
@@ -386,25 +398,13 @@ input[type="checkbox"] {
   border-radius: 13px;
   background: var(--solid);
   box-shadow: 0 18px 40px #0000005c;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform-origin: top center;
-  transform: translateY(-8px) scale(0.97);
-  transition:
-    opacity 0.18s ease,
-    transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
-    visibility 0s linear 0.22s;
+  /* Fade only. A transform would skew the size Pick measures to scroll the list into view. */
+  animation: pick-in 0.16s ease;
 }
-.pick[data-open] .pick-list {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: none;
-  transition:
-    opacity 0.18s ease,
-    transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
-    visibility 0s;
+@keyframes pick-in {
+  from {
+    opacity: 0;
+  }
 }
 .pick-list li {
   display: flex;
@@ -416,16 +416,10 @@ input[type="checkbox"] {
   font-size: 14px;
   font-weight: 550;
   cursor: pointer;
-  opacity: 0;
-  transform: translateY(-4px);
 }
-.pick[data-open] .pick-list li {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity 0.2s ease calc(var(--d) * 28ms),
-    transform 0.2s ease calc(var(--d) * 28ms),
-    background 0.12s;
+.pick-list li[aria-disabled] {
+  color: var(--muted);
+  cursor: default;
 }
 .pick-list li[data-active] {
   background: color-mix(in srgb, var(--accent) 20%, transparent);
@@ -441,8 +435,8 @@ input[type="checkbox"] {
 }
 @media (prefers-reduced-motion: reduce) {
   .pick-list,
-  .pick-list li,
   .pick-chev {
+    animation: none !important;
     transition: none !important;
   }
 }
