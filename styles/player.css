@@ -433,7 +433,8 @@ a.tool:hover,
     justify-content: center;
     align-items: flex-start;
   }
-  .widget:not(.compact) {
+  /* .solo: the desktop mini window is narrow too, but always fills its own window. */
+  .widget:not(.compact, .solo) {
     height: auto !important;
     min-width: 0;
     width: min(100%, 510px) !important;

@@ -25,6 +25,13 @@ let mirror: Mirror | null = null;
 let channel: BroadcastChannel | null = null;
 let notify = () => {};
 
+/**
+ * The main window's settings, with Puff drawn the cheap way: "smooth" repaints the canvas on every frame,
+ * and a second window doing that at a high refresh rate starves the YouTube video in the main window
+ * (measured: it played 2 of 29 seconds with the mini open, 29 of 29 with it closed).
+ */
+const cheapPuff = (cfg: Cfg): Cfg => ({ ...cfg, mas: { ...cfg.mas, look: "sprites" } });
+
 function subscribe(changed: () => void) {
   const own = new BroadcastChannel(CHANNEL);
   channel = own;
@@ -34,7 +41,7 @@ function subscribe(changed: () => void) {
     if (msg?.t !== "state") return;
     const state = parseMiniState(msg.state);
     if (!state) return;
-    mirror = { state, cfg: clean(msg.cfg) };
+    mirror = { state, cfg: cheapPuff(clean(msg.cfg)) };
     changed();
   };
   const ask = () => own.postMessage({ t: "ask" } satisfies MiniMsg);

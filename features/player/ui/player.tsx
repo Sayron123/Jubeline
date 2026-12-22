@@ -1038,7 +1038,12 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 </Link>
               ))}
               {mini.supported && (
-                <Tool name="Pop out mini player" icon={PictureInPicture2} onClick={() => void mini.open()} />
+                <Tool
+                  name={mini.isOpen ? "Close mini player" : "Pop out mini player"}
+                  icon={PictureInPicture2}
+                  aria-pressed={mini.isOpen}
+                  onClick={mini.isOpen ? mini.close : () => void mini.open()}
+                />
               )}
               <button
                 className="tool gear"
