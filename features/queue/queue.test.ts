@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { nextIndex, prevIndex, removeAt, move } from "./queue.ts";
+import { nextIndex, prevIndex, removeAt, move, soonIndex } from "./queue.ts";
 
 const base = { length: 3, index: 0, shuffle: false, repeat: "off" as const };
 
@@ -35,4 +35,12 @@ test("removeAt keeps the current track pointing at the same song", () => {
 test("move keeps the current track pointing at the same song", () => {
   assert.deepEqual(move(["a", "b", "c"], 0, 2, 1), { list: ["b", "c", "a"], current: 0 });
   assert.deepEqual(move(["a", "b", "c"], 1, 0, 1), { list: ["b", "a", "c"], current: 0 });
+});
+
+test("a start-next song is found after moves and forgotten once removed", () => {
+  const [a, b, c] = [{ id: "a" }, { id: "b" }, { id: "b" }];
+  assert.equal(soonIndex([c], [a, b, c]), 2); // the added copy, not the same song elsewhere
+  assert.equal(soonIndex([c], [c, a, b]), 0);
+  assert.equal(soonIndex([c, a], [b, a]), 1);
+  assert.equal(soonIndex([c], [a, b]), null);
 });
