@@ -20,7 +20,11 @@ Shuffle changes what plays next. Repeat cycles through all tracks, one track and
 
 ## Mini player
 
-On the web, the minimize and close buttons switch to a smaller player. Where available, **Pop out mini player** opens separate controls using Document Picture-in-Picture. Keep the main tab open for the video. On desktop, close and minimize control the actual window.
+On the web, the minimize and close buttons switch to a smaller player. Where available, **Pop out mini player** opens separate controls using Document Picture-in-Picture. Keep the main tab open for the video.
+
+On desktop, **Pop out mini player** opens a small window that stays on top of other apps. You can minimize the main window and the music keeps playing; the mini player's buttons control it. Use the arrow button in the mini player to bring the full player back. Closing the main window also closes the mini player.
+
+The desktop window's buttons work like any other app: minimize, maximize or restore, and close. Double-click the top bar to maximize or restore.
 
 ## Can't play a video?
 

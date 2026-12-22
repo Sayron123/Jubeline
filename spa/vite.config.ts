@@ -25,6 +25,8 @@ export default defineConfig(({ mode }) => {
       target: "es2022",
       chunkSizeWarningLimit: 1000, // loaded from disk, not over the network
       rolldownOptions: {
+        // mini.html is the desktop mini player window (desktop/src-tauri/src/mini.rs).
+        input: { index: root + "spa/index.html", mini: root + "spa/mini.html" },
         // "use client" only means something to Next.js.
         onLog: (level, log, next) => log.code !== "MODULE_LEVEL_DIRECTIVE" && next(level, log),
       },

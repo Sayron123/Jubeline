@@ -1,11 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Heart, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, type LucideIcon } from "lucide-react";
 import Brand from "@/shared/ui/brand";
 import { MascotArt } from "@/features/mas/mas";
 import { useCfg } from "@/features/settings/provider";
+import { invoke, useDesktop } from "@/features/dev/bridge";
+import { useWindowState } from "@/features/dev/window";
+import { CHANNEL, parseMiniCmd, type MiniCmd, type MiniMsg, type MiniState } from "@/features/player/lib/mini-link";
+import type { Cfg } from "@/features/settings/cfg";
 import { fmtTime } from "@/shared/lib/format";
 import type { RepeatMode, Track } from "@/shared/lib/types";
 
@@ -16,29 +20,54 @@ type DocPiP = {
 const getApi = (): DocPiP | null =>
   typeof window !== "undefined" && "documentPictureInPicture" in window ? ((window as unknown as { documentPictureInPicture: DocPiP }).documentPictureInPicture) : null;
 
-export function useMiniWindow() {
-  const [win, setWin] = useState<Window | null>(null);
-  const [supported, setSupported] = useState(false);
-  const [err, setError] = useState("");
+const still = () => () => {};
 
-  useEffect(() => setSupported(getApi() !== null), []);
+/** What the main player hands the desktop mini window. Read when the window asks, so it is always current. */
+export type MiniHost = { state: () => MiniState; cfg: Cfg; cmd: (c: MiniCmd) => void };
+
+/**
+ * The mini player. On the website it is a Document Picture-in-Picture window that the player renders into
+ * (MiniPlayer below). In the desktop app the webview offers that API but has no window to give it, so there it
+ * is a second, always-on-top native window (desktop/src-tauri/src/mini.rs, spa/mini.tsx) that mirrors this one.
+ *
+ * @param host - read by the desktop mini window; the latest render's values are kept in a ref
+ * @returns the PiP window to render into (website only), whether either kind is open, and how to open and close it
+ */
+export function useMiniWindow(host: MiniHost) {
+  const desk = useDesktop();
+  const pip = useSyncExternalStore(still, () => getApi() !== null, () => false);
+  const [win, setWin] = useState<Window | null>(null);
+  const [err, setError] = useState("");
+  const latest = useRef(host);
+  latest.current = host;
+  const listen = useCallback(() => (desk ? serve(latest) : () => {}), [desk]);
+  useSyncExternalStore(listen, alwaysNull, alwaysNull);
+  const { mini } = useWindowState();
 
   const close = useCallback(() => {
+    if (desk) {
+      void invoke("close_mini").catch(() => {});
+      return;
+    }
     setWin((w) => {
       try {
         w?.close();
       } catch {}
       return null;
     });
-  }, []);
+  }, [desk]);
 
   const open = useCallback(async () => {
+    setError("");
+    if (desk) {
+      await invoke("open_mini").catch(() => setError("Could not open the mini player."));
+      return;
+    }
     const api = getApi();
     if (!api) {
       setError("Your browser can't pop out the player. Use Chrome, Edge or Brave.");
       return;
     }
-    setError("");
     try {
       const w = await api.requestWindow({ width: 330, height: 440 });
       copyStyles(document, w.document);
@@ -48,21 +77,46 @@ export function useMiniWindow() {
       w.document.documentElement.lang = "en";
       w.document.body.className = "mini";
       w.document.title = "Jubeline";
+      // The browser closes it by itself when this page goes away.
       w.addEventListener("pagehide", () => setWin(null));
       setWin(w);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not open the mini player.");
     }
-  }, []);
+  }, [desk]);
 
-  useEffect(() => {
+  return { win, supported: desk || pip, isOpen: desk ? mini : win !== null, error: err, open, close };
+}
 
-    const onUnload = () => win?.close();
-    window.addEventListener("pagehide", onUnload);
-    return () => window.removeEventListener("pagehide", onUnload);
-  }, [win]);
+const alwaysNull = () => null;
 
-  return { win, supported, error: err, open, close };
+/**
+ * Answers the desktop mini window over the channel while the player is on screen. Commands are checked
+ * before they run; the state goes back a moment later, once React has applied the command. A subscription
+ * with no value of its own: it only needs to live as long as the player.
+ */
+function serve(host: RefObject<MiniHost>) {
+  const channel = new BroadcastChannel(CHANNEL);
+  const reply = () => {
+    const msg: MiniMsg = { t: "state", state: host.current.state(), cfg: host.current.cfg };
+    channel.postMessage(msg);
+  };
+  let later = 0;
+  channel.onmessage = (ev: MessageEvent<unknown>) => {
+    const msg = ev.data as Partial<MiniMsg> | null;
+    if (msg?.t === "ask") reply();
+    else if (msg?.t === "cmd") {
+      const cmd = parseMiniCmd(msg.cmd);
+      if (!cmd) return;
+      host.current.cmd(cmd);
+      clearTimeout(later);
+      later = window.setTimeout(reply, 60);
+    }
+  };
+  return () => {
+    clearTimeout(later);
+    channel.close();
+  };
 }
 
 function copyStyles(from: Document, to: Document) {
@@ -83,9 +137,8 @@ function copyStyles(from: Document, to: Document) {
   }
 }
 
-type Props = {
-  win: Window | null;
-  track?: Track;
+export type DeckProps = {
+  track?: Track | null;
   playing: boolean;
   time: number;
   duration: number;
@@ -110,8 +163,13 @@ function Btn({ name, icon: Icon, className = "", ...rest }: React.ComponentProps
   );
 }
 
-export default function MiniPlayer({
-  win,
+/**
+ * The mini player's markup, shared by the website's pop-out and the desktop mini window.
+ *
+ * @param solo - the desktop window: Puff sits in the top bar instead of above it, and `bar` holds its buttons
+ * @param onGrab - mousedown on the top bar, to move the desktop window
+ */
+export function MiniDeck({
   track,
   playing,
   time,
@@ -127,21 +185,26 @@ export default function MiniPlayer({
   onShuffle,
   onRepeat,
   onVolume,
-}: Props) {
+  solo = false,
+  bar,
+  onGrab,
+}: DeckProps & { solo?: boolean; bar?: ReactNode; onGrab?: (ev: React.MouseEvent) => void }) {
   const {
     cfg: { puff, mas },
   } = useCfg();
-  if (!win) return null;
   const pct = duration > 0 ? Math.min(100, (time / duration) * 100) : 0;
-  return createPortal(
-    <div className="pop widget glass">
-      {puff && mas.visible && (
-        <div className="pop-buddy" aria-hidden="true">
-          <MascotArt state={playing ? "listening" : "idle"} />
-        </div>
-      )}
-      <header className="pop-bar">
+  const buddy = puff && mas.visible && (
+    <div className="pop-buddy" aria-hidden="true">
+      <MascotArt state={playing ? "listening" : "idle"} />
+    </div>
+  );
+  return (
+    <div className={solo ? "pop solo widget glass" : "pop widget glass"}>
+      {!solo && buddy}
+      <header className="pop-bar" onMouseDown={onGrab}>
         <Brand />
+        {solo && buddy}
+        {bar}
       </header>
       <section className="deck" aria-label="Now playing">
         {track?.thumb ? (
@@ -182,7 +245,12 @@ export default function MiniPlayer({
           <span>{volume}%</span>
         </div>
       </section>
-    </div>,
-    win.document.body,
+    </div>
   );
+}
+
+/** The website's pop-out: the deck rendered into the Picture-in-Picture window. */
+export default function MiniPlayer({ win, ...props }: DeckProps & { win: Window | null }) {
+  if (!win) return null;
+  return createPortal(<MiniDeck {...props} />, win.document.body);
 }

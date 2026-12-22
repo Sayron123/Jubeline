@@ -171,6 +171,19 @@ export function Prefs({ children }: { children: ReactNode }) {
     };
   }, [ready, owner, cfg, row.stamp, token]);
 
+  const { light, sky, dress } = useLook(cfg);
+  return (
+    <Context.Provider
+      value={{ cfg, setCfg, dev, status: blocked ? "Local storage blocked" : status, pinErr, light, sky }}
+    >
+      <i hidden ref={dress} />
+      {children}
+    </Context.Provider>
+  );
+}
+
+/** The theme and background colors of `cfg`, and a ref callback that puts them on <html>. */
+function useLook(cfg: Cfg) {
   const system = useSyncExternalStore(
     watchLight,
     () => matchMedia(LIGHT).matches,
@@ -189,11 +202,20 @@ export function Prefs({ children }: { children: ReactNode }) {
     root.style.setProperty("--sky-bottom", sky.bottom);
     return () => {};
   }, [light, cfg.accent, cfg.glass, sky.top, sky.bottom]);
+  return { light, sky, dress };
+}
 
+const keep = () => {};
+
+/**
+ * Read-only settings for the desktop mini player window, which mirrors the main window: the main window
+ * sends its settings along with the player state. No sign-in, saving or syncing runs here, so two windows
+ * never write the same settings.
+ */
+export function MirrorPrefs({ cfg, children }: { cfg: Cfg; children: ReactNode }) {
+  const { light, sky, dress } = useLook(cfg);
   return (
-    <Context.Provider
-      value={{ cfg, setCfg, dev, status: blocked ? "Local storage blocked" : status, pinErr, light, sky }}
-    >
+    <Context.Provider value={{ cfg, setCfg: keep, dev: "", status: "", pinErr: false, light, sky }}>
       <i hidden ref={dress} />
       {children}
     </Context.Provider>

@@ -21,7 +21,8 @@ import Lists from "@/features/plist/lists";
 import Picker from "@/features/plist/picker";
 import PrefPanel from "@/features/settings/panel";
 import { useCfg } from "@/features/settings/provider";
-import { desktop } from "@/features/dev/bridge";
+import { useDesktop } from "@/features/dev/bridge";
+import { grab, toggleMaximize, useWindowState } from "@/features/dev/window";
 import { Icn, Slider } from "@/shared/ui";
 import Brand from "@/shared/ui/brand";
 import {
@@ -46,6 +47,8 @@ import {
   VolumeX,
   Settings,
   Maximize2,
+  Square,
+  Copy,
   PictureInPicture2,
   type LucideIcon,
 } from "lucide-react";
@@ -91,7 +94,8 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const [info, setInfo] = useState<InfoPage | null>(null);
   const gear = useRef<HTMLButtonElement>(null);
   const { cfg } = useCfg();
-  const [native, setNative] = useState(false);
+  const native = useDesktop();
+  const { maximized } = useWindowState();
   const [started, setStarted] = useState(false);
   const prevVol = useRef(80);
   const stack = useRef<HTMLElement>(null);
@@ -132,7 +136,6 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   live.current = { queue: q, current: cur, shuffle: shf, repeat: rep, volume: vol };
 
   useEffect(() => {
-    setNative(desktop());
     const s = load(id);
     setQ(s.queue);
     setCur(s.current);
@@ -532,7 +535,19 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       buildState({ playing, queue: q, current: cur, time, duration, volume: vol, shuffle: shf, repeat: rep }),
     onCmd: runRemote,
   });
-  const mini = useMiniWindow();
+  const mini = useMiniWindow({
+    cfg,
+    state: () => {
+      const { queue, current } = live.current;
+      const t = queue[current];
+      return { playing, track: t ?? null, time, duration, volume: vol, shuffle: shf, repeat: rep, liked: !!t && isLiked(likes, t.id) };
+    },
+    cmd: (c) => {
+      if (c.t !== "like") return runRemote(c);
+      const t = live.current.queue[live.current.current];
+      if (t) toggleLike(t);
+    },
+  });
 
   const songs: SongActions = {
     ready,
@@ -620,7 +635,12 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
           onRepeat={cycle}
           onVolume={setVol}
         />
-        <header className="bar" onPointerDown={(ev) => frame.drag(ev)} onDoubleClick={frame.reset}>
+        <header
+          className="bar"
+          onPointerDown={native ? undefined : (ev) => frame.drag(ev)}
+          onMouseDown={native ? grab : undefined}
+          onDoubleClick={native ? undefined : frame.reset}
+        >
           <Link href="/" aria-label="Jubeline home">
             <Brand />
           </Link>
@@ -635,6 +655,14 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             ) : (
               <>
                 <Tool name="Minimize" icon={Minus} onClick={() => frame.hide("minimize")} />
+                {native && (
+                  <Tool
+                    name={maximized ? "Restore" : "Maximize"}
+                    icon={maximized ? Copy : Square}
+                    className="max"
+                    onClick={toggleMaximize}
+                  />
+                )}
                 <Tool name="Close" icon={X} onClick={() => frame.hide("close")} />
               </>
             )}
@@ -760,7 +788,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                   remote={remote}
                   mini={{
                     supported: mini.supported,
-                    open: mini.win !== null,
+                    open: mini.isOpen,
                     error: mini.error,
                     onOpen: () => void mini.open(),
                     onClose: mini.close,

@@ -17,9 +17,9 @@
         "url": "index.html",
         "useHttpsScheme": true,
         "width": 772,
-        "height": 494,
+        "height": 460,
         "minWidth": 750,
-        "minHeight": 494,
+        "minHeight": 440,
         "center": true,
         "decorations": false,
         "resizable": true
@@ -33,6 +33,12 @@
           "local": true,
           "windows": ["main"],
           "permissions": ["player-controls"]
+        },
+        {
+          "identifier": "mini",
+          "local": true,
+          "windows": ["mini"],
+          "permissions": ["mini-controls"]
         }
       ]
     }

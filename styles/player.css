@@ -393,24 +393,41 @@ a.tool:hover,
 .compact .decks {
   grid-template-columns: 1fr;
 }
+/* Desktop app: the player is the window, edge to edge. Resizing at the edges is native (Tauri). */
 .native {
-  padding: 50px 6px 6px;
+  display: block;
+  padding: 0;
 }
 .native .widget {
   width: 100% !important;
   max-width: none;
-  height: calc(100dvh - 56px) !important;
+  height: 100dvh !important;
   max-height: none;
   min-width: 0;
+  min-height: 0;
   left: 0 !important;
   top: 0 !important;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
-.native.widget .bar {
+.native .bar {
   cursor: default;
 }
+/* Puff sits inside the top bar, as there is nothing above the window to hang from. */
+.native .buddy {
+  top: 26px;
+  translate: -50% -50%;
+  max-width: 46px;
+}
+/* A maximized window: the two halves stop growing, so lines stay readable. */
+.native .decks {
+  width: 100%;
+  max-width: 1500px;
+  margin-inline: auto;
+}
 @media (max-width: 749px) {
-  .desk:not(.native),
-  .native:has(.widget) {
+  .desk:not(.native) {
     padding: 52px 10px 14px;
     display: flex;
     justify-content: center;
@@ -620,9 +637,6 @@ a.tool:hover,
 .modal .modal-sub {
   margin: -8px 0 0;
 }
-.native {
-  grid-template-columns: minmax(0, 1fr);
-}
 @media (max-width: 390px) {
   .buddy {
     left: 50% !important;
@@ -812,6 +826,32 @@ body.mini {
   height: 100%;
   background: var(--tint);
   border-radius: inherit;
+}
+.pop.solo {
+  height: 100dvh;
+  margin: 0;
+  padding: 0 14px 14px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+body.mini.solo {
+  padding: 0;
+}
+.pop.solo .pop-bar {
+  height: 48px;
+  flex: none;
+  gap: 6px;
+  user-select: none;
+}
+.pop.solo .pop-bar .brand {
+  width: 84px;
+}
+.pop.solo .pop-buddy {
+  position: static;
+  translate: none;
+  width: 38px;
+  margin-inline: auto;
 }
 .pop-buddy > * {
   display: block;

@@ -1,7 +1,7 @@
 use std::{sync::mpsc, time::Duration};
 use tauri::{
     webview::{NewWindowResponse, PageLoadEvent},
-    AppHandle, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
+    AppHandle, Manager, Runtime, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
 };
 
 /// The hosted site's origin, checked and set by cli.mjs.
@@ -18,10 +18,15 @@ fn is_site(url: &Url) -> bool {
     url.origin().ascii_serialization() == SITE
 }
 
-/// Opens the window described in tauri.conf.json. It can never show the hosted site: links to it, and
-/// any other new window, go to the system browser.
+/// Opens the window described in tauri.conf.json.
 pub fn open_main(app: &AppHandle) -> tauri::Result<WebviewWindow> {
-    WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?
+    guard(WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?).build()
+}
+
+/// The rules every window of the app's own pages gets: it can never show the hosted site, and links to it,
+/// or any other new window, go to the system browser.
+pub fn guard<'a, R: Runtime, M: Manager<R>>(builder: WebviewWindowBuilder<'a, R, M>) -> WebviewWindowBuilder<'a, R, M> {
+    builder
         // macOS also asks about iframes here, so this can't be "bundled pages only": that would block
         // YouTube and the /embed.html page the macOS app plays it through.
         .on_navigation(|url| !is_site(url) || url.path() == "/embed.html")
@@ -31,7 +36,6 @@ pub fn open_main(app: &AppHandle) -> tauri::Result<WebviewWindow> {
             }
             NewWindowResponse::Deny
         })
-        .build()
 }
 
 /// Reads the local data of versions that loaded the hosted site, as a JSON object of localStorage items.
