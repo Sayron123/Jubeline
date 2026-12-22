@@ -1,208 +1,218 @@
 "use client";
 
-import Brand from "@/shared/ui/brand";
-import type { RealtimeChannel } from "@supabase/supabase-js";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { authHeaders } from "@/features/auth/headers";
-import { fmtTime } from "@/shared/lib/format";
-import { api } from "@/shared/lib/site";
-import { claimPairCode, pairedOwner } from "./pair";
-import { CHANNEL_PREFIX, parseState, pcOffline, type RemoteCmd, type RemoteState } from "./protocol";
-import { getSupabase } from "@/features/auth/supabase";
-import type { Track } from "@/shared/lib/types";
+import { useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { ListPlus, Pause, Play, Repeat, Repeat1, Search, Shuffle, SkipBack, SkipForward, Volume2 } from "lucide-react";
 import { useAuth } from "@/features/auth/auth";
 import SignInForm, { NewPasswordForm } from "@/features/auth/form";
-
-type LinkState = "connecting" | "on" | "error";
+import { authHeaders } from "@/features/auth/headers";
+import { getSupabase } from "@/features/auth/supabase";
+import { useNow } from "@/shared/hooks/clock";
+import { fmtTime } from "@/shared/lib/format";
+import { live } from "@/shared/lib/live";
+import { isOnline } from "@/shared/lib/problem";
+import { api } from "@/shared/lib/site";
+import type { Track } from "@/shared/lib/types";
+import { Icn } from "@/shared/ui";
+import Brand from "@/shared/ui/brand";
+import { parseCode } from "./code";
+import { NO_LINK, remoteLink } from "./link";
+import { claimPairCode, leavePc, pairedOwner } from "./pair";
+import { parseState, pcOffline, type RemoteCmd, type RemoteState } from "./protocol";
+import { forgetScan, useScan } from "./scan";
+import { phoneStatus, type Status } from "./words";
 
 export default function RemoteApp() {
   const auth = useAuth();
-  const [owner, setOwner] = useState<string | null>(null);
-  const [checking, setChecking] = useState(true);
-  const [code, setCode] = useState("");
+  const scanned = useScan();
+  const [typed, setTyped] = useState({ over: "", text: "" });
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [claimed, setClaimed] = useState<{ me: string; owner: string } | null>(null);
 
-  useEffect(() => {
-    const sb = getSupabase();
-    if (!auth.ready) return;
-    if (!sb || !auth.ses) {
-      setOwner(null);
-      setChecking(false);
-      return;
-    }
-    const me = auth.ses.user;
-    if (!me.is_anonymous) {
-      setOwner(me.id);
-      setChecking(false);
-      return;
-    }
-    let live = true;
-    pairedOwner(sb, me.id)
-      .then((o) => live && setOwner(o))
-      .catch(() => {})
-      .finally(() => live && setChecking(false));
-    return () => {
-      live = false;
-    };
-  }, [auth.ready, auth.ses]);
+  const user = auth.ses?.user;
+  const me = user?.id;
+  const saved = useMemo(
+    () =>
+      live(async () => {
+        const sb = getSupabase();
+        return sb && me ? pairedOwner(sb, me) : { owner: null };
+      }),
+    [me],
+  );
+  const found = useSyncExternalStore(saved.subscribe, saved.get, () => undefined);
 
-  const pair = async (e: React.FormEvent) => {
+  // What was typed counts until another code is scanned.
+  const text = typed.over === scanned ? typed.text : scanned;
+  const code = parseCode(text);
+
+  const pair = async (e: FormEvent) => {
     e.preventDefault();
     const sb = getSupabase();
-    if (!sb || busy) return;
+    if (!sb || busy || !code) return;
     setBusy(true);
     setMsg("");
-    try {
-      let { data } = await sb.auth.getSession();
-      if (!data.session) {
-        const r = await sb.auth.signInAnonymously();
-        if (r.error) {
-          setMsg(r.error.message.toLowerCase().includes("anonymous") ? "Code pairing is not turned on (Anonymous sign-ins)." : r.error.message);
-          return;
-        }
-        data = { session: r.data.session };
-      }
-      const r = await claimPairCode(sb, code);
-      if ("error" in r) setMsg(r.error);
-      else setOwner(r.owner);
-    } catch {
-      setMsg("Could not reach the server.");
-    } finally {
-      setBusy(false);
+    const res = await claimPairCode(sb, code);
+    if ("error" in res) setMsg(res.error);
+    else {
+      setClaimed(res);
+      setTyped({ over: "", text: "" });
+      forgetScan();
     }
+    setBusy(false);
   };
 
-  const forget = async () => {
-    await auth.signOut();
-    setOwner(null);
-  };
+  if (!auth.ready || (!found && !busy)) return <Shell><p className="hint" role="status">Loading…</p></Shell>;
 
-  if (!auth.ready || checking) return <Shell><p className="hint">Loading…</p></Shell>;
-
-  if (!auth.configured) {
+  if (!auth.configured)
     return (
       <Shell>
-        <p className="notice">Remote needs Supabase. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY, then redeploy.</p>
+        <p className="notice">The phone remote isn&apos;t available on this site.</p>
       </Shell>
     );
-  }
 
-  if (!owner) {
+  // A paired PC wins over the phone's own account, since pairing was the later choice.
+  const paired = (claimed?.me === me ? claimed?.owner : undefined) ?? (found && "owner" in found ? found.owner : null);
+  const owner = paired ?? (user && !user.is_anonymous ? me : null);
+  const byCode = !!user?.is_anonymous || (!!paired && paired !== me);
+
+  const disconnect = async () => {
+    const sb = getSupabase();
+    if (!sb || !me || busy) return;
+    setBusy(true);
+    setMsg("");
+    const left = byCode && (await leavePc(sb, me));
+    if (!byCode || user?.is_anonymous) await auth.signOut();
+    else if (!left) setMsg("Couldn't disconnect. On your PC, choose Remove paired phones.");
+    if (left || !byCode || user?.is_anonymous) {
+      setClaimed(null);
+      saved.set({ owner: null });
+    }
+    setBusy(false);
+  };
+
+  if (!owner && !busy && found && "error" in found)
     return (
       <Shell>
-        <section className="side panel" aria-label="Connect">
-          <h2 className="r-h">Connect to your PC</h2>
-          {auth.recovering && <NewPasswordForm auth={auth} />}
-          <SignInForm auth={auth} />
-          <p className="hint">Use the same account as on your PC.</p>
-          <hr className="r-hr" />
-          <form onSubmit={pair} className="panel">
-            <label htmlFor="code">Or enter the code shown on your PC</label>
-            <div className="row">
-              <input id="code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="8-character code" autoComplete="off" autoCapitalize="characters" maxLength={12} inputMode="text" />
-              <button type="submit" className="btn solid" disabled={busy || code.trim().length < 6}>
-                {busy ? "…" : "Pair"}
-              </button>
-            </div>
-          </form>
-          {msg && <p className="notice" role="status">{msg}</p>}
+        <section className="side panel">
+          <p role="status">{found.error}</p>
+          <button type="button" className="btn solid" onClick={() => void saved.refresh()}>
+            Try again
+          </button>
         </section>
       </Shell>
     );
-  }
+
+  if (owner && !scanned)
+    return (
+      <Controller key={owner} owner={owner}>
+        {msg && <p className="notice" role="status">{msg}</p>}
+        <button type="button" className="link-btn" onClick={disconnect} disabled={busy}>
+          {byCode ? "Disconnect this phone" : "Sign out of this phone"}
+        </button>
+      </Controller>
+    );
 
   return (
     <Shell>
-      <Controller owner={owner} />
-      <p className="hint r-foot">
-        <button type="button" className="btn" onClick={forget}>
-          Sign out of this phone
-        </button>
-      </p>
+      <section className="side panel r-connect" aria-label="Connect to your PC">
+        <h2 className="r-h">Connect to your PC</h2>
+        {auth.recovering && <NewPasswordForm auth={auth} />}
+        <form onSubmit={pair} className="panel">
+          <label htmlFor="code">Code from your PC</label>
+          <input
+            id="code"
+            className="r-code"
+            value={text}
+            onChange={(e) => setTyped({ over: scanned, text: e.target.value })}
+            placeholder="XXXX XXXX"
+            aria-describedby="code-help"
+            autoComplete="off"
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={200} // room for a pasted link
+          />
+          <button type="submit" className="btn primary block" disabled={busy || !code}>
+            {busy ? "Connecting…" : "Connect"}
+          </button>
+          {msg && <p className="notice" role="status">{msg}</p>}
+          <p id="code-help" className="hint">
+            {scanned && scanned === code
+              ? "The code is filled in. Tap Connect to control that PC."
+              : "On your PC, open the player, choose Account, then Connect a phone. Scan the picture or type the 8 characters here."}
+          </p>
+        </form>
+        {owner ? (
+          <button type="button" className="link-btn" onClick={forgetScan}>
+            Not now
+          </button>
+        ) : (
+          <>
+            <p className="hint divider">or, without a code</p>
+            <details className="r-signin" open={!!auth.problem}>
+              <summary className="btn block">Sign in with your PC&apos;s account</summary>
+              <SignInForm auth={auth} />
+            </details>
+          </>
+        )}
+      </section>
     </Shell>
   );
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ status, children }: { status?: Status; children: ReactNode }) {
   return (
     <main className="app remote">
       <header className="top">
-        <h1 aria-label="Jubeline">
+        <h1 aria-label="Jubeline remote">
           <Brand />
         </h1>
-        <p>Remote</p>
+        {status && (
+          <p className={status.ok ? "r-status on" : "r-status"} role="status">
+            {status.label}
+          </p>
+        )}
       </header>
+      {status?.help && <p className="notice">{status.help}</p>}
       {children}
     </main>
   );
 }
 
-function Controller({ owner }: { owner: string }) {
-  const [link, setLink] = useState<LinkState>("connecting");
+const NEXT_REPEAT = { off: "all", all: "one", one: "off" } as const;
+const REPEAT_NAME = { off: "Repeat is off", all: "Repeating the queue", one: "Repeating this song" };
+
+function Controller({ owner, children }: { owner: string; children: ReactNode }) {
   const [state, setState] = useState<RemoteState | null>(null);
-  const [now, setNow] = useState(() => Date.now());
-  const [pcHere, setPcHere] = useState(false);
   const [seeking, setSeeking] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [found, setFound] = useState<Track[]>([]);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const chan = useRef<RealtimeChannel | null>(null);
-  const lastAt = useRef<number | null>(null);
+  const known = useRef(false);
 
-  useEffect(() => {
-    const sb = getSupabase();
-    if (!sb) return;
-    let dead = false;
-    const id = Math.random().toString(36).slice(2, 10);
-    const ch = sb.channel(CHANNEL_PREFIX + owner, {
-      config: { private: true, broadcast: { self: false, ack: false }, presence: { key: `phone-${id}` } },
+  const link = useMemo(() => {
+    const link = remoteLink({
+      owner,
+      side: "phone",
+      greet: () => known.current || link.send({ t: "hello" } satisfies RemoteCmd),
+      hear(payload) {
+        const next = parseState(payload);
+        if (!next) return;
+        known.current = true;
+        setState(next);
+      },
     });
-    chan.current = ch;
-    ch.on("broadcast", { event: "state" }, ({ payload }) => {
-      const s = parseState(payload);
-      if (!s) return;
-      lastAt.current = s.at;
-      setState(s);
-    });
-    ch.on("presence", { event: "sync" }, () => {
-      setPcHere(Object.keys(ch.presenceState()).some((k) => k.startsWith("pc-")));
-    });
-    void (async () => {
-      try {
-        await sb.realtime.setAuth();
-      } catch {}
-      if (dead) return;
-      ch.subscribe((status) => {
-        if (dead) return;
-        if (status === "SUBSCRIBED") {
-          setLink("on");
-          void ch.track({ role: "phone" });
-          void ch.send({ type: "broadcast", event: "cmd", payload: { t: "hello" } });
-        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setLink("error");
-      });
-    })();
-    const tick = setInterval(() => setNow(Date.now()), 500);
-    return () => {
-      dead = true;
-      clearInterval(tick);
-      chan.current = null;
-      void sb.removeChannel(ch);
-    };
+    return link;
   }, [owner]);
+  const seen = useSyncExternalStore(link.subscribe, link.get, () => NO_LINK);
+  const send = (cmd: RemoteCmd) => link.send(cmd);
 
-  const send = useCallback((cmd: RemoteCmd) => {
-    void chan.current?.send({ type: "broadcast", event: "cmd", payload: cmd });
-  }, []);
+  const now = useNow(500);
+  const status = phoneStatus(seen, !pcOffline(state?.at ?? null, now), isOnline());
+  const off = !status.ok;
 
-  useEffect(() => {
-    if (pcHere && lastAt.current === null) send({ t: "hello" });
-  }, [pcHere, send]);
-
-  const offline = link !== "on" || pcOffline(lastAt.current, now);
-
-  const search = async (e: React.FormEvent) => {
+  const search = async (e: FormEvent) => {
     e.preventDefault();
     const q = query.trim();
     if (q.length < 2 || busy) return;
@@ -211,146 +221,165 @@ function Controller({ owner }: { owner: string }) {
     try {
       const res = await api(`/api/search?q=${encodeURIComponent(q)}`, { headers: await authHeaders() });
       const body = await res.json();
-      if (!res.ok) {
-        setFound([]);
-        setNote(body.message ?? "Search failed.");
-      } else {
-        setFound(body.results as Track[]);
-        if ((body.results as Track[]).length === 0) setNote("No songs found.");
-      }
+      const songs: Track[] = res.ok ? body.results : [];
+      setFound(songs);
+      if (!res.ok) setNote(body.message ?? "Search didn't work. Try again.");
+      else if (!songs.length) setNote("No songs found.");
     } catch {
-      setNote("You look offline.");
+      setNote("Can't search right now. Check your internet and try again.");
     } finally {
       setBusy(false);
     }
   };
 
+  const seek = () => {
+    if (seeking !== null) send({ t: "seek", to: seeking });
+    setSeeking(null);
+  };
+
   const s = state;
-  const shown = seeking ?? s?.time ?? 0;
-  const dur = Math.max(1, s?.duration ?? 0);
+  const repeat = s?.repeat ?? "off";
+  const end = Math.max(1, Math.floor(s?.duration ?? 0));
+  const shown = Math.min(Math.floor(seeking ?? s?.time ?? 0), end);
 
   return (
-    <div className="layout r-layout">
-      <section className="now" aria-label="Now playing">
-        <p className={offline ? "r-status off" : "r-status on"} role="status">
-          {link === "error" ? "Can't reach Supabase. Retrying…" : link === "connecting" ? "Connecting…" : offline ? "PC is offline" : "PC is online"}
-        </p>
+    <Shell status={status}>
+      <div className="layout r-layout">
+        <section className="now" aria-label="Now playing">
+          <div className="r-art">{s?.track?.thumb && <img src={s.track.thumb} alt="" />}</div>
+          <div className="meta">
+            <strong className="title">{s?.track?.title ?? (off ? "Not connected" : "Nothing playing")}</strong>
+            <span className="chan">{s?.track?.channel ?? (off ? "The song on your PC shows up here" : "Search for a song to start")}</span>
+          </div>
 
-        <div className="r-art">
-          {s?.track?.thumb ? (
+          <div className="seek">
+            <span>{fmtTime(shown)}</span>
+            <input
+              type="range"
+              aria-label="Position in the song"
+              aria-valuetext={fmtTime(shown)}
+              min={0}
+              max={end}
+              value={shown}
+              onChange={(e) => setSeeking(Number(e.target.value))}
+              onPointerUp={seek}
+              onKeyUp={seek}
+              disabled={off || !s?.track}
+            />
+            <span>{fmtTime(s?.duration ?? 0)}</span>
+          </div>
 
-            <img src={s.track.thumb} alt="" />
-          ) : (
-            <div className="r-art-empty" />
+          <div className="r-controls">
+            <button type="button" className="r-ico" aria-label="Shuffle" aria-pressed={!!s?.shuffle} disabled={off} onClick={() => send({ t: "shuffle", on: !s?.shuffle })}>
+              <Icn icon={Shuffle} size={20} />
+            </button>
+            <button type="button" className="r-ico" aria-label="Previous song" disabled={off} onClick={() => send({ t: "prev" })}>
+              <Icn icon={SkipBack} size={24} />
+            </button>
+            <button type="button" className="r-start" aria-label={s?.playing ? "Pause" : "Start"} disabled={off} onClick={() => send({ t: "toggle" })}>
+              <Icn icon={s?.playing ? Pause : Play} size={28} fill="currentColor" />
+            </button>
+            <button type="button" className="r-ico" aria-label="Next song" disabled={off} onClick={() => send({ t: "next" })}>
+              <Icn icon={SkipForward} size={24} />
+            </button>
+            <button type="button" className="r-ico" aria-label={REPEAT_NAME[repeat]} aria-pressed={repeat !== "off"} disabled={off} onClick={() => send({ t: "repeat", mode: NEXT_REPEAT[repeat] })}>
+              <Icn icon={repeat === "one" ? Repeat1 : Repeat} size={20} />
+            </button>
+          </div>
+
+          <label className="vol">
+            <Icn icon={Volume2} size={20} />
+            <input
+              type="range"
+              aria-label="Volume"
+              min={0}
+              max={100}
+              value={s?.volume ?? 0}
+              disabled={off}
+              onChange={(e) => {
+                const volume = Number(e.target.value);
+                setState((prev) => prev && { ...prev, volume });
+                send({ t: "volume", set: volume });
+              }}
+            />
+          </label>
+        </section>
+
+        <div className="r-lists">
+          <section className="side" aria-label="Search">
+            <form onSubmit={search} className="row" role="search">
+              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search for a song" aria-label="Search for a song" enterKeyHint="search" maxLength={100} />
+              <button type="submit" className="btn solid r-find" aria-label="Search" disabled={busy}>
+                <Icn icon={Search} />
+              </button>
+            </form>
+            {(busy || note) && <p className="hint" role="status">{busy ? "Searching…" : note}</p>}
+            {found.length > 0 && (
+              <ul className="list">
+                {found.map((t) => (
+                  <Row key={t.id} t={t}>
+                    <button type="button" className="btn" disabled={off} onClick={() => send({ t: "play", track: t })}>
+                      Start
+                    </button>
+                    <button
+                      type="button"
+                      className="btn sq"
+                      aria-label={`Add ${t.title} to the queue`}
+                      title="Add to the queue"
+                      disabled={off}
+                      onClick={() => {
+                        send({ t: "queue", track: t });
+                        setNote(`Added ${t.title} to the queue.`);
+                      }}
+                    >
+                      <Icn icon={ListPlus} />
+                    </button>
+                  </Row>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {s && s.queueLength > 0 && (
+            <section className="side" aria-label="Queue">
+              <h2 className="r-h">
+                Queue <small>{s.queueLength}</small>
+              </h2>
+              <ul className="list">
+                {s.queue.map((t, k) => {
+                  const i = Math.max(0, s.current) + k;
+                  const current = i === s.current;
+                  return (
+                    <Row key={`${t.id}-${i}`} t={t} current={current}>
+                      {current ? (
+                        <span className="hint">{s.playing ? "Playing" : "Paused"}</span>
+                      ) : (
+                        <button type="button" className="btn" disabled={off} onClick={() => send({ t: "playIndex", i })}>
+                          Start
+                        </button>
+                      )}
+                    </Row>
+                  );
+                })}
+              </ul>
+            </section>
           )}
         </div>
-        <div className="meta">
-          <strong className="title">{s?.track?.title ?? "Nothing playing"}</strong>
-          <span className="chan">{s?.track?.channel ?? (offline ? "Open Jubeline on your PC" : "Pick a song below")}</span>
-        </div>
-
-        <div className="seek">
-          <span>{fmtTime(shown)}</span>
-          <input
-            type="range"
-            aria-label="Seek"
-            min={0}
-            max={Math.floor(dur)}
-            value={Math.min(Math.floor(shown), Math.floor(dur))}
-            onChange={(e) => setSeeking(Number(e.target.value))}
-            onPointerUp={() => {
-              if (seeking !== null) send({ t: "seek", to: seeking });
-              setSeeking(null);
-            }}
-            onKeyUp={() => {
-              if (seeking !== null) send({ t: "seek", to: seeking });
-              setSeeking(null);
-            }}
-            disabled={offline || !s?.track}
-          />
-          <span>{fmtTime(s?.duration ?? 0)}</span>
-        </div>
-
-        <div className="controls">
-          <button type="button" className={s?.shuffle ? "ico on" : "ico"} disabled={offline} onClick={() => send({ t: "shuffle", on: !s?.shuffle })}>
-            Shuffle
-          </button>
-          <button type="button" className="ico" disabled={offline} onClick={() => send({ t: "prev" })} aria-label="Previous">
-            ⏮
-          </button>
-          <button type="button" className="play" disabled={offline} onClick={() => send({ t: "toggle" })} aria-label={s?.playing ? "Pause" : "Play"}>
-            {s?.playing ? "⏸" : "▶"}
-          </button>
-          <button type="button" className="ico" disabled={offline} onClick={() => send({ t: "next" })} aria-label="Next">
-            ⏭
-          </button>
-          <button
-            type="button"
-            className={s && s.repeat !== "off" ? "ico on" : "ico"}
-            disabled={offline}
-            onClick={() => send({ t: "repeat", mode: s?.repeat === "off" || !s ? "all" : s.repeat === "all" ? "one" : "off" })}
-          >
-            Repeat {s?.repeat ?? "off"}
-          </button>
-        </div>
-
-        <label className="vol">
-          <span>Volume</span>
-          <input type="range" min={0} max={100} value={s?.volume ?? 0} disabled={offline} onChange={(e) => { const v = Number(e.target.value); setState((p) => (p ? { ...p, volume: v } : p)); send({ t: "volume", set: v }); }} aria-label="Volume" />
-        </label>
-      </section>
-
-      <section className="side" aria-label="Search and queue">
-        <form onSubmit={search} className="row">
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a song" aria-label="Search" maxLength={100} />
-          <button type="submit" className="btn solid" disabled={busy}>
-            {busy ? "…" : "Go"}
-          </button>
-        </form>
-        {note && <p className="notice" role="status">{note}</p>}
-        <ul className="list">
-          {found.map((t) => (
-            <li key={t.id}>
-              <Row t={t}>
-                <button type="button" className="btn solid" disabled={offline} onClick={() => send({ t: "play", track: t })}>Play</button>
-                <button type="button" className="btn" disabled={offline} onClick={() => { send({ t: "queue", track: t }); setNote(`Queued ${t.title}`); }}>Add</button>
-              </Row>
-            </li>
-          ))}
-        </ul>
-
-        {s && s.queueLength > 0 && (
-          <>
-            <h2 className="r-h">Queue ({s.queueLength})</h2>
-            <ul className="list">
-              {s.queue.map((t, k) => {
-                const idx = Math.max(0, s.current) + k;
-                return (
-                  <li key={`${t.id}-${idx}`} className={idx === s.current ? "cur" : ""}>
-                    <Row t={t}>
-                      <button type="button" className="btn" disabled={offline} onClick={() => send({ t: "playIndex", i: idx })}>Play</button>
-                    </Row>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
-        )}
-      </section>
-    </div>
+      </div>
+      <footer className="r-foot">{children}</footer>
+    </Shell>
   );
 }
 
-function Row({ t, children }: { t: Track; children: React.ReactNode }) {
+function Row({ t, current, children }: { t: Track; current?: boolean; children: ReactNode }) {
   return (
-    <div className="track">
-
-      <img src={t.thumb} alt="" width={56} height={42} loading="lazy" />
+    <li className="r-row" aria-current={current || undefined}>
+      {t.thumb ? <img src={t.thumb} alt="" width={56} height={42} loading="lazy" /> : <i />}
       <div className="info">
         <span className="t">{t.title}</span>
         <span className="c">{t.channel}</span>
       </div>
-      <div className="acts">{children}</div>
-    </div>
+      {children}
+    </li>
   );
 }

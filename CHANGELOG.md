@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Phone remote and sync
+
+- Connect a phone by scanning a picture on your PC. You can still type the code, or sign in with the same account instead.
+- The remote has a new layout for phones, and you can disconnect a phone from the phone itself.
+- Sync and connection messages say what went wrong: no connection, signed out, not allowed or too slow.
+
 ### Desktop and mobile apps
 
 - The apps ship their own copy of the player and no longer open the website. The logo stays in the player, and Docs, Privacy and Terms open in your browser.

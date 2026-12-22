@@ -4,9 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { mergeHistory, mergeLikes, mergePlaylists } from "./merge";
 import { getSupabase } from "@/features/auth/supabase";
 import { fetchRemote, pushHistory, pushLikes, pushPlaylists } from "./sync";
+import type { SyncStatus } from "./words";
+import { isOnline, logProblem, problemOf } from "@/shared/lib/problem";
 import type { HistoryItem, Like, Plist } from "@/shared/lib/types";
 
-export type SyncStatus = "off" | "syncing" | "synced" | "offline";
+export type { SyncStatus };
 
 type Library = { playlists: Plist[]; likes: Like[]; history: HistoryItem[] };
 
@@ -23,7 +25,13 @@ const hkey = (h: HistoryItem) => `${h.track.id}@${h.at}`;
 export const OWNER_KEY = "jubeline:sync-owner";
 const TIMEOUT_MS = 10_000;
 const withTimeout = <T,>(p: Promise<T>): Promise<T> =>
-  Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error("timeout")), TIMEOUT_MS))]);
+  Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new DOMException("No answer in time", "TimeoutError")), TIMEOUT_MS))]);
+
+/** Logs a failed sync and says which kind it was. */
+function failure(err: unknown): SyncStatus {
+  logProblem("sync", err);
+  return problemOf(err, isOnline());
+}
 
 export function useSync({ userId, hydrated, library, apply }: Opts) {
   const [status, setStatus] = useState<SyncStatus>("off");
@@ -56,8 +64,8 @@ export function useSync({ userId, hydrated, library, apply }: Opts) {
       for (const h of hs) pushedHist.current.add(hkey(h));
       setStatus("synced");
       return true;
-    } catch {
-      setStatus("offline");
+    } catch (err) {
+      setStatus(failure(err));
       return false;
     } finally {
       busy.current = false;
@@ -88,8 +96,8 @@ export function useSync({ userId, hydrated, library, apply }: Opts) {
       lib.current = merged;
       applyRef.current(merged);
       setStatus("synced");
-    } catch {
-      setStatus("offline");
+    } catch (err) {
+      setStatus(failure(err));
     } finally {
       busy.current = false;
     }

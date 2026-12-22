@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { UUID } from "./merge";
+import { check } from "@/shared/lib/problem";
 import type { HistoryItem, Like, Plist, Track } from "@/shared/lib/types";
 
 export type Remote = { playlists: Plist[]; likes: Like[]; history: HistoryItem[] };
@@ -18,8 +19,7 @@ export async function fetchRemote(sb: SupabaseClient): Promise<Remote> {
     sb.from("likes").select("track,liked,updated_at").limit(5000),
     sb.from("history").select("track,played_at").order("played_at", { ascending: false }).limit(200),
   ]);
-  const err = pl.error ?? lk.error ?? hs.error;
-  if (err) throw new Error(err.message);
+  [pl, lk, hs].forEach(check);
   return {
     playlists: (pl.data ?? []).map((r) => ({
       id: r.id as string,
@@ -42,8 +42,7 @@ export async function pushPlaylists(sb: SupabaseClient, list: Plist[]) {
     updated_at: new Date(p.updatedAt ?? Date.now()).toISOString(),
   }));
   if (rows.length === 0) return;
-  const { error: err } = await sb.from("playlists").upsert(rows, { onConflict: "id" });
-  if (err) throw new Error(err.message);
+  check(await sb.from("playlists").upsert(rows, { onConflict: "id" }));
 }
 
 export async function pushLikes(sb: SupabaseClient, list: Like[]) {
@@ -54,8 +53,7 @@ export async function pushLikes(sb: SupabaseClient, list: Like[]) {
     updated_at: new Date(l.updatedAt).toISOString(),
   }));
   if (rows.length === 0) return;
-  const { error: err } = await sb.from("likes").upsert(rows, { onConflict: "user_id,video_id" });
-  if (err) throw new Error(err.message);
+  check(await sb.from("likes").upsert(rows, { onConflict: "user_id,video_id" }));
 }
 
 export async function pushHistory(sb: SupabaseClient, list: HistoryItem[]) {
@@ -65,6 +63,5 @@ export async function pushHistory(sb: SupabaseClient, list: HistoryItem[]) {
     played_at: new Date(h.at).toISOString(),
   }));
   if (rows.length === 0) return;
-  const { error: err } = await sb.from("history").upsert(rows, { onConflict: "user_id,video_id,played_at", ignoreDuplicates: true });
-  if (err) throw new Error(err.message);
+  check(await sb.from("history").upsert(rows, { onConflict: "user_id,video_id,played_at", ignoreDuplicates: true }));
 }
