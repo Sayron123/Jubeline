@@ -16,6 +16,37 @@ let sent = "";
 let playingNow = false;
 let handled = false;
 
+/**
+ * One second of silence, looped while a song plays. Chromium gives Windows the Media Session of the top-most
+ * frame that plays sound; without this that is the YouTube frame, whose session has no Previous or Next and
+ * ignores ours. Tested in WebView2: with it, Windows shows this page's session.
+ */
+let quiet: HTMLAudioElement | null = null;
+function hush(on: boolean) {
+  if (!quiet && !on) return;
+  if (!quiet) {
+    const rate = 8000;
+    const wav = new DataView(new ArrayBuffer(44 + rate * 2));
+    const text = (at: number, s: string) => [...s].forEach((c, i) => wav.setUint8(at + i, c.charCodeAt(0)));
+    text(0, "RIFF");
+    wav.setUint32(4, 36 + rate * 2, true);
+    text(8, "WAVEfmt ");
+    wav.setUint32(16, 16, true); // format block size
+    wav.setUint16(20, 1, true); // plain PCM
+    wav.setUint16(22, 1, true); // one channel
+    wav.setUint32(24, rate, true);
+    wav.setUint32(28, rate * 2, true); // bytes per second
+    wav.setUint16(32, 2, true); // bytes per sample
+    wav.setUint16(34, 16, true); // bits per sample
+    text(36, "data");
+    wav.setUint32(40, rate * 2, true); // the samples stay 0: silence
+    quiet = new Audio(URL.createObjectURL(new Blob([wav.buffer], { type: "audio/wav" })));
+    quiet.loop = true;
+  }
+  if (on) quiet.play().catch(() => {});
+  else quiet.pause();
+}
+
 /** Windows' media controls (Quick Settings, the volume pop-up, the lock screen) press the same buttons. */
 function handle(media: MediaSession) {
   if (handled) return;
@@ -34,8 +65,8 @@ function handle(media: MediaSession) {
 /**
  * Windows desktop app: shows the song and Previous, Start or Pause, and Next in the taskbar preview
  * (desktop/src-tauri/src/taskbar.rs) and in Windows' media controls (the Media Session, which WebView2 passes
- * on to Windows). Presses come back as `jubeline-taskbar` events, which useShortcuts runs. Does nothing on
- * the website and on macOS.
+ * on to Windows, see hush()). Presses come back as `jubeline-taskbar` events, which useShortcuts runs. Does
+ * nothing on the website and on macOS.
  */
 export function useTaskbar({ track, playing, play, prev, next }: Now) {
   const title = track?.title ?? "";
@@ -51,6 +82,7 @@ export function useTaskbar({ track, playing, play, prev, next }: Now) {
     }
     const media = navigator.mediaSession;
     if (media) {
+      hush(playing);
       handle(media);
       const shown = media.metadata;
       if (!title) media.metadata = null;
