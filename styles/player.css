@@ -913,6 +913,8 @@ body.mini {
 }
 .pop.solo {
   height: 100dvh;
+  /* .widget keeps 16px of page on each side; the mini window has no page around it. */
+  max-width: none;
   margin: 0;
   padding: 0 14px 14px;
   border: 0;
