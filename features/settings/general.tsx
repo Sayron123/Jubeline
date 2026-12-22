@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
-import { Btn, Sel, Sw } from "@/shared/ui";
+import { useCallback, useState } from "react";
+import { Btn, Slider, Sw } from "@/shared/ui";
 import { desktop } from "@/features/dev/bridge";
 import { useCfg } from "./provider";
 import { defaults } from "./cfg";
-import { Slider } from "@/shared/ui";
-import { Field } from "./field";
+import { Choice, Field } from "./field";
 
 const langs = [
   "ar",
@@ -48,7 +47,8 @@ export default function General() {
     }
   }, []);
 
-  useEffect(() => {
+  /** Keeps the list current while this tab is on screen. */
+  const watch = useCallback(() => {
     void scan();
     navigator.mediaDevices?.addEventListener("devicechange", scan);
     return () => navigator.mediaDevices?.removeEventListener("devicechange", scan);
@@ -70,22 +70,19 @@ export default function General() {
 
   return (
     <>
-      <h3>Voice input</h3>
-      <Field name="Microphone">
-        <Sel value={cfg.mic} onChange={(ev) => setCfg({ mic: ev.target.value })}>
-          <option value="">System default</option>
-          {cfg.mic && !mics.some((dev) => dev.deviceId === cfg.mic) && (
-            <option disabled value={cfg.mic}>
-              Unavailable microphone
-            </option>
-          )}
-          {mics.map((dev, i) => (
-            <option key={dev.deviceId} value={dev.deviceId}>
-              {dev.label || "Microphone " + (i + 1)}
-            </option>
-          ))}
-        </Sel>
-      </Field>
+      <h3 ref={watch}>Voice input</h3>
+      <Choice
+        name="Microphone"
+        value={cfg.mic}
+        onChange={(mic) => setCfg({ mic })}
+        options={[
+          { id: "", name: "System default" },
+          ...(cfg.mic && !mics.some((dev) => dev.deviceId === cfg.mic)
+            ? [{ id: cfg.mic, name: "Unavailable microphone", disabled: true }]
+            : []),
+          ...mics.map((dev, i) => ({ id: dev.deviceId, name: dev.label || "Microphone " + (i + 1) })),
+        ]}
+      />
       {(!mics.length || mics.some((dev) => !dev.label)) && (
         <div className="pref-note">
           <small>Grant microphone access to see input names. This check sends no audio.</small>
@@ -115,16 +112,13 @@ export default function General() {
           Use standard
         </Btn>
       </div>
-      <Field name="Language" hint="Used by Puff">
-        <Sel value={cfg.lang} onChange={(ev) => setCfg({ lang: ev.target.value })}>
-          <option value="">Auto-detect</option>
-          {langs.map((lang) => (
-            <option key={lang} value={lang}>
-              {names.of(lang)}
-            </option>
-          ))}
-        </Sel>
-      </Field>
+      <Choice
+        name="Language"
+        hint="Used by Puff"
+        value={cfg.lang}
+        onChange={(lang) => setCfg({ lang })}
+        options={[{ id: "", name: "Auto-detect" }, ...langs.map((id) => ({ id, name: names.of(id) ?? id }))]}
+      />
       {desktop() && (
         <>
           <h3>Window</h3>

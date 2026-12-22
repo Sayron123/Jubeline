@@ -7,7 +7,15 @@ Use the gear at the bottom of the player or [open Settings](/settings).
 - **Shortcuts** lets you remap or reset the [keyboard controls](/docs/shortcuts).
 - **Devices** shows account sessions and when they were last seen. Remove one session or sign out everywhere. Desktop builds also let you change the folder for imported voices and models.
 - **Account** lets you switch accounts, sign out or delete your account. Password changes are for email accounts.
-- **Customize** sets dark, light or system appearance, accent color, glass strength, motion and your mascot.
+- **Customize** sets the background, theme, accent color, glass strength and your mascot.
+
+## Background and accent
+
+The background blends two colors, one at the top of the window and one at the bottom. Pick both, or start from a preset such as Black, Gray or White. The preview shows the result. **Color strength** makes the colors softer or stronger. Turn **Animated background** off to keep the same colors without movement.
+
+The dark theme darkens light colors and the light theme lightens dark ones, so text stays readable. For a true white background, use the light theme.
+
+The accent color is separate. It changes sliders, buttons and selected items.
 
 ## Mascots
 

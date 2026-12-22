@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { defaults } from "./cfg.ts";
-import { clean, conflict, portable, safeUrl } from "./safe.ts";
+import { MIN_INTENSITY, clean, conflict, merge, portable, safeUrl } from "./safe.ts";
 
 test("reject duplicate shortcuts and invalid keys", () => {
   assert.equal(conflict(defaults.keys, "play", "n"), "next");
@@ -49,4 +49,47 @@ test("provider settings fall back to safe values", () => {
   assert.equal(clean({ prov: "x" }).prov, "compat");
   assert.equal(clean({ amodel: "claude haiku!" }).amodel, defaults.amodel);
   assert.equal(clean({ amodel: "claude-haiku-5-5" }).amodel, "claude-haiku-5-5");
+});
+
+test("nothing saved gives the defaults", () => {
+  for (const raw of [null, undefined, {}]) assert.deepEqual(clean(raw), defaults);
+});
+
+test("settings saved before background colors keep their accent on top", () => {
+  const { sky: _, ...old } = { ...defaults, accent: "#80ded0", thm: "light" as const };
+  const cfg = clean(old);
+  assert.deepEqual(cfg.sky, { top: "#80ded0", bottom: defaults.sky.bottom });
+  assert.equal(cfg.thm, "light");
+  assert.deepEqual(clean({ accent: defaults.accent }).sky, defaults.sky);
+});
+
+test("bad background colors fall back one by one", () => {
+  assert.deepEqual(clean({ sky: { top: "url(bad)", bottom: "#123456" } }).sky, { top: defaults.sky.top, bottom: "#123456" });
+  assert.deepEqual(clean({ sky: { top: "#123456", bottom: "red" } }).sky, { top: "#123456", bottom: defaults.sky.bottom });
+  for (const sky of [null, "#123456", 7, []]) assert.deepEqual(clean({ sky }).sky, defaults.sky);
+  assert.equal(clean({ intensity: 0 }).intensity, MIN_INTENSITY);
+});
+
+test("the background no longer follows the accent once it is saved", () => {
+  assert.deepEqual(clean({ ...defaults, accent: "#ff918b" }).sky, defaults.sky);
+});
+
+test("the mascot follows the pointer unless it is switched off", () => {
+  const { follow: _, ...old } = defaults.mas;
+  assert.equal(clean({ mas: old }).mas.follow, true);
+  assert.equal(clean({ mas: { ...old, follow: "no" } }).mas.follow, true);
+  assert.equal(clean({ mas: { ...old, follow: false } }).mas.follow, false);
+});
+
+test("a synced copy without background colors leaves the local ones alone", () => {
+  const local = clean({ mic: "desk", sky: { top: "#000000", bottom: "#5a5a5e" } });
+  const { sky: _, ...old } = portable({ ...defaults, accent: "#80ded0" });
+  const next = merge(local, old);
+  assert.deepEqual(next.sky, local.sky);
+  assert.equal(next.accent, "#80ded0");
+  assert.equal(next.mic, "desk");
+  // Merging again changes nothing, so syncing settles instead of looping.
+  assert.deepEqual(merge(next, old), next);
+  const sky = { top: "#ffffff", bottom: "#b4b4ba" };
+  assert.deepEqual(merge(local, { ...old, sky }).sky, sky);
 });

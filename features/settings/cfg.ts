@@ -1,3 +1,4 @@
+import type { Pair } from "../../shared/lib/sky.ts";
 import { DEFAULT_PREFS, type MascotPrefs } from "../mas/prefs.ts";
 
 export type Cfg = {
@@ -18,10 +19,13 @@ export type Cfg = {
   top: boolean;
   thm: "dark" | "light" | "system";
   accent: string;
+  /** Background colors. The accent does not touch them. */
+  sky: Pair;
   glass: number;
   motion: boolean;
   intensity: number;
-  mas: MascotPrefs;
+  /** `follow`: the mascot looks at the pointer. */
+  mas: MascotPrefs & { follow: boolean };
 };
 
 export const defaults: Cfg = {
@@ -42,8 +46,9 @@ export const defaults: Cfg = {
   top: false,
   thm: "dark",
   accent: "#b4a4ff",
+  sky: { top: "#8b6cff", bottom: "#2f6bff" },
   glass: 60,
   motion: true,
   intensity: 65,
-  mas: DEFAULT_PREFS,
+  mas: { ...DEFAULT_PREFS, follow: true },
 };

@@ -2,11 +2,9 @@
   color-scheme: dark;
   --accent: #b4a4ff;
   --strength: 0.6;
-  --base: #0d0c1b;
-  --mesh:
-    radial-gradient(ellipse at 12% 20%, #443282 0, transparent 52%),
-    radial-gradient(ellipse at 96% 46%, #472447, transparent 48%),
-    radial-gradient(ellipse at 62% 80%, #172e59, transparent 51%), var(--base);
+  /* First paint only: the settings provider replaces these with the chosen colors. */
+  --sky-top: #3b2e6c;
+  --sky-bottom: #142d6c;
   --solid: #211f36;
   --panel: #ffffff0f;
   --line: #ffffff24;
@@ -26,11 +24,8 @@
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --base: #f2f1ff;
-  --mesh:
-    radial-gradient(ellipse at 12% 10%, #dbd1ff, transparent 54%),
-    radial-gradient(ellipse at 89% 50%, #ffdae9, transparent 50%),
-    radial-gradient(ellipse at 45% 85%, #c7e3ff, transparent 50%), var(--base);
+  --sky-top: #dcd3ff;
+  --sky-bottom: #c1d3ff;
   --solid: #f8f7ff;
   --panel: #3830650d;
   --line: #3327622b;
