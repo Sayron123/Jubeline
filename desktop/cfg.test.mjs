@@ -27,7 +27,7 @@ test("the player window gets exactly these commands", () => {
   const allowed = JSON.parse(toml.match(/commands\.allow = (\[[^\]]*\])/)[1].replace(/,\s*\]/, "]"));
   assert.deepEqual(allowed.sort(), [
     "choose_folder", "close", "drag", "folder", "minimize", "old_data", "pin", "read_key", "resize_top",
-    "shape", "shrink", "take_link", "toggle_maximize", "window_state", "write_key",
+    "shape", "shrink", "take_link", "taskbar", "toggle_maximize", "window_state", "write_key",
   ]);
 });
 

@@ -17,6 +17,7 @@ import { useSync } from "@/features/plist/use-sync";
 import type { MascotState } from "@/features/mas/prefs";
 import { useFrame } from "../hooks/frame";
 import { useShortcuts } from "../hooks/shortcuts";
+import { useTaskbar } from "../hooks/taskbar";
 import Lists from "@/features/plist/lists";
 import Picker from "@/features/plist/picker";
 import PrefPanel from "@/features/settings/panel";
@@ -548,6 +549,8 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const likedTracks = likes.filter((l) => l.liked).map((l) => l.track);
 
   const track = cur >= 0 ? q[cur] : undefined;
+  // Same rules as the Previous, Start and Next buttons below.
+  useTaskbar({ track, playing, play: ready && q.length > 0, prev: !!track, next: q.length > 0 });
   const shownTime = seeking ?? time;
   const mute = () => {
     if (vol) prevVol.current = vol;
