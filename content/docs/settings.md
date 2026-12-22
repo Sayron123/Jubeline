@@ -15,7 +15,9 @@ The background blends two colors, one at the top of the window and one at the bo
 
 The dark theme darkens light colors and the light theme lightens dark ones, so text stays readable. For a true white background, use the light theme.
 
-The accent color is separate. It changes sliders, buttons and selected items.
+The whole app follows your background: cards, Settings, pop-ups, text and buttons take its color. Black, Gray and White give a neutral look with no violet, and a colored background gives everything its own hue. The preview shows the same colors.
+
+The accent color changes sliders, buttons and selected items. The first accent follows your background. Pick any other accent to keep it whatever the background is.
 
 ## Mascots
 

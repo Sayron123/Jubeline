@@ -169,7 +169,7 @@ input[type="checkbox"] {
   border-radius: var(--radius);
 }
 .dlg::backdrop {
-  background: #08071da1;
+  background: var(--scrim);
 }
 .brand {
   display: inline-flex;
@@ -447,8 +447,8 @@ input[type="checkbox"] {
   width: 100%;
 }
 .btn.primary {
-  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent), #ff7ab8 55%));
-  color: #17132e;
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent), var(--accent-2) 55%));
+  color: var(--on-accent);
   border-color: transparent;
   font-weight: 750;
   box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 38%, transparent);
