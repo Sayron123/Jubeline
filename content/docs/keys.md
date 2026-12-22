@@ -10,7 +10,7 @@ Jubeline works without keys, with shared daily limits. Your own keys lift those 
 4. Under the key's restrictions, limit it to **YouTube Data API v3**.
 5. Paste the key into **Settings > AI > Use your own keys (optional) > YouTube API key**.
 
-Search costs quota from your project, 10,000 units a day by default.
+By default, Google gives your project 100 searches a day, plus 10,000 units a day for playlist and video links. A video link uses 1 unit and a playlist uses up to 4.
 
 ## AI API key
 

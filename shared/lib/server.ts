@@ -12,6 +12,8 @@ function intEnv(name: string, fallback: number, max: number): number {
 }
 
 export const searchCap = new SharedCap("youtube-search", CAP);
+/** YouTube units for pasted video and playlist links. Google counts these apart from searches: 10,000 a day by default. */
+export const linkCap = new SharedCap("youtube-links", intEnv("LINK_DAILY_CAP", 9000, 1_000_000));
 export const searchCache = new SharedCache<Track[]>("search", 24 * 60 * 60);
 export const listCache = new SharedCache<Track[]>("playlist", 6 * 60 * 60, 100);
 
@@ -23,12 +25,13 @@ export const geminiRest = { until: 0 };
 
 const PER_PERSON = {
   search: { user: () => intEnv("SEARCH_USER_DAILY_CAP", 20, 100), guest: () => intEnv("SEARCH_GUEST_DAILY_CAP", 5, 100) },
+  links: { user: () => intEnv("LINK_USER_DAILY_CAP", 400, 10_000), guest: () => intEnv("LINK_GUEST_DAILY_CAP", 100, 10_000) },
   puff: { user: () => intEnv("PUFF_USER_DAILY_CAP", 40, 5000), guest: () => intEnv("PUFF_GUEST_DAILY_CAP", 10, 5000) },
 } as const;
 
 const personCaps = new Map<string, SharedCap>();
 
-export function personCap(kind: "search" | "puff", who: Who): SharedCap {
+export function personCap(kind: keyof typeof PER_PERSON, who: Who): SharedCap {
   const name = `${kind}:${who.key}`;
   let cap = personCaps.get(name);
   if (!cap) {
