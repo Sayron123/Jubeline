@@ -74,6 +74,31 @@ function ApiKey({ kind, stored, onStored }: { kind: Kind; stored: Found; onStore
   );
 }
 
+/** The same steps as content/docs/keys.md, next to the field they are for. */
+function YouTubeGuide() {
+  const site = (path: string, text: string) => (
+    <a href={"https://console.cloud.google.com/" + path} target="_blank" rel="noopener">
+      {text}
+    </a>
+  );
+  return (
+    <details className="pref-guide">
+      <summary>How to get a YouTube key</summary>
+      <ol>
+        <li>Open {site("projectcreate", "Google Cloud")}, sign in and create a project.</li>
+        <li>Open {site("apis/library/youtube.googleapis.com", "YouTube Data API v3")} and select Enable.</li>
+        <li>Open {site("apis/credentials", "Credentials")}, then select Create credentials and API key.</li>
+        <li>Restrict the key to YouTube Data API v3, so it can’t be used for anything else.</li>
+        <li>Copy the key, paste it below and select Save YouTube key.</li>
+      </ol>
+      <small>
+        By default, Google gives your project 100 searches a day, plus 10,000 units for playlist and video links. A video
+        link uses 1 unit and a playlist uses up to 4.
+      </small>
+    </details>
+  );
+}
+
 const PRESETS = [
   { name: "OpenAI", url: "https://api.openai.com/v1", model: "" },
   { name: "Groq", url: "https://api.groq.com/openai/v1", model: "" },
@@ -352,9 +377,10 @@ export default function Ai() {
           Keys stay in {desktop() ? "the operating system’s secure store" : "this browser’s local storage"} and need
           HTTPS. Remove them before you share this device.{" "}
           <Link href="/docs/keys" target="_blank" rel="noopener">
-            How to get your API keys
+            Help with all API keys
           </Link>
         </small>
+        <YouTubeGuide />
         <ApiKey kind="youtube" stored={own.youtube} onStored={keep("youtube")} />
         <Choice
           name="AI provider"

@@ -221,6 +221,16 @@
 .pref-more > .pref-lead {
   margin-top: 10px;
 }
+.pref-guide ol {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+  padding-left: 20px;
+  list-style: decimal;
+}
+.pref-guide a {
+  text-decoration: underline;
+}
 .pref-danger {
   margin-top: auto;
 }
