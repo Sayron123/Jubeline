@@ -2,6 +2,9 @@
  * Where the browser hands a finished sign-in back to the desktop and mobile apps. The same link works on
  * every platform and must match the scheme in desktop/src-tauri/tauri.conf.json, AndroidManifest.xml and
  * Info.plist, and the entry in Supabase's Redirect URLs (`CALLBACK` + "/*").
+ *
+ * Known limit: nobody can prove they own such a scheme, so a malicious phone app can start a sign-in in
+ * Jubeline's name and receive its answer. Only verified https links (App Links, Universal Links) stop that.
  */
 export const CALLBACK = "com.sayron123.jubeline://login-callback";
 
