@@ -1,4 +1,4 @@
 [[permission]]
 identifier = "player-controls"
 description = "Jubeline player window, media preferences and device key store"
-commands.allow = ["minimize", "close", "pin", "drag", "read_key", "write_key", "folder", "choose_folder", "old_data"]
+commands.allow = ["minimize", "close", "pin", "drag", "read_key", "write_key", "folder", "choose_folder", "old_data", "take_link"]

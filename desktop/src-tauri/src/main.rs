@@ -2,6 +2,7 @@
 
 mod imports;
 mod keys;
+mod link;
 mod site;
 
 use tauri::{Manager, WebviewWindow, WindowEvent};
@@ -30,6 +31,9 @@ fn drag(window: WebviewWindow) -> tauri::Result<()> {
 
 fn main() {
     tauri::Builder::default()
+        // Must stay first, so that a second copy hands over its link and exits before anything else runs.
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| link::show(app)))
+        .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_window_state::Builder::default()
             .with_state_flags(StateFlags::SIZE | StateFlags::POSITION)
@@ -37,9 +41,10 @@ fn main() {
             .build())
         .invoke_handler(tauri::generate_handler![
             minimize, close, drag, pin, keys::read_key, keys::write_key,
-            imports::folder, imports::choose_folder, site::old_data
+            imports::folder, imports::choose_folder, site::old_data, link::take_link
         ])
         .setup(|app| {
+            link::listen(app.handle());
             let window = site::open_main(app.handle())?;
             let view = window.clone();
             window.on_window_event(move |ev| {

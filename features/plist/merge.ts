@@ -18,15 +18,19 @@ export function mergeNewest<T extends { updatedAt?: number }>(local: T[], remote
 export const mergePlaylists = (local: Plist[], remote: Plist[]) => mergeNewest(local, remote, (p) => p.id);
 export const mergeLikes = (local: Like[], remote: Like[]) => mergeNewest(local, remote, (l) => l.track.id);
 
+/** Ties go by song, so that two copies of one entry end up side by side. */
+const newest = (a: HistoryItem, b: HistoryItem) => b.at - a.at || a.track.id.localeCompare(b.track.id);
+
+/**
+ * Joins two histories, newest first. A song in a row counts as one listen and keeps its first
+ * time, as addHistory does. That is what lets two devices agree and clears repeats saved earlier.
+ */
 export function mergeHistory(local: HistoryItem[], remote: HistoryItem[]): HistoryItem[] {
-  const seen = new Set<string>();
   const out: HistoryItem[] = [];
-  for (const h of [...local, ...remote].sort((a, b) => b.at - a.at)) {
-    const k = `${h.track.id}@${h.at}`;
-    if (seen.has(k)) continue;
-    seen.add(k);
-    out.push(h);
-    if (out.length >= HISTORY_MAX) break;
+  for (const h of [...local, ...remote].sort(newest)) {
+    if (out.at(-1)?.track.id === h.track.id) out[out.length - 1] = h;
+    else if (out.length >= HISTORY_MAX) break;
+    else out.push(h);
   }
   return out;
 }
@@ -36,9 +40,9 @@ export function toUpload<T extends { updatedAt?: number }>(merged: T[], remote: 
   return merged.filter((m) => !have.has(key(m)) || stamp(m) > (have.get(key(m)) as number));
 }
 
+/** Logs a song once until a different song plays, however long it loops. */
 export function addHistory(list: HistoryItem[], item: HistoryItem): HistoryItem[] {
-  const top = list[0];
-  if (top && top.track.id === item.track.id && item.at - top.at < 10_000) return list;
+  if (list[0]?.track.id === item.track.id) return list;
   return [item, ...list].slice(0, HISTORY_MAX);
 }
 

@@ -2,10 +2,10 @@
 
 [Open the player](/player) to listen as a guest. Jubeline plays YouTube videos in a compact window and keeps your queue on this device.
 
-## Play a song
+## Start a song
 
 1. Enter a title or paste a YouTube video link.
-2. Select a result and press play. If the browser blocks autoplay, press play in the video.
+2. Select **Start** on a result. If the browser blocks autoplay, press play in the video.
 3. Choose another track for the queue or ask Puff to find one.
 
 ## Keep your library
