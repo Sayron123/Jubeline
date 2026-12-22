@@ -1,20 +1,12 @@
 import { api } from "@/shared/lib/site";
+import { makeLoader } from "./loader";
 
-export type Guide = { title: string; href: string; body: string };
+export type { Guide } from "./loader";
 
-let loading: Promise<Guide[] | null> | null = null;
+const guides = makeLoader(() => api("/api/docs"));
 
-/**
- * Loads the guides from the site, once, the first time the Docs pop-up opens.
- * Never rejects: `null` means they could not be loaded, and the next call tries again.
- */
-export function loadGuides(): Promise<Guide[] | null> {
-  loading ??= api("/api/docs")
-    .then((res) => (res.ok ? (res.json() as Promise<{ guides: Guide[] }>) : Promise.reject(new Error(String(res.status)))))
-    .then((data) => (Array.isArray(data.guides) && data.guides.length ? data.guides : Promise.reject(new Error("empty"))))
-    .catch(() => {
-      loading = null;
-      return null;
-    });
-  return loading;
-}
+/** Loads the guides from the site the first time the Docs pop-up needs them. */
+export const loadGuides = guides.load;
+
+/** Call from an event (opening the pop-up, "Try again") to allow a new request after a failure. */
+export const retryGuides = guides.retry;

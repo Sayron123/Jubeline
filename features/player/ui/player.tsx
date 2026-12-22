@@ -57,6 +57,7 @@ import Mascot from "@/features/mas/mas";
 import MiniPlayer, { useMiniWindow } from "./mini";
 import PuffChat from "@/features/puff/chat";
 import type { Page as InfoPage } from "@/features/info/popup";
+import { retryGuides } from "@/features/info/guides";
 import { YT_STATE, loadYouTubeApi, type YTPlayer } from "@/features/player/lib/iframe";
 
 type Tab = "search" | "queue" | "playlists" | "likes" | "history" | "puff" | "account";
@@ -1001,6 +1002,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                     // A plain click opens the pop-up. Ctrl, Shift and middle clicks still open the page.
                     if (ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
                     ev.preventDefault();
+                    retryGuides();
                     setInfo({ to });
                   }}
                 >
@@ -1025,7 +1027,12 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
         </div>
         {info && (
           <Suspense fallback={null}>
-            <Info page={info} onPage={setInfo} onClose={() => setInfo(null)} onSettings={() => setPrefs(true)} />
+            <Info page={info} onPage={setInfo} onClose={() => setInfo(null)} onSettings={() => setPrefs(true)}
+              onAccount={() => {
+                setTab("account");
+                setNotice("");
+              }}
+            />
           </Suspense>
         )}
         {prefs && (

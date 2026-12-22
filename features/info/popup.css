@@ -146,3 +146,13 @@
     min-height: 44px;
   }
 }
+.info-tabs .tab {
+  color: var(--muted);
+  background: transparent;
+  border-color: transparent;
+}
+.info-tabs .tab[aria-current] {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+  border-color: var(--line);
+}

@@ -4,6 +4,7 @@ export type Where =
   | { to: "privacy" | "terms"; hash: string }
   | { to: "player" }
   | { to: "settings" }
+  | { to: "account" }
   | { to: "out"; url: string };
 
 /**
@@ -30,5 +31,7 @@ export function where(href: string, site: string): Where | null {
   if (path === "/terms") return { to: "terms", hash };
   if (path === "/player" || path === "/") return { to: "player" };
   if (path === "/settings") return { to: "settings" };
+  // Signing in and pairing a phone happen in the app itself, in the player's Account tab, not on the website.
+  if (path === "/login" || path === "/remote") return { to: "account" };
   return { to: "out", url: url.href };
 }

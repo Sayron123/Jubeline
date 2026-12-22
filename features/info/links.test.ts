@@ -16,6 +16,11 @@ test("player and settings links close the pop-up", () => {
   assert.deepEqual(where("/settings", site), { to: "settings" });
 });
 
+test("sign-in and phone remote links show the Account tab", () => {
+  assert.deepEqual(where("/login", site), { to: "account" });
+  assert.deepEqual(where("/remote", site), { to: "account" });
+});
+
 test("other pages and outside sites open in a new tab", () => {
   assert.deepEqual(where("/download#android", site), { to: "out", url: site + "/download#android" });
   assert.deepEqual(where("https://aistudio.google.com/apikey", site), { to: "out", url: "https://aistudio.google.com/apikey" });
