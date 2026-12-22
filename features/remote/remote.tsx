@@ -27,8 +27,11 @@ export default function RemoteApp() {
   const [typed, setTyped] = useState({ over: "", text: "" });
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
   const [claimed, setClaimed] = useState<{ me: string; owner: string } | null>(null);
 
+  // The form shows how a sign-in is going, so it must not stay folded then.
+  const news = !!auth.problem || !!auth.browser.problem || auth.browser.step !== "idle";
   const user = auth.ses?.user;
   const me = user?.id;
   const saved = useMemo(
@@ -149,7 +152,7 @@ export default function RemoteApp() {
         ) : (
           <>
             <p className="hint divider">or, without a code</p>
-            <details className="r-signin" open={!!auth.problem}>
+            <details className="r-signin" open={signingIn || news} onToggle={(e) => setSigningIn(e.currentTarget.open)}>
               <summary className="btn block">Sign in with your PC&apos;s account</summary>
               <SignInForm auth={auth} />
             </details>
