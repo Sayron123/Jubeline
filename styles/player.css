@@ -482,11 +482,18 @@ html:has(.cut) .dlg::backdrop {
   border-radius: var(--radius);
 }
 /* Grips along the top edge (TopEdge): the system's own edge is in the see-through strip. */
+/* The Windows app's see-through window shows Puff only inside its shape. A new Puff waits for that shape
+   (features/dev/shape.tsx marks it), so it is never drawn cut off: about one frame, while it is still clear. */
+.cut .buddy:not([data-shaped]) {
+  visibility: hidden;
+}
 .edge {
   position: absolute;
   top: -1px;
   height: 6px;
-  z-index: 3;
+  /* Above the player's content, but not above Puff (.buddy, also 1 and later in the page), which sits on this
+     edge: pressing Puff opens its chat or drags it, never resizes the window. */
+  z-index: 1;
 }
 .edge.n {
   left: 14px;

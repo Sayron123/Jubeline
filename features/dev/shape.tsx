@@ -35,7 +35,9 @@ function resting(el: Element) {
  * inside it) from its top edge down, plus Puff's box (`.buddy`). Windows draws and clicks
  * only that shape, so the strip beside Puff lets clicks through. Puff's box is where it will rest, so it is
  * right from the first frame of its drop-in animation. Measures again when the player is resized or changes
- * class (the mini player), and when Puff is dragged, shown or hidden; sends only changes. Gives the
+ * class (the mini player), and when Puff is dragged, shown or hidden; sends only changes. It measures as
+ * soon as an observer fires, which is after the page changed but before that frame is painted, so the shape
+ * leaves for Windows as early as it can, and a new Puff shows only once it has arrived. Gives the
  * whole window back on cleanup, when the app goes to another page by its own links. A full page load or a
  * reload skips cleanup: Rust gives the window back then (on_page_load in desktop/src-tauri/src/site.rs).
  *
@@ -45,12 +47,10 @@ export function shapeTo(el: HTMLElement | null) {
   const body = el?.classList.contains("widget") ? el : el?.querySelector<HTMLElement>(".widget");
   if (!el || !body) return;
   let last = "";
-  let frame = 0;
   const measure = () => {
-    frame = 0;
     const k = devicePixelRatio;
     const top = Math.max(0, Math.round(body.getBoundingClientRect().top * k));
-    const buddy = body.querySelector(".buddy");
+    const buddy = body.querySelector<HTMLElement>(".buddy");
     const b = buddy && resting(buddy);
     const pad = b ? Math.max(6, b.width * ROOM) : 0;
     // Puff only counts while it pokes out above the player; inside the bar it is covered already.
@@ -65,16 +65,18 @@ export function shapeTo(el: HTMLElement | null) {
         : null;
     const args = { top, puff };
     const key = JSON.stringify(args);
-    if (key === last) return;
+    // A new Puff stays hidden (.cut .buddy in styles/player.css) until Windows has its box: the trip to Rust
+    // takes several ms, a frame or more at high refresh rates. Shown after a failed call too, never kept hidden.
+    const show = () => buddy?.setAttribute("data-shaped", "");
+    if (key === last) return show();
     last = key;
-    invoke("shape", args).catch(() => (last = ""));
+    invoke("shape", args)
+      .catch(() => (last = ""))
+      .finally(show);
   };
-  const soon = () => {
-    frame ||= requestAnimationFrame(measure);
-  };
-  const sized = new ResizeObserver(soon);
+  const sized = new ResizeObserver(measure);
   sized.observe(body);
-  const moved = new MutationObserver(soon);
+  const moved = new MutationObserver(measure);
   moved.observe(body.querySelector(".bar") ?? body, {
     childList: true,
     subtree: true,
@@ -82,9 +84,8 @@ export function shapeTo(el: HTMLElement | null) {
     attributeFilter: ["style", "class"],
   });
   moved.observe(body, { attributes: true, attributeFilter: ["class"] });
-  soon();
+  measure();
   return () => {
-    cancelAnimationFrame(frame);
     sized.disconnect();
     moved.disconnect();
     invoke("shape", { top: 0, puff: null }).catch(() => {});
