@@ -31,6 +31,7 @@
 - The desktop mini player works: the window shrinks to a small player that stays on top, with the video, the song and its buttons, and the song keeps playing. The arrow button brings back the full player as it was.
 - On desktop, going to Settings or the sign-in page no longer leaves the window cut off with its buttons missing.
 - On Windows, Puff is never cut off at the top edge while it flies in or moves, and pressing Puff opens its chat instead of resizing the window.
+- On Windows, control the music without opening Jubeline: hover its taskbar icon for Previous, Start or Pause, and Next under the preview. The song, its channel and its picture also show in Windows' media controls (Quick Settings and the lock screen), with working buttons.
 
 ### Settings
 

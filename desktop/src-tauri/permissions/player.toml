@@ -3,5 +3,5 @@ identifier = "player-controls"
 description = "Jubeline player window, media preferences and device key store"
 commands.allow = [
   "minimize", "close", "pin", "drag", "toggle_maximize", "window_state", "read_key", "write_key",
-  "folder", "choose_folder", "old_data", "take_link", "shrink", "shape", "resize_top",
+  "folder", "choose_folder", "old_data", "take_link", "shrink", "shape", "resize_top", "taskbar",
 ]

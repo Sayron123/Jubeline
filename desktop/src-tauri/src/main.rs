@@ -6,6 +6,7 @@ mod link;
 mod shape;
 mod shrink;
 mod site;
+mod taskbar;
 
 use tauri::{AppHandle, Manager, State, WebviewWindow, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
@@ -80,12 +81,13 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             minimize, close, drag, pin, toggle_maximize, window_state, keys::read_key, keys::write_key,
             imports::folder, imports::choose_folder, site::old_data, link::take_link,
-            shrink::shrink, shape::shape, shape::resize_top
+            shrink::shrink, shape::shape, shape::resize_top, taskbar::taskbar
         ])
         .manage(shrink::Small::default())
         .setup(|app| {
             link::listen(app.handle());
             let window = site::open_main(app.handle())?;
+            taskbar::attach(&window);
             let view = window.clone();
             let handle = app.handle().clone();
             window.on_window_event(move |ev| match ev {
