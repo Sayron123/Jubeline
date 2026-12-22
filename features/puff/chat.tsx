@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Mic, SendHorizontal, Square } from "lucide-react";
+import { ArrowUp, Mic, Square } from "lucide-react";
 import { Icn } from "@/shared/ui";
 import { MascotArt } from "@/features/mas/mas";
 import { useCfg } from "@/features/settings/provider";
@@ -43,6 +43,8 @@ export default function PuffChat({ getContext, onActions, mood, onState, onStart
   ]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  // True only while Puff works on a reply. Dictation sets `busy` too, but it fills the field and has no reply to wait for.
+  const [replying, setReplying] = useState(false);
   const [resting, setResting] = useState(false);
   const [recording, setRecording] = useState(false);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -74,7 +76,7 @@ export default function PuffChat({ getContext, onActions, mood, onState, onStart
 
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: "nearest" });
-  }, [log]);
+  }, [log, replying]);
 
   useEffect(() => {
     startedCb.current?.(started);
@@ -105,6 +107,7 @@ export default function PuffChat({ getContext, onActions, mood, onState, onStart
     clearTimeout(speak.current);
     say("you", shown);
     setBusy(true);
+    setReplying(true);
     stateCb.current("thinking");
     try {
       const body: PuffResponse =
@@ -135,6 +138,8 @@ export default function PuffChat({ getContext, onActions, mood, onState, onStart
       );
       animate("resting", 3500);
     } finally {
+      // The reply or the error is already in the log, so the dots and the message swap in one render.
+      setReplying(false);
       setBusy(false);
     }
   };
@@ -171,6 +176,8 @@ export default function PuffChat({ getContext, onActions, mood, onState, onStart
     const msg = input.trim();
     if (!msg || busy) return;
     setInput("");
+    // The button goes away with the text. Keep the cursor in the field so typing can go on.
+    field.current?.focus();
     await ask({ message: msg }, msg);
   };
 
@@ -271,6 +278,17 @@ export default function PuffChat({ getContext, onActions, mood, onState, onStart
             {m.text}
           </li>
         ))}
+        {replying && (
+          // Announced once, when it is added. Removing it says nothing, and the reply that takes its place is read as new text.
+          <li className="bubble puff typing">
+            <span className="sr-only">Puff is replying</span>
+            <span className="dots" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+          </li>
+        )}
         <li ref={end} aria-hidden="true" />
       </ul>
 
@@ -286,31 +304,36 @@ export default function PuffChat({ getContext, onActions, mood, onState, onStart
           value={input}
           onChange={(e) => onType(e.target.value)}
           onBlur={() => !busy && !recording && stateCb.current(null)}
-          placeholder={recording ? "Listening… tap the square to stop" : busy ? "Working…" : "Ask Puff: play something chill"}
+          placeholder={
+            recording
+              ? "Listening… tap the square to stop"
+              : busy && !replying
+                ? "Writing down what you said…"
+                : "Ask Puff: play something chill"
+          }
           aria-label="Message Puff"
           maxLength={300}
           autoComplete="off"
         />
-        <button
-          type="button"
-          className={recording ? "chat-btn rec" : "chat-btn"}
-          onClick={recording ? stopVoice : startVoice}
-          disabled={busy || local}
-          aria-pressed={recording}
-          aria-label={recording ? "Stop recording" : "Speak to Puff"}
-          title={recording ? "Stop recording" : "Speak to Puff"}
-        >
-          <Icn icon={recording ? Square : Mic} fill={recording ? "currentColor" : "none"} />
-        </button>
-        <button
-          type="submit"
-          className="chat-btn send"
-          disabled={busy || recording || !input.trim()}
-          aria-label="Send"
-          title="Send"
-        >
-          <Icn icon={SendHorizontal} />
-        </button>
+        {/* Buttons sit in this row, so a later one (such as a talk button) fits beside the microphone. */}
+        <div className="chat-tools">
+          <button
+            type="button"
+            className={recording ? "chat-btn rec" : "chat-btn"}
+            onClick={recording ? stopVoice : startVoice}
+            disabled={busy || local}
+            aria-pressed={recording}
+            aria-label={recording ? "Stop recording" : "Speak to Puff"}
+            title={recording ? "Stop recording" : "Speak to Puff"}
+          >
+            <Icn icon={recording ? Square : Mic} fill={recording ? "currentColor" : "none"} />
+          </button>
+          {input.trim() && !recording && (
+            <button type="submit" className="chat-btn send" disabled={busy} aria-label="Send" title="Send">
+              <Icn icon={ArrowUp} />
+            </button>
+          )}
+        </div>
       </form>
     </div>
   );
