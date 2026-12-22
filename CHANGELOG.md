@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Desktop and mobile apps
+
+- The apps ship their own copy of the player and no longer open the website. The logo stays in the player, and Docs, Privacy and Terms open in your browser.
+- On desktop, your queue, library, settings and sign-in move over the first time you open this version. An uploaded Rive mascot has to be added again. On Android, local data starts fresh and synced data returns when you sign in.
+- Google and GitHub sign-in is off in the apps until it can open in your browser. Email sign-in works.
+
 ### Player
 
 - Moved playback to `/player` and retained the existing login, remote, library sync, Puff commands and install flow.

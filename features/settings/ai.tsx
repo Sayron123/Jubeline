@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Btn, Inp, Sel, Sw } from "@/shared/ui";
 import { Pick } from "@/shared/ui/pick";
+import { Link } from "@/shared/nav";
 import { readKey, writeKey, type Kind } from "@/features/auth/keys";
 import { desktop } from "@/features/dev/bridge";
 import { localOk, testModel } from "@/features/puff/local";
@@ -303,9 +304,9 @@ export default function Ai() {
         before sharing this device.
       </small>
       <div>
-        <a className="btn" href="/docs/keys" target="_blank" rel="noopener">
+        <Link className="btn" href="/docs/keys" target="_blank" rel="noopener">
           How to get your API keys
-        </a>
+        </Link>
       </div>
       <div className="pref-field">
         <span>AI provider</span>

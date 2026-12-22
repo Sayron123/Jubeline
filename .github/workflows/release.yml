@@ -11,6 +11,9 @@ permissions:
 
 env:
   APP_URL: ${{ vars.APP_URL }}
+  # Public values, bundled into the apps. Without them the apps have no sign-in or sync.
+  NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
   APP_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v0.0.0' }}
   CAPACITOR_TELEMETRY_DISABLED: "1"
 
@@ -18,8 +21,17 @@ jobs:
   check:
     uses: ./.github/workflows/ci.yml
 
+  vars:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the values the apps are built with
+        run: |
+          for name in APP_URL NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY; do
+            test -n "${!name}" || { echo "::error::Set $name in Settings > Secrets and variables > Actions > Variables."; exit 1; }
+          done
+
   desktop:
-    needs: check
+    needs: [check, vars]
     strategy:
       fail-fast: false
       matrix:
@@ -49,8 +61,11 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: desktop/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
       - run: rustup target add "$TARGET"
+      - run: npm --prefix .. ci
       - run: npm ci
       - name: Build installers
         run: |
@@ -72,7 +87,7 @@ jobs:
           compression-level: 0
 
   android:
-    needs: check
+    needs: [check, vars]
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -86,11 +101,14 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: mobile/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            mobile/package-lock.json
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
           java-version: 21
+      - run: npm --prefix .. ci
       - run: npm ci
       - run: npm run sync:android
       - name: Build release APK
@@ -132,7 +150,7 @@ jobs:
           compression-level: 0
 
   ios:
-    needs: check
+    needs: [check, vars]
     runs-on: macos-latest
     defaults:
       run:
@@ -145,7 +163,10 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: mobile/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            mobile/package-lock.json
+      - run: npm --prefix .. ci
       - run: npm ci
       - run: npm run sync:ios
       - name: Check iOS build without signing

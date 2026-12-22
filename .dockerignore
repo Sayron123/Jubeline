@@ -9,6 +9,7 @@
 !package.json
 !package-lock.json
 !next.config.ts
+!proxy.ts
 !tsconfig.json
 public/vendor
 **/.env*

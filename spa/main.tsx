@@ -1,0 +1,38 @@
+import { createRoot } from "react-dom/client";
+import "@fontsource-variable/inter";
+import "@/app/globals.css";
+import "@/styles/tokens.css";
+import "@/styles/glass.css";
+import LoginScreen from "@/features/auth/login";
+import NativeBar from "@/features/dev/bar";
+import Player from "@/features/player/ui/player";
+import RemoteApp from "@/features/remote/remote";
+import Settings from "@/features/settings/panel";
+import { Prefs } from "@/features/settings/provider";
+import { usePath } from "@/shared/nav";
+import Sky from "@/shared/ui/sky";
+import { bringOldData } from "./moved";
+
+/** Same shell as app/layout.tsx, without the website's install prompt and service worker. */
+function App() {
+  const path = usePath();
+  return (
+    <Prefs>
+      <Sky />
+      <NativeBar />
+      {path === "/login" ? (
+        <LoginScreen />
+      ) : path === "/remote" ? (
+        <RemoteApp />
+      ) : path === "/settings" ? (
+        <main className="pref-page">
+          <Settings />
+        </main>
+      ) : (
+        <Player />
+      )}
+    </Prefs>
+  );
+}
+
+void bringOldData().then(() => createRoot(document.getElementById("root")!).render(<App />));

@@ -5,6 +5,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { authHeaders } from "@/features/auth/headers";
 import { fmtTime } from "@/shared/lib/format";
+import { api } from "@/shared/lib/site";
 import { claimPairCode, pairedOwner } from "./pair";
 import { CHANNEL_PREFIX, parseState, pcOffline, type RemoteCmd, type RemoteState } from "./protocol";
 import { getSupabase } from "@/features/auth/supabase";
@@ -208,7 +209,7 @@ function Controller({ owner }: { owner: string }) {
     setBusy(true);
     setNote("");
     try {
-      const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, { headers: await authHeaders(),redirect:"error" });
+      const res = await api(`/api/search?q=${encodeURIComponent(q)}`, { headers: await authHeaders() });
       const body = await res.json();
       if (!res.ok) {
         setFound([]);

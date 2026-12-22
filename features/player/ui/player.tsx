@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fmtTime } from "@/shared/lib/format";
+import { api } from "@/shared/lib/site";
 import { applyVolume, insertNext } from "@/features/puff/actions";
 import { authHeaders } from "@/features/auth/headers";
 import { addHistory, isLiked, setLike } from "@/features/plist/merge";
@@ -48,7 +49,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import "@/styles/player.css";
-import Link from "next/link";
+import { Link } from "@/shared/nav";
 import AccountPanel from "@/features/auth/account";
 import InstallButton from "@/features/install/btn";
 import Mascot from "@/features/mas/mas";
@@ -528,7 +529,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     setBusy(true);
     setNotice("");
     try {
-      const res = await fetch(url, { headers: await authHeaders(), redirect: "error" });
+      const res = await api(url, { headers: await authHeaders() });
       const body = await res.json();
       setRemaining(typeof body.remaining === "number" ? body.remaining : null);
       if (!res.ok) {

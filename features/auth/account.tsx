@@ -6,6 +6,7 @@ import { getSupabase } from "./supabase";
 import type { Auth } from "./auth";
 import SignInForm, { NewPasswordForm } from "./form";
 import type { SyncStatus } from "@/features/plist/use-sync";
+import { siteUrl } from "@/shared/lib/site";
 
 type Props = {
   auth: Auth;
@@ -57,7 +58,7 @@ export default function AccountPanel({ auth, sync, onSyncNow, onSignOut, remote,
     setMsg(err ?? "All paired phones were removed.");
   };
 
-  const remoteUrl = typeof window === "undefined" ? "/remote" : `${window.location.origin}/remote`;
+  const remoteUrl = typeof window === "undefined" ? "/remote" : siteUrl("/remote");
 
   return (
     <div className="panel">

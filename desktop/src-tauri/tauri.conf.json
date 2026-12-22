@@ -3,9 +3,39 @@
   "productName": "Jubeline",
   "version": "0.1.0",
   "identifier": "com.sayron123.jubeline",
+  "build": {
+    "frontendDist": "../../spa/dist",
+    "beforeBuildCommand": { "script": "npm run build:app", "cwd": "../.." },
+    "beforeDevCommand": { "script": "npm run build:app -- --mode development", "cwd": "../..", "wait": true }
+  },
   "app": {
-    "windows": [],
-    "withGlobalTauri": true
+    "windows": [
+      {
+        "label": "main",
+        "create": false,
+        "title": "Jubeline",
+        "url": "index.html",
+        "useHttpsScheme": true,
+        "width": 772,
+        "height": 494,
+        "minWidth": 750,
+        "minHeight": 494,
+        "center": true,
+        "decorations": false,
+        "resizable": true
+      }
+    ],
+    "withGlobalTauri": true,
+    "security": {
+      "capabilities": [
+        {
+          "identifier": "player",
+          "local": true,
+          "windows": ["main"],
+          "permissions": ["player-controls"]
+        }
+      ]
+    }
   },
   "bundle": {
     "active": true,

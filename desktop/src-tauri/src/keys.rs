@@ -1,24 +1,21 @@
 use keyring::{Entry, Error};
-use tauri::{Manager, WebviewUrl, WebviewWindow};
+
+use crate::site::SITE;
 
 const FAIL: &str = "Key store unavailable";
 
-fn service(window: &WebviewWindow, kind: &str) -> Result<String, &'static str> {
+/// The key store entry for a kind of key. It is named after the hosted site so that keys saved by
+/// versions that loaded the site still work. Only bundled content can call these commands.
+fn service(kind: &str) -> Result<String, &'static str> {
     if !matches!(kind, "youtube" | "gemini" | "ai" | "anthropic") {
         return Err("Invalid key type");
     }
-    let WebviewUrl::External(url) = &window.app_handle().config().app.windows[0].url else {
-        return Err(FAIL);
-    };
-    if url.scheme() != "https" || window.url().map_err(|_| FAIL)?.origin() != url.origin() {
-        return Err(FAIL);
-    }
-    Ok(format!("Jubeline:{}", url.origin().ascii_serialization()))
+    Ok(format!("Jubeline:{SITE}"))
 }
 
 #[tauri::command]
-pub fn read_key(window: WebviewWindow, kind: String) -> Result<String, &'static str> {
-    let name = service(&window, &kind)?;
+pub fn read_key(kind: String) -> Result<String, &'static str> {
+    let name = service(&kind)?;
     let entry = Entry::new(&name, &kind).map_err(|_| FAIL)?;
     match entry.get_secret() {
         Ok(bytes) => String::from_utf8(bytes).map_err(|_| FAIL),
@@ -28,8 +25,8 @@ pub fn read_key(window: WebviewWindow, kind: String) -> Result<String, &'static 
 }
 
 #[tauri::command]
-pub fn write_key(window: WebviewWindow, kind: String, key: String) -> Result<(), &'static str> {
-    let name = service(&window, &kind)?;
+pub fn write_key(kind: String, key: String) -> Result<(), &'static str> {
+    let name = service(&kind)?;
     let entry = Entry::new(&name, &kind).map_err(|_| FAIL)?;
     if key.is_empty() {
         return match entry.delete_credential() {
