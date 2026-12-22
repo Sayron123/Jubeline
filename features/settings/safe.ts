@@ -1,7 +1,7 @@
 import { defaults, type Cfg } from "./cfg.ts";
 
 export const names = {
-  play: "Play or pause",
+  play: "Start or pause",
   next: "Next",
   prev: "Previous",
   shf: "Shuffle",
@@ -13,14 +13,6 @@ export const names = {
 
 export type Action = keyof typeof names;
 export const actions = Object.keys(names) as Action[];
-export const choices = [
-  " ",
-  "arrowup",
-  "arrowdown",
-  "arrowleft",
-  "arrowright",
-  ..."abcdefghijklmnopqrstuvwxyz0123456789,./-=[]",
-];
 const labels: Record<string, string> = {
   " ": "Space",
   arrowup: "↑ Up",
@@ -33,8 +25,61 @@ export function label(key: string) {
   return labels[key] ?? key.toUpperCase();
 }
 
+/** Whether a saved value is a key the player can listen for: Space, an arrow, or one lowercase character. */
+function usable(key: unknown): key is string {
+  if (typeof key !== "string") return false;
+  return Object.hasOwn(labels, key) || (/^[^\s\p{C}\p{M}]$/u.test(key) && key === key.toLowerCase());
+}
+
+/** What a key press means while a shortcut is being recorded. */
+export type Press =
+  | { do: "set"; key: string }
+  | { do: "refuse"; why: string }
+  /** `wait`: a modifier or a held key. `leave`: Tab, which must still move the focus. */
+  | { do: "cancel" | "leave" | "wait" };
+
+const MODIFIERS = ["Shift", "Control", "Alt", "AltGraph", "Meta", "CapsLock", "NumLock", "ScrollLock", "Fn", "FnLock"];
+
+export function readPress(
+  ev: Pick<KeyboardEvent, "key" | "ctrlKey" | "altKey" | "metaKey" | "isComposing" | "repeat">,
+): Press {
+  if (ev.key === "Tab") return { do: "leave" };
+  if (ev.repeat || MODIFIERS.includes(ev.key)) return { do: "wait" };
+  if (ev.key === "Escape") return { do: "cancel" };
+  // The player ignores these combinations, so such a shortcut would never run.
+  if (ev.ctrlKey || ev.altKey || ev.metaKey)
+    return { do: "refuse", why: "Your browser and system use Ctrl, Alt and Cmd combinations. Press one key on its own." };
+  if (ev.key === "Enter") return { do: "refuse", why: "Enter presses the selected button. Press another key." };
+  if (ev.isComposing || ["Dead", "Process", "Unidentified"].includes(ev.key))
+    return { do: "refuse", why: "This key can’t be read on its own. Press another key." };
+  const key = ev.key.toLowerCase();
+  if (usable(key)) return { do: "set", key };
+  const name = ev.key.replace(/([a-z])([A-Z])/g, "$1 $2");
+  return { do: "refuse", why: `Your browser or system uses ${name}. Press another key.` };
+}
+
+/**
+ * Keeps every saved shortcut that works. An unknown key, or one already used by an earlier action, is
+ * replaced on its own: by that action's default, or by a free key when the default is taken.
+ */
+function cleanKeys(raw: unknown): Cfg["keys"] {
+  const saved = Object(raw) as Record<Action, unknown>;
+  const kept = new Map<Action, string>();
+  const free = (key: unknown): key is string => usable(key) && ![...kept.values()].includes(key);
+  for (const act of actions) if (free(saved[act])) kept.set(act, saved[act]);
+  const spare = [...Object.values(defaults.keys), ..."abcdefghijklmnopqrstuvwxyz"];
+  for (const act of actions) if (!kept.has(act)) kept.set(act, [defaults.keys[act], ...spare].find(free)!);
+  return Object.fromEntries(actions.map((act) => [act, kept.get(act)])) as Cfg["keys"];
+}
+
 export function conflict(keys: Cfg["keys"], act: Action, key: string) {
   return actions.find((other) => other !== act && keys[other] === key);
+}
+
+/** Gives `act` this key. An action that already had it takes over the old key of `act`, so none is left without one. */
+export function assign(keys: Cfg["keys"], act: Action, key: string): Cfg["keys"] {
+  const other = conflict(keys, act, key);
+  return { ...keys, ...(other && { [other]: keys[act] }), [act]: key };
 }
 
 export function safeUrl(raw: string) {
@@ -66,8 +111,6 @@ export function clean(raw: unknown): Cfg {
   const cfg = (raw ?? {}) as Partial<Cfg>;
   const mas = cfg.mas ?? defaults.mas;
   const accent = color(cfg.accent, defaults.accent);
-  const keys = Object.fromEntries(actions.map((act) => [act, cfg.keys?.[act]])) as Cfg["keys"];
-  const valid = actions.every((act) => choices.includes(keys[act]) && !conflict(keys, act, keys[act]));
   return {
     puff: bool(cfg.puff, true),
     ai: bool(cfg.ai, true),
@@ -82,7 +125,7 @@ export function clean(raw: unknown): Cfg {
     amodel: /^[\w.-]{3,80}$/.test(text(cfg.amodel)) ? text(cfg.amodel) : defaults.amodel,
     url: safeUrl(text(cfg.url)) ? text(cfg.url) : defaults.url,
     model: text(cfg.model, defaults.model),
-    keys: valid ? keys : defaults.keys,
+    keys: cleanKeys(cfg.keys),
     top: cfg.top === true,
     thm: cfg.thm === "light" || cfg.thm === "system" ? cfg.thm : "dark",
     accent,

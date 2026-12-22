@@ -1,6 +1,6 @@
 # Get your API keys
 
-Jubeline works without keys, with shared daily limits. Your own keys lift those limits. Add them in **Settings > AI**. They stay on your device.
+Jubeline works without keys, with shared daily limits. Your own keys lift those limits. Add them in **Settings > AI > Use your own keys (optional)**. They stay on your device.
 
 ## YouTube API key
 
@@ -8,13 +8,13 @@ Jubeline works without keys, with shared daily limits. Your own keys lift those 
 2. Go to **APIs & Services > Library**, search for **YouTube Data API v3** and select **Enable**.
 3. Go to **APIs & Services > Credentials**, select **Create credentials > API key**.
 4. Under the key's restrictions, limit it to **YouTube Data API v3**.
-5. Paste the key into **Settings > AI > YouTube API key**.
+5. Paste the key into **Settings > AI > Use your own keys (optional) > YouTube API key**.
 
 Search costs quota from your project, 10,000 units a day by default.
 
 ## AI API key
 
-Pick the provider in **Settings > AI > AI API key**.
+Pick the provider in **Settings > AI > Use your own keys (optional) > AI provider**.
 
 **Gemini**
 

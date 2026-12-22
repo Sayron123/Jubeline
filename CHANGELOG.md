@@ -27,6 +27,12 @@
 - Google and GitHub sign-in opens in your browser and brings you back to the app. Picked the wrong one? Go back to the app and pick again.
 - Desktop runs one copy at a time. Opening Jubeline again brings the open window to the front.
 
+### Settings
+
+- Switch account keeps you signed in until another account signs in. Cancel, a wrong password or a provider error changes nothing.
+- Set a shortcut by pressing the key. If it is already used, you can swap the two keys or keep the old one. One bad saved key no longer resets the others.
+- The AI tab shows whether YouTube and Gemini use the built-in key or yours. Your own keys moved to an optional section.
+
 ### Player
 
 - Moved playback to `/player` and retained the existing login, remote, library sync, Puff commands and install flow.

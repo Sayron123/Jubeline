@@ -4,7 +4,7 @@ These are the defaults while the player has focus. Click outside a text field be
 
 | Key   | Action            |
 | ----- | ----------------- |
-| Space | Play or pause     |
+| Space | Start or pause    |
 | N     | Next track        |
 | P     | Previous track    |
 | S     | Toggle shuffle    |
@@ -13,6 +13,6 @@ These are the defaults while the player has focus. Click outside a text field be
 | ↓     | Lower volume      |
 | M     | Mute or unmute    |
 
-In **Settings → Shortcuts**, choose a replacement key in the action’s drop-down. Pick a different key if you see a conflict. Use **Reset** to restore the defaults.
+In **Settings → Shortcuts**, select the key next to an action, then press the new one. Escape cancels. If another action already uses that key, you can swap the two keys or keep the old one. Keys that your browser or system needs, such as Enter, F5 or Ctrl combinations, can’t be used. **Reset to defaults** restores the table above.
 
 Desktop builds also register system media keys. Another app may already have claimed them.

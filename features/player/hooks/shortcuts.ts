@@ -1,10 +1,13 @@
-import { useEffect } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import type { Cfg } from "@/features/settings/cfg";
 
 type Action = keyof Cfg["keys"];
 
+const nothing = () => null;
+
+/** Runs player actions from the keyboard, and from the desktop app's media keys. */
 export function useShortcuts(keys: Cfg["keys"], actions: Record<Action, () => void>) {
-  useEffect(() => {
+  const listen = useCallback(() => {
     function key(ev: KeyboardEvent) {
       if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.isComposing || ev.defaultPrevented) return;
       const el = ev.target as HTMLElement;
@@ -16,6 +19,8 @@ export function useShortcuts(keys: Cfg["keys"], actions: Record<Action, () => vo
       if (!ev.repeat || action === "up" || action === "down") actions[action]();
     }
     function media(ev: Event) {
+      // A media key pressed while Settings records a shortcut must not start the music.
+      if (document.querySelector("[data-recording]")) return;
       const action = (ev as CustomEvent<Action>).detail;
       if (["play", "prev", "next"].includes(action)) actions[action]();
     }
@@ -26,4 +31,5 @@ export function useShortcuts(keys: Cfg["keys"], actions: Record<Action, () => vo
       window.removeEventListener("jubeline-media", media);
     };
   }, [keys, actions]);
+  useSyncExternalStore(listen, nothing, nothing);
 }

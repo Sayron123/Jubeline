@@ -2,28 +2,16 @@ import { useState } from "react";
 import type { Auth } from "@/features/auth/auth";
 import { writeKey } from "@/features/auth/keys";
 import { getSupabase } from "@/features/auth/supabase";
-import { OWNER_KEY } from "@/features/plist/use-sync";
 import { api } from "@/shared/lib/site";
-import { cacheKey } from "./provider";
+import { clearLocal, startSwitch } from "./switch";
 
 export type Leave = "local" | "global" | "switch" | "delete";
-
-function clear(id: string, removeLibrary: boolean) {
-  try {
-    localStorage.removeItem(cacheKey(id));
-    if (!removeLibrary) return;
-    localStorage.removeItem("jubeline:v1:" + id);
-    if (localStorage.getItem(OWNER_KEY) === id) {
-      localStorage.removeItem("jubeline:v1");
-      localStorage.removeItem(OWNER_KEY);
-    }
-  } catch {}
-}
 
 export function useLeave(auth: Auth, beforeLeave?: () => Promise<boolean>) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
 
+  /** "switch" only opens the sign-in screen. The session ends when another account signs in there. */
   async function leave(mode: Leave) {
     const sb = getSupabase();
     const id = auth.usr?.id;
@@ -35,6 +23,11 @@ export function useLeave(auth: Auth, beforeLeave?: () => Promise<boolean>) {
       const { data } = await sb.auth.getSession();
       if (!data.session || data.session.user.id !== id) {
         setMsg("Your session changed. Reload this page.");
+        return;
+      }
+      if (mode === "switch") {
+        if (startSwitch(data.session, removeLibrary)) window.location.assign("/login");
+        else setMsg("Couldn’t open the sign-in screen. Allow site storage in your browser and try again.");
         return;
       }
       if (mode === "delete") {
@@ -53,8 +46,8 @@ export function useLeave(auth: Auth, beforeLeave?: () => Promise<boolean>) {
         setMsg("Couldn’t sign out everywhere. Try again when connected.");
         return;
       }
-      clear(id, removeLibrary);
-      window.location.assign(mode === "switch" ? "/login" : "/player");
+      clearLocal(id, removeLibrary);
+      window.location.assign("/player");
     } catch {
       setMsg("Couldn’t finish the request. Check your connection and try again.");
     } finally {

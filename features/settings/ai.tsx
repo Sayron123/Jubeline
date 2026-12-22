@@ -1,30 +1,25 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Btn, Inp, Sel, Sw } from "@/shared/ui";
-import { Pick } from "@/shared/ui/pick";
+import { useCallback, useState, type FormEvent } from "react";
+import { Btn, Chip, Inp, Sw } from "@/shared/ui";
 import { Link } from "@/shared/nav";
 import { readKey, writeKey, type Kind } from "@/features/auth/keys";
 import { desktop } from "@/features/dev/bridge";
 import { localOk, testModel } from "@/features/puff/local";
-import type { Cfg } from "./cfg";
-import { Field } from "./field";
+import { api } from "@/shared/lib/site";
+import { Choice, Field } from "./field";
+import { keyNote, keyStatus, type Found } from "./key-status";
 import { useCfg } from "./provider";
 import { safeUrl } from "./safe";
 
 const KEY_NAMES: Record<Kind, string> = { gemini: "Gemini", youtube: "YouTube", ai: "AI", anthropic: "Anthropic" };
 
-function ApiKey({ kind }: { kind: Kind }) {
-  const [stored, setStored] = useState(false);
+/** @param stored - whether this device has a key, undefined while checking, null when storage can't be read */
+function ApiKey({ kind, stored, onStored }: { kind: Kind; stored: Found; onStored: (stored: boolean) => void }) {
   const [value, setValue] = useState("");
-  const [busy, setBusy] = useState(true);
-  const [msg, setMsg] = useState("");
+  const [saving, setBusy] = useState(false);
+  const [shown, setMsg] = useState("");
   const name = KEY_NAMES[kind];
-
-  useEffect(() => {
-    readKey(kind)
-      .then((key) => setStored(!!key))
-      .catch(() => setMsg("Key storage is unavailable."))
-      .finally(() => setBusy(false));
-  }, [kind]);
+  const busy = saving || stored === undefined;
+  const msg = shown || (stored === null ? "Key storage is unavailable." : "");
 
   async function save(key: string) {
     if (key && !/^[-\w]{10,256}$/.test(key)) {
@@ -34,7 +29,7 @@ function ApiKey({ kind }: { kind: Kind }) {
     setBusy(true);
     try {
       await writeKey(kind, key);
-      setStored(!!key);
+      onStored(!!key);
       setValue("");
       setMsg(key ? "Saved on this device." : "Key removed.");
     } catch {
@@ -56,7 +51,7 @@ function ApiKey({ kind }: { kind: Kind }) {
         <Inp
           type="password"
           value={value}
-          placeholder={stored ? "Saved · enter a replacement" : kind === "ai" || kind === "anthropic" ? "Paste your key" : "Use shared limits"}
+          placeholder={stored ? "Saved · enter a replacement" : "Paste your key"}
           autoComplete="off"
           spellCheck={false}
           required
@@ -92,6 +87,7 @@ function Endpoint({ local = false }: { local?: boolean }) {
   const [model, setModel] = useState(cfg.model);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const preset = PRESETS.find((p) => p.url === url.trim());
 
   async function submit(ev: FormEvent<HTMLFormElement>) {
     ev.preventDefault();
@@ -124,26 +120,21 @@ function Endpoint({ local = false }: { local?: boolean }) {
   return (
     <form onSubmit={submit}>
       {local && (
-        <label className="pref-stack">
-          Service
-          <Sel
-            value=""
-            onChange={(ev) => {
-              const hit = PRESETS.find((p) => p.url === ev.target.value);
-              if (!hit) return;
-              setUrl(hit.url);
-              setModel(hit.model);
-              setMsg("");
-            }}
-          >
-            <option value="">Pick a service…</option>
-            {PRESETS.map((p) => (
-              <option key={p.url} value={p.url}>
-                {p.name}
-              </option>
-            ))}
-          </Sel>
-        </label>
+        <Choice
+          name="Service"
+          value={preset?.url ?? ""}
+          onChange={(id) => {
+            const hit = PRESETS.find((p) => p.url === id);
+            if (!hit) return;
+            setUrl(hit.url);
+            setModel(hit.model);
+            setMsg("");
+          }}
+          options={[
+            ...(preset ? [] : [{ id: "", name: "Other", disabled: true }]),
+            ...PRESETS.map((p) => ({ id: p.url, name: p.name })),
+          ]}
+        />
       )}
       <label className="pref-stack">
         {local ? "Base URL" : "Custom text-to-speech URL"}
@@ -251,95 +242,133 @@ function Model() {
   );
 }
 
+const TONES = [
+  { id: "friendly", name: "Friendly" },
+  { id: "short", name: "Short" },
+  { id: "playful", name: "Playful" },
+  { id: "plain", name: "Plain" },
+] as const;
+
+const PROVIDERS = {
+  gemini: { name: "Gemini", key: "gemini" },
+  anthropic: { name: "Anthropic", key: "anthropic" },
+  compat: { name: "OpenAI, Groq, OpenRouter or Ollama", key: "ai" },
+} as const;
+type Provider = keyof typeof PROVIDERS;
+
 export default function Ai() {
   const { cfg, setCfg } = useCfg();
-  const provider = cfg.local && localOk() ? cfg.prov : "gemini";
+  const provider: Provider = cfg.local && localOk() ? cfg.prov : "gemini";
+  const { name: aiName, key: aiKey } = PROVIDERS[provider];
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
-  useEffect(() => {
+  /** Keys saved on this device. */
+  const [own, setOwn] = useState<Partial<Record<Kind, Found>>>({});
+  /** Keys the server has. Undefined while checking, null when the server didn't say. */
+  const [built, setBuilt] = useState<{ youtube: boolean; gemini: boolean } | null>();
+
+  /** Browsers load their voices late, so this keeps the list current while the tab is open. */
+  const watchVoices = useCallback(() => {
     const speech = window.speechSynthesis;
-    if (!speech) return;
-    const list = () => setVoices(speech.getVoices());
-    list();
-    speech.addEventListener("voiceschanged", list);
-    return () => speech.removeEventListener("voiceschanged", list);
+    // Some browsers list one voice twice, and the dropdown needs unique ids.
+    const list = () => setVoices([...new Map(speech.getVoices().map((v) => [v.voiceURI, v])).values()]);
+    if (speech) list();
+    speech?.addEventListener("voiceschanged", list);
+    return () => speech?.removeEventListener("voiceschanged", list);
   }, []);
+
+  const checkServer = useCallback(() => {
+    let live = true;
+    api("/api/health", { signal: AbortSignal.timeout(8000) })
+      .then((res) => res.json())
+      .then(({ keys }) => (typeof keys?.youtube === "boolean" && typeof keys.gemini === "boolean" ? keys : null))
+      .catch(() => null)
+      .then((keys) => live && setBuilt(keys));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  /** Runs again when the provider changes. Reads only the keys in use, as a desktop system may ask before each one. */
+  const checkDevice = useCallback(() => {
+    let live = true;
+    for (const kind of ["youtube", aiKey] as const)
+      readKey(kind).then(
+        (key) => live && setOwn((prev) => ({ ...prev, [kind]: !!key })),
+        () => live && setOwn((prev) => ({ ...prev, [kind]: null })),
+      );
+    return () => {
+      live = false;
+    };
+  }, [aiKey]);
+
+  const keep = (kind: Kind) => (stored: boolean) => setOwn((prev) => ({ ...prev, [kind]: stored }));
 
   return (
     <>
-      <h3>Puff</h3>
+      <h3 ref={watchVoices}>Puff</h3>
       <Field name="Puff" hint="Mascot and chat">
         <Sw checked={cfg.puff} onChange={(ev) => setCfg({ puff: ev.target.checked })} />
       </Field>
       <Field name="AI replies" hint="Off keeps simple commands only">
         <Sw checked={cfg.ai} onChange={(ev) => setCfg({ ai: ev.target.checked })} />
       </Field>
-      <Field name="Tone">
-        <Sel value={cfg.tone} onChange={(ev) => setCfg({ tone: ev.target.value as Cfg["tone"] })}>
-          <option value="friendly">Friendly</option>
-          <option value="short">Short</option>
-          <option value="playful">Playful</option>
-          <option value="plain">Plain</option>
-        </Sel>
-      </Field>
-      <Field name="System voice">
-        <Sel value={cfg.voice} onChange={(ev) => setCfg({ voice: ev.target.value })}>
-          <option value="">Off</option>
-          {cfg.voice && !voices.some((voice) => voice.voiceURI === cfg.voice) && (
-            <option disabled value={cfg.voice}>
-              Unavailable voice
-            </option>
-          )}
-          {voices.map((voice, i) => (
-            <option key={voice.voiceURI + i} value={voice.voiceURI}>
-              {voice.name} · {voice.lang}
-            </option>
-          ))}
-        </Sel>
-      </Field>
+      <Choice name="Tone" value={cfg.tone} onChange={(tone) => setCfg({ tone })} options={[...TONES]} />
+      <Choice
+        name="System voice"
+        value={cfg.voice}
+        onChange={(voice) => setCfg({ voice })}
+        options={[
+          { id: "", name: "Off" },
+          ...(cfg.voice && !voices.some((v) => v.voiceURI === cfg.voice)
+            ? [{ id: cfg.voice, name: "Unavailable voice", disabled: true }]
+            : []),
+          ...voices.map((v) => ({ id: v.voiceURI, name: `${v.name} · ${v.lang}` })),
+        ]}
+      />
       <Endpoint />
-      <h3>AI API key</h3>
-      <small>
-        Your own keys use your provider’s quota and skip the shared limits. They stay in{" "}
-        {desktop() ? "the operating system’s secure store" : "this browser’s local storage"}. Use HTTPS and remove them
-        before sharing this device.
+      <h3 ref={checkServer}>API keys</h3>
+      <small ref={checkDevice} role="status">
+        {keyNote(built)}
       </small>
-      <div>
-        <Link className="btn" href="/docs/keys" target="_blank" rel="noopener">
-          How to get your API keys
-        </Link>
+      <div className="pref-field">
+        <span>
+          YouTube<small>Search and playlists</small>
+        </span>
+        <Chip>{keyStatus(own.youtube, built && built.youtube)}</Chip>
       </div>
       <div className="pref-field">
-        <span>AI provider</span>
-        <Pick
-          label="AI provider"
+        <span>
+          {aiName}
+          <small>Puff’s AI replies</small>
+        </span>
+        <Chip>
+          {cfg.puff && cfg.ai ? keyStatus(own[aiKey], provider === "gemini" ? built && built.gemini : false) : "AI replies off"}
+        </Chip>
+      </div>
+      <details className="pref-more">
+        <summary>Use your own keys (optional)</summary>
+        <p className="pref-lead">Your own key uses your quota with the provider, so Jubeline’s shared daily limits don’t apply.</p>
+        <small>
+          Keys stay in {desktop() ? "the operating system’s secure store" : "this browser’s local storage"} and need
+          HTTPS. Remove them before you share this device.{" "}
+          <Link href="/docs/keys" target="_blank" rel="noopener">
+            How to get your API keys
+          </Link>
+        </small>
+        <ApiKey kind="youtube" stored={own.youtube} onStored={keep("youtube")} />
+        <Choice
+          name="AI provider"
           value={provider}
           onChange={(id) => setCfg(id === "gemini" ? { local: false } : { local: true, prov: id })}
-          options={[
-            { id: "gemini", name: "Gemini" },
-            ...(localOk()
-              ? [
-                  { id: "anthropic" as const, name: "Anthropic" },
-                  { id: "compat" as const, name: "OpenAI, Groq, OpenRouter or Ollama" },
-                ]
-              : []),
-          ]}
+          options={(localOk() ? (["gemini", "anthropic", "compat"] as const) : (["gemini"] as const)).map((id) => ({
+            id: id as Provider,
+            name: PROVIDERS[id].name,
+          }))}
         />
-      </div>
-      {provider === "anthropic" ? (
-        <>
-          <ApiKey kind="anthropic" />
-          <Model />
-        </>
-      ) : provider === "compat" ? (
-        <>
-          <ApiKey kind="ai" />
-          <Endpoint local />
-        </>
-      ) : (
-        <ApiKey kind="gemini" />
-      )}
-      <h3>YouTube API key</h3>
-      <ApiKey kind="youtube" />
+        <ApiKey key={aiKey} kind={aiKey} stored={own[aiKey]} onStored={keep(aiKey)} />
+        {provider === "anthropic" && <Model />}
+        {provider === "compat" && <Endpoint local />}
+      </details>
     </>
   );
 }

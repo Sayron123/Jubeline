@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Btn, Inp } from "@/shared/ui";
+import { Trash2 } from "lucide-react";
+import { Btn, Icn, Inp } from "@/shared/ui";
 import { NewPasswordForm } from "@/features/auth/form";
 import type { SessionActions } from "./leave";
 
@@ -32,8 +33,8 @@ export default function Account({ auth, leave, busy }: SessionActions) {
         </Btn>
       </div>
       <small>
-        Unsynced library changes can stay in this account’s local cache. Remove personal API keys in AI before sharing
-        this device.
+        Switching keeps you signed in until you sign in to another account. Library changes that haven’t synced stay
+        here. Remove your own API keys in AI before you share this device.
       </small>
       {provider === "email" && (
         <>
@@ -46,7 +47,9 @@ export default function Account({ auth, leave, busy }: SessionActions) {
         </>
       )}
       <details className="pref-danger">
-        <summary>Delete account</summary>
+        <summary>
+          <Icn icon={Trash2} size={16} /> Delete account
+        </summary>
         <p>
           This permanently deletes your account, library, settings, sessions and phone pairings. Saved API keys will be
           removed from this device. Other local files stay on your devices.
@@ -56,7 +59,7 @@ export default function Account({ auth, leave, busy }: SessionActions) {
           <Inp autoComplete="off" value={confirm} onChange={(ev) => setConfirm(ev.target.value)} />
         </label>
         <Btn disabled={busy || confirm !== "DELETE"} onClick={() => leave("delete")}>
-          Delete account
+          <Icn icon={Trash2} size={16} /> Delete account
         </Btn>
       </details>
     </>
