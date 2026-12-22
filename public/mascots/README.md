@@ -82,6 +82,7 @@ Pengu is not a Puff-style sheet. His sheets were recorded from the owner's own M
 - Frames are square, 192 x 192, and go left to right in 10 columns, then down. Every frame lasts `ms / frames` (about 24 a second) and each loop is seamless, so nothing is blended.
 - `idle`, `chill`, `pillow`, `sunshine`, `sleep`, `guitar`, `walk` and `jump` (`<name>.webp`). With the default choice he does `idle`, `guitar` while music plays, `sunshine` while Puff speaks, `pillow` while it thinks and `sleep` while it rests. A chosen animation plays while idle or while music plays.
 - `look.webp`: 16 frames of `idle` looking around. Frame n looks n x 22.5 degrees clockwise from up. Used by Follow cursor, while idle with the default chosen.
+- `picker.webp`: the small pictures for the Settings buttons, one row of 96 x 96 squares in the order of `PENGU_MOVES`, so Settings does not load the sheets. Add a square when adding an animation.
 - Only the sheet that is needed is loaded, and at most two are held in memory (the one playing and the one arriving).
 - The code reads the same numbers from `PENGU_MOVES` in `features/mas/prefs.ts`. A test compares them with `pengu.json` and the file sizes, so change both together.
 - `chill.webp` in this folder's parent stays for the player's start screen and Settings.

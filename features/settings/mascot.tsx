@@ -2,19 +2,17 @@ import { useCallback, useState } from "react";
 import { Btn, Seg, Slider, Sw } from "@/shared/ui";
 import { MascotArt } from "@/features/mas/mas";
 import { MOVES } from "@/features/mas/sprite";
-import { ACCESSORIES, COLORS, PENGU_COLUMNS, PENGU_MOVES, SPRITES, clearUpload, loadManifest, loadUpload, moveOf, saveUpload, shownMove } from "@/features/mas/prefs";
+import { ACCESSORIES, COLORS, PENGU_MOVES, SPRITES, clearUpload, loadManifest, loadUpload, moveOf, saveUpload, shownMove } from "@/features/mas/prefs";
 import type { Cfg } from "./cfg";
 import { useCfg } from "./provider";
 import { Choice, Colors, Field } from "./field";
 
-/** One frame from the middle of a Pengu sheet, as a background. */
-function still({ id, frames }: (typeof PENGU_MOVES)[number]) {
-  const frame = Math.floor(frames / 2);
-  const rows = Math.ceil(frames / PENGU_COLUMNS);
+/** A small picture of each Pengu animation: one row of squares in the order of PENGU_MOVES. */
+function still(index: number) {
   return {
-    backgroundImage: `url(/mascots/pengu/${id}.webp)`,
-    backgroundSize: `${PENGU_COLUMNS * 100}% ${rows * 100}%`,
-    backgroundPosition: `${((frame % PENGU_COLUMNS) * 100) / (PENGU_COLUMNS - 1)}% ${rows > 1 ? (Math.floor(frame / PENGU_COLUMNS) * 100) / (rows - 1) : 0}%`,
+    backgroundImage: "url(/mascots/pengu/picker.webp)",
+    backgroundSize: `${PENGU_MOVES.length * 100}% 100%`,
+    backgroundPosition: `${(index * 100) / (PENGU_MOVES.length - 1)}% 0`,
   };
 }
 
@@ -125,13 +123,13 @@ export default function Mascot() {
           </div>
           <p className="mas-note">What the mascot does while you relax or listen.</p>
           <div className="mas-moves" role="group" aria-label="Animation while you relax or listen">
-            {(pengu ? PENGU_MOVES : MOVES).map((m) => (
+            {(pengu ? PENGU_MOVES : MOVES).map((m, index) => (
               <button key={m.id} type="button" aria-pressed={shownMove(mas.skin, mas.move) === m.id} onClick={() => set({ move: m.id })}>
                 <span
                   aria-hidden="true"
                   className={pengu ? "square" : undefined}
                   style={{
-                    ...(pengu ? still(m as (typeof PENGU_MOVES)[number]) : {
+                    ...(pengu ? still(index) : {
                       backgroundImage: `url(/mascots/${SPRITES[mas.skin]}/${mas.headphones ? "sheet" : "sheet-bare"}.webp)`,
                       backgroundPosition: `${(100 * 1) / 7}% ${(100 * ("n" in m ? m.n : 0)) / 10}%`,
                     }),

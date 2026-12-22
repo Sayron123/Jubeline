@@ -221,5 +221,8 @@ test("pengu.json matches the files, and every picker choice has an animation", (
   assert.equal(Object.keys(json.animations).length, PENGU_MOVES.length);
   assert.equal(json.look.frames, PENGU_LOOK);
   sheet(json.look.file, json.look.frames);
+  // The picker's pictures: one square per choice, in order.
+  const [pw, ph] = size(readFileSync(new URL("picker.webp", dir)));
+  assert.equal(pw, PENGU_MOVES.length * ph);
   for (const anim of Object.values(PENGU_STATE)) assert.ok(json.animations[anim], anim);
 });
