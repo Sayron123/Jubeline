@@ -20,6 +20,17 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.sayron123.jubeline</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.sayron123.jubeline</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Record up to eight seconds of audio for Puff voice commands. The recording goes to Gemini through Jubeline.</string>
 	<key>LSRequiresIPhoneOS</key>

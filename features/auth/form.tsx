@@ -32,7 +32,8 @@ export default function SignInForm({ auth, google = true }: Props) {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [shown, setMsg] = useState<{ text: string; bad: boolean } | null>(null);
-  const msg = shown ?? (auth.problem ? { text: "Sign-in problem: " + auth.problem, bad: true } : null);
+  const problem = auth.browser.problem || (auth.problem && "Sign-in problem: " + auth.problem);
+  const msg = shown ?? (problem ? { text: problem, bad: true } : null);
 
   const done = (r: { err?: string; notice?: string }) => setMsg(r.err ? { text: r.err, bad: true } : r.notice ? { text: r.notice, bad: false } : null);
 
@@ -49,6 +50,7 @@ export default function SignInForm({ auth, google = true }: Props) {
   };
 
   const oauth = async (start: () => Promise<string | null>) => {
+    setMsg(null);
     const err = await start();
     if (err) setMsg({ text: err, bad: true });
   };
@@ -74,6 +76,16 @@ export default function SignInForm({ auth, google = true }: Props) {
             <GitHubLogo />
             Continue with GitHub
           </button>
+          {auth.browser.step !== "idle" && (
+            <div className="notice auth-links" role="status">
+              {auth.browser.step === "waiting" ? "Finish signing in in your browser." : "Signing you in…"}
+              {auth.browser.step === "waiting" && (
+                <button type="button" className="link-btn" onClick={auth.cancelBrowser}>
+                  Cancel
+                </button>
+              )}
+            </div>
+          )}
           <p className="hint divider">or with email</p>
         </>
       )}

@@ -50,3 +50,15 @@ export function move<T>(list: T[], from: number, to: number, cur: number): { lis
   else if (from > cur && to <= cur) c += 1;
   return { list: next, current: c };
 }
+
+/**
+ * Where the first song of `soon` ("Start next", latest first) is in the queue, or null.
+ * Songs match by reference, so one that moved is still found and one that was removed is not.
+ */
+export function soonIndex<T>(soon: T[], list: T[]): number | null {
+  for (const item of soon) {
+    const i = list.indexOf(item);
+    if (i >= 0) return i;
+  }
+  return null;
+}

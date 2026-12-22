@@ -4,9 +4,15 @@
 
 ## Listen and save
 
-Play a result now or add it to the queue. Reorder tracks with the move controls. Remove a track to skip it in this queue. Save a playlist to use the same order again later. Expand a saved playlist to move or remove individual tracks. Use **Play** to switch to that playlist or **Add to queue** to keep the current queue.
+Use **Start** on a result to hear it now, or **Add to queue** to keep the current song going. The Queue view has its own search: **Add to queue** puts a song at the end and **Start next** puts it after the current song. Neither one stops, restarts or starts playback. Reorder tracks with the move controls. Remove a track to skip it in this queue.
 
-Select the heart to like a song. You can return to previous plays through history. The library keeps up to 200 recent plays.
+Select the heart to like a song. You can return to earlier songs through history. A song that loops is listed once until a different song plays. The library keeps up to 200 recent plays.
+
+## Playlists
+
+A playlist works like a folder. Create one by name, open it, and add songs whenever you like: search inside it, or use **Add to playlist** in Search, Queue, Likes or History. A song that is already there is skipped. Inside a playlist you can rename it, reorder or remove songs, and delete it. **Start all** replaces the queue with the playlist, and **Add all to queue** keeps the current queue. **Save queue as playlist** stores the songs you have queued.
+
+You can open and edit playlists offline, and changes sync later if you are signed in. The songs need a connection, because YouTube does not allow downloading them.
 
 ## Controls
 

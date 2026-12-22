@@ -1,4 +1,4 @@
-import { HISTORY_MAX } from "../../plist/merge.ts";
+import { mergeHistory } from "../../plist/merge.ts";
 import type { HistoryItem, Like, Plist, RepeatMode, Track } from "@/shared/lib/types";
 
 const KEY = "jubeline:v1";
@@ -63,7 +63,7 @@ export function load(id?: string): Saved {
             .map((l) => ({ track: l.track, liked: l.liked !== false, updatedAt: l.updatedAt }))
         : [],
       history: Array.isArray(d.history)
-        ? d.history.filter((h) => h && isTrack(h.track) && typeof h.at === "number").slice(0, HISTORY_MAX)
+        ? mergeHistory(d.history.filter((h) => h && isTrack(h.track) && typeof h.at === "number"), [])
         : [],
     };
   } catch {

@@ -43,10 +43,37 @@ test("history merges, de-duplicates, sorts newest first and caps at 200", () => 
   assert.equal(mergeHistory(many, [])[0].at, 299);
 });
 
-test("a song replayed within 10 seconds is one history entry", () => {
-  let h = addHistory([], { track: t("x"), at: 1000 });
-  h = addHistory(h, { track: t("x"), at: 5000 });
-  assert.equal(h.length, 1);
-  h = addHistory(h, { track: t("x"), at: 20000 });
-  assert.equal(h.length, 2);
+const at = (id: string, at: number): HistoryItem => ({ track: t(id), at });
+const plays = (list: HistoryItem[]) => list.map((h) => `${h.track.id}@${h.at}`);
+
+test("a looping song is one history entry, however long it loops", () => {
+  let h = addHistory([], at("x", 1000));
+  for (const later of [5000, 20_000, 3_600_000]) h = addHistory(h, at("x", later));
+  assert.deepEqual(plays(h), ["x@1000"]);
+});
+
+test("a song is logged again after a different song plays", () => {
+  let h = addHistory([], at("x", 1));
+  h = addHistory(h, at("y", 2));
+  h = addHistory(h, at("x", 3));
+  assert.deepEqual(plays(h), ["x@3", "y@2", "x@1"]);
+});
+
+test("two devices that sync agree on the same history", () => {
+  const a = [at("y", 40), at("x", 10)];
+  const b = [at("x", 20), at("w", 5)];
+  assert.deepEqual(plays(mergeHistory(a, b)), ["y@40", "x@10", "w@5"]);
+  assert.deepEqual(mergeHistory(a, b), mergeHistory(b, a));
+  const once = mergeHistory(a, b);
+  assert.deepEqual(mergeHistory(once, b), once);
+});
+
+test("different songs with the same time are not doubled", () => {
+  const both = [at("x", 1), at("y", 1)];
+  assert.equal(mergeHistory(both, [...both].reverse()).length, 2);
+});
+
+test("repeats do not use up the 200 entries", () => {
+  const loops = Array.from({ length: 300 }, (_, i) => at("x", 1000 + i));
+  assert.deepEqual(plays(mergeHistory(loops, [at("y", 1)])), ["x@1000", "y@1"]);
 });

@@ -4,6 +4,7 @@ import "@/app/globals.css";
 import "@/styles/tokens.css";
 import "@/styles/glass.css";
 import LoginScreen from "@/features/auth/login";
+import { listenForSignIn } from "@/features/auth/native";
 import NativeBar from "@/features/dev/bar";
 import Player from "@/features/player/ui/player";
 import RemoteApp from "@/features/remote/remote";
@@ -35,4 +36,7 @@ function App() {
   );
 }
 
-void bringOldData().then(() => createRoot(document.getElementById("root")!).render(<App />));
+void bringOldData().then(() => {
+  listenForSignIn();
+  createRoot(document.getElementById("root")!).render(<App />);
+});
