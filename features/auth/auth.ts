@@ -3,6 +3,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "./supabase";
+import { inApp, siteUrl } from "@/shared/lib/site";
 
 export type Auth = {
 
@@ -84,6 +85,8 @@ export function useAuth(): Auth {
   const signInWithProvider = useCallback(
     async (provider: "google" | "github") => {
       if (!sb) return "Login is not set up yet.";
+      // The provider sends people back to the hosted site, which would replace the app with the website.
+      if (inApp) return "Google and GitHub sign-in is not in the app yet. Use an email and password.";
       const { error: err } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin + window.location.pathname } });
       return err ? err.message : null;
     },
@@ -96,7 +99,7 @@ export function useAuth(): Auth {
     async (email: string, password: string): Promise<AuthResult> => {
       if (!sb) return { err: "Login is not set up yet." };
       if (password.length < MIN_PASSWORD) return { err: `Use at least ${MIN_PASSWORD} characters for the password.` };
-      const { data, error: err } = await sb.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin + "/login" } });
+      const { data, error: err } = await sb.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: siteUrl("/login") } });
       if (err) return { err: friendly(err.message) };
 
       if (data.user && (data.user.identities?.length ?? 1) === 0) return { err: "That email already has an account. Sign in instead." };
@@ -118,7 +121,7 @@ export function useAuth(): Auth {
     async (email: string): Promise<AuthResult> => {
       if (!sb) return { err: "Login is not set up yet." };
       if (!email.trim()) return { err: "Type your email first." };
-      const { error: err } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin + "/login" });
+      const { error: err } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: siteUrl("/login") });
       return err ? { err: friendly(err.message) } : { notice: "If that email has an account, a reset link is on its way." };
     },
     [sb],

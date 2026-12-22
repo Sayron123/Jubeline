@@ -7,6 +7,7 @@ import { MascotArt } from "@/features/mas/mas";
 import { useCfg } from "@/features/settings/provider";
 import { askLocal, localOk, speakReply } from "./local";
 import { authHeaders } from "@/features/auth/headers";
+import { api } from "@/shared/lib/site";
 import type { MascotState } from "@/features/mas/prefs";
 import type { PuffAction, PuffContext, PuffResponse } from "./types";
 
@@ -108,8 +109,7 @@ export default function PuffChat({ getContext, onActions, mood, onState, onStart
         aiOn && local && payload.message
           ? await askLocal(cfg, payload.message, getContext())
           : await (
-              await fetch("/api/puff", {
-                redirect: "error",
+              await api("/api/puff", {
                 method: "POST",
                 headers: { "content-type": "application/json", ...(await authHeaders(aiOn)) },
                 body: JSON.stringify({ ...payload, ai: aiOn, tone: cfg.tone, lang: cfg.lang, context: getContext() }),
@@ -140,8 +140,7 @@ export default function PuffChat({ getContext, onActions, mood, onState, onStart
     setBusy(true);
     stateCb.current("thinking");
     try {
-      const res = await fetch("/api/puff", {
-        redirect: "error",
+      const res = await api("/api/puff", {
         method: "POST",
         headers: { "content-type": "application/json", ...(await authHeaders(aiOn)) },
         body: JSON.stringify({ audio, transcribe: true, ai: aiOn, lang: cfg.lang }),

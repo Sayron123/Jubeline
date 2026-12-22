@@ -15,3 +15,23 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Effects
+
+Do not add `useEffect` or `useLayoutEffect`. Use, in this order:
+
+- a value worked out while rendering
+- the event handler that caused the change
+- `useSyncExternalStore` for browser state, stores and subscriptions
+- a `key` that resets a component's state
+- a React 19 ref callback that returns a cleanup, for work on a DOM node
+
+`shared/effects.test.ts` fails when the number of calls in `features/`, `app/` and `shared/` goes above 51.
+
+## Website and apps
+
+`app/` is the hosted website and API on Next.js. `spa/` is the UI bundled into the desktop and mobile apps, built with Vite. Both use `features/`, `shared/` and `styles/`, so code there must work in both:
+
+- Import `Link`, `usePath` and `Redirect` from `@/shared/nav`, never from `next/*`.
+- Call API routes with `api()` and build links to the hosted site with `siteUrl()`, both from `@/shared/lib/site`.
+- A new variable that the browser reads must also be listed in `spa/vite.config.ts`. Only public values belong there.

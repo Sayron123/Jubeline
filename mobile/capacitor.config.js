@@ -1,18 +1,11 @@
-const raw = (process.env.APP_URL || "").trim();
-if (!/^https:\/\/[\w.-]+(:\d+)?\/?$/i.test(raw)) {
-  throw new Error("Set APP_URL to a single HTTPS origin.");
-}
-
+// The UI is bundled from spa/dist, which `npm run sync:*` builds with APP_URL.
+// Changing the scheme or hostname changes the origin: people would lose their local data, and the API
+// would refuse the app until shared/lib/cors.ts lists the new one.
 module.exports = {
   appId: "com.sayron123.jubeline",
   appName: "Jubeline",
-  webDir: "shell",
+  webDir: "../spa/dist",
   loggingBehavior: "none",
-  server: {
-    url: new URL(raw).origin,
-    appStartPath: "/player",
-    cleartext: false
-  },
   android: { allowMixedContent: false },
   ios: { contentInset: "automatic" }
 };

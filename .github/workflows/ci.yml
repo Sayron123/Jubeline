@@ -26,3 +26,6 @@ jobs:
       - run: npm --prefix desktop test
       - run: npm --prefix mobile test
       - run: npm run build
+      - run: npm run build:app
+        env:
+          APP_URL: https://jubeline.vercel.app

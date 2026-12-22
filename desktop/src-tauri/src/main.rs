@@ -2,6 +2,7 @@
 
 mod imports;
 mod keys;
+mod site;
 
 use tauri::{Manager, WebviewWindow, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
@@ -32,13 +33,14 @@ fn main() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_window_state::Builder::default()
             .with_state_flags(StateFlags::SIZE | StateFlags::POSITION)
+            .with_denylist(&["old-data"])
             .build())
         .invoke_handler(tauri::generate_handler![
             minimize, close, drag, pin, keys::read_key, keys::write_key,
-            imports::folder, imports::choose_folder
+            imports::folder, imports::choose_folder, site::old_data
         ])
         .setup(|app| {
-            let window = app.get_webview_window("main").ok_or("Use npm run dev or npm run build with APP_URL")?;
+            let window = site::open_main(app.handle())?;
             let view = window.clone();
             window.on_window_event(move |ev| {
                 if matches!(ev, WindowEvent::Resized(_) | WindowEvent::Focused(_)) {

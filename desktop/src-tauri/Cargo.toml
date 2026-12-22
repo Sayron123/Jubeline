@@ -10,6 +10,7 @@ tauri-build = { version = "2.8.1", features = [] }
 tauri = { version = "2.13.1", features = [] }
 tauri-plugin-global-shortcut = "2.4.1"
 tauri-plugin-window-state = "2.5.1"
+tauri-plugin-opener = "2.7.3"
 rfd = { version = "0.17.2", default-features = false }
 keyring = { version = "3.6.3", features = ["apple-native", "windows-native"] }
 

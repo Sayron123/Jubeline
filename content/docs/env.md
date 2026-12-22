@@ -34,4 +34,6 @@ In Docker, provide the Supabase URL and public key at runtime. The image sets `D
 
 ## Native builds
 
-`APP_URL` points desktop and mobile builds at the HTTPS deployment. Keep credentials out of the URL.
+`APP_URL` is the HTTPS deployment that desktop and mobile apps call for search, Puff and account actions. Keep credentials out of the URL.
+
+The apps also need `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` when they are built. For the release workflow, add all three as repository variables.

@@ -3,6 +3,7 @@ import type { Auth } from "@/features/auth/auth";
 import { writeKey } from "@/features/auth/keys";
 import { getSupabase } from "@/features/auth/supabase";
 import { OWNER_KEY } from "@/features/plist/use-sync";
+import { api } from "@/shared/lib/site";
 import { cacheKey } from "./provider";
 
 export type Leave = "local" | "global" | "switch" | "delete";
@@ -37,7 +38,7 @@ export function useLeave(auth: Auth, beforeLeave?: () => Promise<boolean>) {
         return;
       }
       if (mode === "delete") {
-        const res = await fetch("/api/account", {
+        const res = await api("/api/account", {
           method: "DELETE",
           headers: { authorization: "Bearer " + data.session.access_token, "x-confirm-delete": id },
         });

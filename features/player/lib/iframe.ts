@@ -1,4 +1,4 @@
-
+import { FramedPlayer, needsFrame } from "./framed";
 
 export type YTPlayer = {
   loadVideoById(id: string): void;
@@ -15,20 +15,19 @@ export type YTPlayer = {
 
 export const YT_STATE = { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 } as const;
 
+export type YTOptions = {
+  width?: string | number;
+  height?: string | number;
+  playerVars?: Record<string, string | number>;
+  events?: {
+    onReady?: () => void;
+    onStateChange?: (e: { data: number }) => void;
+    onError?: (e: { data: number }) => void;
+  };
+};
+
 type YTNamespace = {
-  Player: new (
-    el: HTMLElement,
-    opts: {
-      width?: string | number;
-      height?: string | number;
-      playerVars?: Record<string, string | number>;
-      events?: {
-        onReady?: () => void;
-        onStateChange?: (e: { data: number }) => void;
-        onError?: (e: { data: number }) => void;
-      };
-    },
-  ) => YTPlayer;
+  Player: new (el: HTMLElement, opts: YTOptions) => YTPlayer;
 };
 
 declare global {
@@ -41,6 +40,7 @@ declare global {
 let loading: Promise<YTNamespace> | null = null;
 
 export function loadYouTubeApi(): Promise<YTNamespace> {
+  if (needsFrame()) return Promise.resolve({ Player: FramedPlayer });
   if (window.YT?.Player) return Promise.resolve(window.YT);
   if (loading) return loading;
   loading = new Promise((resolve, reject) => {

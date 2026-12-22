@@ -6,6 +6,7 @@ import type { PuffContext, PuffResponse } from "./types";
 import { parseBasic } from "./basic";
 import { authHeaders } from "@/features/auth/headers";
 import { readKey } from "@/features/auth/keys";
+import { api } from "@/shared/lib/site";
 
 export function localOk() {
   return (
@@ -90,10 +91,7 @@ export async function askLocal(cfg: Cfg, msg: string, ctx: PuffContext): Promise
   const basic = parseBasic(reply);
   if (!basic) return { reply, mode: "ai", actions: [], aiRemaining: null };
   if (basic.type !== "song") return { reply: basic.reply, mode: "basic", actions: [basic], aiRemaining: null };
-  const res = await fetch("/api/search?q=" + encodeURIComponent(basic.query), {
-    headers: await authHeaders(),
-    redirect: "error",
-  });
+  const res = await api("/api/search?q=" + encodeURIComponent(basic.query), { headers: await authHeaders() });
   const data = await res.json();
   const track = data.results?.[0];
   if (!track) return { reply: data.message ?? "No songs found.", mode: "basic", actions: [], aiRemaining: null };

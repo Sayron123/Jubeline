@@ -1,31 +1,27 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
-import { cfg } from "./cfg.mjs";
 
-test("the configured HTTPS origin owns the player and the only native capability", () => {
-  const { app, version } = cfg("https://player.example:8443/", "1.2.3");
-  assert.equal(version, "1.2.3");
-  assert.equal(app.windows[0].url, "https://player.example:8443/player");
-  assert.equal(app.windows[0].decorations, false);
-  const [acl] = app.security.capabilities;
-  assert.deepEqual(acl.remote.urls, ["https://player.example:8443/*"]);
+const conf = JSON.parse(readFileSync(new URL("./src-tauri/tauri.conf.json", import.meta.url), "utf8"));
+
+test("the window opens the bundled UI, never a website", () => {
+  assert.equal(conf.build.frontendDist, "../../spa/dist");
+  assert.equal(conf.build.devUrl, undefined);
+  const [win, ...more] = conf.app.windows;
+  assert.equal(more.length, 0);
+  assert.equal(win.url, "index.html");
+  assert.equal(win.decorations, false);
+});
+
+test("native commands are granted to bundled content only", () => {
+  const [acl, ...more] = conf.app.security.capabilities;
+  assert.equal(more.length, 0);
+  assert.equal(acl.local, true);
+  assert.equal(acl.remote, undefined);
+  assert.deepEqual(acl.windows, ["main"]);
   assert.deepEqual(acl.permissions, ["player-controls"]);
-  assert.equal(acl.local, false);
 });
 
-test("reject insecure URLs, wildcard hosts, credentials, paths and queries", () => {
-  for (const raw of [
-    "",
-    "http://example.org",
-    "https://*.example.org",
-    "https://me@example.org",
-    "https://example.org/play",
-    "https://example.org/?foo",
-  ]) {
-    assert.throws(() => cfg(raw));
-  }
-});
-
-test("a trailing newline from a pasted variable is ignored", () => {
-  assert.equal(cfg("https://player.example\n", "1.0.0").app.windows[0].url, "https://player.example/player");
+test("the Windows origin stays the one the API allows and local data is stored under", () => {
+  assert.equal(conf.app.windows[0].useHttpsScheme, true);
 });

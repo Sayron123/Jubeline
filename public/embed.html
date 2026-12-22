@@ -1,0 +1,59 @@
+<!doctype html>
+<!-- The YouTube player for the macOS and iOS apps. See features/player/lib/framed.ts. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="robots" content="noindex" />
+    <title>Jubeline player</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+      iframe { display: block; border: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="player"></div>
+    <script>
+      const allowed = ["loadVideoById", "playVideo", "pauseVideo", "seekTo", "setVolume"];
+      let player;
+
+      // The app's own origin can be opaque (tauri://), so replies can't name it. They only hold playback status.
+      function tell(type, data) {
+        const ready = !!player?.getPlayerState;
+        parent.postMessage(
+          {
+            type,
+            data,
+            ...(ready && {
+              state: player.getPlayerState(),
+              time: player.getCurrentTime() || 0,
+              duration: player.getDuration() || 0,
+              volume: player.getVolume(),
+            }),
+          },
+          "*",
+        );
+      }
+
+      window.onYouTubeIframeAPIReady = () => {
+        player = new YT.Player("player", {
+          width: "100%",
+          height: "100%",
+          playerVars: { playsinline: 1, rel: 0, controls: 1, origin: location.origin },
+          events: {
+            onReady: () => {
+              addEventListener("message", (ev) => {
+                if (ev.source === parent && allowed.includes(ev.data?.name)) player[ev.data.name](...ev.data.args);
+              });
+              setInterval(() => tell("tick"), 250);
+              tell("ready");
+            },
+            onStateChange: (ev) => tell("state", ev.data),
+            onError: (ev) => tell("error", ev.data),
+          },
+        });
+      };
+    </script>
+    <script src="https://www.youtube.com/iframe_api"></script>
+  </body>
+</html>

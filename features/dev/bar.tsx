@@ -1,13 +1,12 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import Link from "next/link";
+import { Link, usePath } from "@/shared/nav";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Minus, X } from "lucide-react";
 import { desktop, invoke } from "./bridge";
 
 export default function NativeBar() {
-  const path = usePathname();
+  const path = usePath();
   const [native, setNative] = useState(false);
   useEffect(() => setNative(desktop()), []);
   if (!native || path === "/player") return null;

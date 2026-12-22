@@ -1,6 +1,6 @@
 # Jubeline
 
-Jubeline is a compact YouTube music player with playlists, a phone remote and Puff, a voice and text assistant. The [web app](https://jubeline.vercel.app) is also the interface used by the desktop and mobile shells.
+Jubeline is a compact YouTube music player with playlists, a phone remote and Puff, a voice and text assistant. It runs as a [web app](https://jubeline.vercel.app) and as desktop and mobile apps that ship their own copy of the player.
 
 | Route | Use |
 | --- | --- |
@@ -22,7 +22,7 @@ npm run dev
 
 Open [the local player](http://localhost:3000/player). Without Supabase, use guest mode. Without shared provider keys, use personal keys on HTTPS or play tracks already saved on the device. The install script copies the Rive runtime to `public/vendor`.
 
-The App Router groups site and app pages under `app`. Shared UI, browser hooks and common libraries live in `shared`. Feature folders hold their own logic and tests. The user guides are Markdown files in [content/docs](content/docs). See [environment variables](content/docs/env.md) for the full list.
+The App Router groups site and app pages under `app`. Shared UI, browser hooks and common libraries live in `shared`. Feature folders hold their own logic and tests. `spa` bundles the same features with Vite for the desktop and mobile apps. The user guides are Markdown files in [content/docs](content/docs). See [environment variables](content/docs/env.md) for the full list.
 
 ## Configure the web service
 
@@ -50,7 +50,7 @@ The player keeps local copies and merges playlists and likes by modification tim
 
 The player keeps the YouTube iframe at least 200 by 200 pixels without a visual layer over it. On the web the header moves the player and the lower corner resizes it. Minimize or close switches to compact playback. Document Picture-in-Picture opens controls in a separate window on supported browsers. Keep the video tab open.
 
-Puff supports basic playback commands without a model. With Gemini enabled, messages or up to 60 seconds of recorded audio and the player context may go to Google. Free-tier data may be reviewed. Local models handle text directly from the browser using an OpenAI-compatible endpoint. The custom speech endpoint accepts a JSON POST with `text` and `lang` and returns audio. Both endpoints must allow the web origin. Read the [Puff guide](content/docs/puff.md), [settings guide](content/docs/settings.md) and [shortcuts](content/docs/shortcuts.md).
+Puff supports basic playback commands without a model. With Gemini enabled, messages or up to 60 seconds of recorded audio and the player context may go to Google. Free-tier data may be reviewed. Local models handle text directly from the browser using an OpenAI-compatible endpoint. The custom speech endpoint accepts a JSON POST with `text` and `lang` and returns audio. Both endpoints must allow the origin Jubeline runs on: the web address, or `https://tauri.localhost` (Windows) and `tauri://localhost` (macOS) in the desktop app. Read the [Puff guide](content/docs/puff.md), [settings guide](content/docs/settings.md) and [shortcuts](content/docs/shortcuts.md).
 
 ## Docker
 
@@ -70,7 +70,16 @@ The service listens on port 3000 as the non-root Node user. For local-only acces
 
 ## Native shells
 
-Set `APP_URL` in the build shell to one trusted HTTPS origin, such as `https://jubeline.vercel.app`. The native build commands read the process environment separately from Next.js. Both shells open `/player` on that origin, so deploy this route before distribution. The desktop app grants its native commands to this origin. Protect the deployment accordingly. No provider keys belong in the shell configuration.
+The apps bundle the player, settings, sign-in and remote screens from `spa` and never load the website. They call the API on the hosted site, which only accepts the app origins listed in [cors.ts](shared/lib/cors.ts). Deploy the site before you distribute an app built from the same version.
+
+Set these in the build shell. They can also come from `.env.local`, except for `APP_URL` on desktop. All of them are public. No provider or service keys belong here.
+
+- `APP_URL`: the hosted site, as one HTTPS origin such as `https://jubeline.vercel.app`
+- `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`: without them the apps have no sign-in or sync
+
+The release workflow reads the same three names from the repository variables.
+
+Run `npm ci` at the repository root first.
 
 | Platform | Requirements | Commands from the repository root |
 | --- | --- | --- |
@@ -79,9 +88,9 @@ Set `APP_URL` in the build shell to one trusted HTTPS origin, such as `https://j
 | Android | JDK 21, Android SDK 37 and Build Tools 37.0.0 | `npm --prefix mobile ci` then `npm --prefix mobile run sync:android`. Open `mobile/android` in Android Studio. |
 | iOS | macOS, Xcode and CocoaPods | `npm --prefix mobile ci` then `npm --prefix mobile run sync:ios`. Open `mobile/ios/App/App.xcworkspace`. |
 
-For the Tauri development shell run `npm --prefix desktop run dev`. Desktop stores the selected imports directory. Local models and custom voices run through separately configured services. The app does not install or run model binaries.
+For the Tauri development shell run `npm --prefix desktop run dev`. It also accepts `APP_URL=http://localhost:3000`, to use a local server. Desktop stores the selected imports directory. Local models and custom voices run through separately configured services. The app does not install or run model binaries.
 
-Capacitor uses its hosted server setting, normally a development feature. Verify the chosen deployment in each WebView before distribution, including YouTube playback, microphone and sign-in. The iOS distribution path is [Safari installation](content/docs/install/ios.md). A future TestFlight build needs Apple signing and distribution setup.
+YouTube only plays embeds that send a web address as the referrer. The macOS and iOS apps can’t, so they play through `/embed.html` on the hosted site. Verify YouTube playback, microphone and sign-in in each app before distribution. The iOS distribution path is [Safari installation](content/docs/install/ios.md). A future TestFlight build needs Apple signing and distribution setup.
 
 ## Checks and releases
 
@@ -91,6 +100,7 @@ npm test
 npm --prefix desktop test
 npm --prefix mobile test
 npm run build
+npm run build:app
 ```
 
 [CI](.github/workflows/ci.yml) checks pull requests. [Release](.github/workflows/release.yml) runs on version tags such as `v1.0.0`. Before tagging a reviewed revision, configure the repository variable `APP_URL` and Actions secrets `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASS`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASS` (the older `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD` and `ANDROID_KEY_PASSWORD` also work). Keep a secure backup of the signing key for updates. Permit GitHub Actions to publish packages and releases.

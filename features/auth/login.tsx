@@ -1,20 +1,13 @@
 "use client";
 
 import Brand from "@/shared/ui/brand";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { Link, Redirect } from "@/shared/nav";
 import { useAuth } from "./auth";
 import InstallButton from "@/features/install/btn";
 import SignInForm, { NewPasswordForm } from "./form";
 
 export default function LoginScreen() {
   const auth = useAuth();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (auth.usr && !auth.recovering) router.replace("/player");
-  }, [auth.usr, auth.recovering, router]);
 
   return (
     <main className="app login">
@@ -28,7 +21,10 @@ export default function LoginScreen() {
         {!auth.configured ? (
           <p className="notice">Login is off: Supabase is not set up yet. Playlists stay on this device.</p>
         ) : auth.usr && !auth.recovering ? (
-          <p className="hint">Signed in. Opening the player…</p>
+          <p className="hint">
+            Signed in. Opening the player…
+            <Redirect to="/player" />
+          </p>
         ) : (
           <>
             <p className="hint">Sync playlists, likes and history across devices and use the phone remote.</p>

@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { inApp } from "@/shared/lib/site";
 import { useInstall } from "./install";
 
 export default function InstallButton({ solid = false }: { solid?: boolean }) {
   const { canPrompt, installed, ios, install } = useInstall();
   const [help, setHelp] = useState(false);
 
-  if (installed) return null;
+  if (installed || inApp) return null;
 
   const click = async () => {
     if (canPrompt) {
