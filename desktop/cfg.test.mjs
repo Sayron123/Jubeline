@@ -14,29 +14,21 @@ test("the window opens the bundled UI, never a website", () => {
 });
 
 test("native commands are granted to bundled content only", () => {
-  const [acl, mini, ...more] = conf.app.security.capabilities;
+  const [acl, ...more] = conf.app.security.capabilities;
   assert.equal(more.length, 0);
-  for (const cap of [acl, mini]) {
-    assert.equal(cap.local, true);
-    assert.equal(cap.remote, undefined);
-  }
+  assert.equal(acl.local, true);
+  assert.equal(acl.remote, undefined);
   assert.deepEqual(acl.windows, ["main"]);
   assert.deepEqual(acl.permissions, ["player-controls"]);
-  assert.deepEqual(mini.windows, ["mini"]);
-  assert.deepEqual(mini.permissions, ["mini-controls"]);
 });
 
-test("the mini player window gets only the commands it needs", () => {
+test("the player window gets exactly these commands", () => {
   const toml = readFileSync(new URL("./src-tauri/permissions/player.toml", import.meta.url), "utf8");
-  const block = toml.slice(toml.indexOf('identifier = "mini-controls"'));
-  const allowed = JSON.parse(block.match(/commands\.allow = (\[[^\]]*\])/)[1]);
-  assert.deepEqual(allowed.sort(), ["close", "drag", "resize_top", "shape", "show_main"]);
-});
-
-test("the mini player window has the main window's origin and guards", () => {
-  const src = readFileSync(new URL("./src-tauri/src/mini.rs", import.meta.url), "utf8");
-  assert.match(src, /site::guard\(WebviewWindowBuilder::new\(&app, LABEL, WebviewUrl::App\("mini\.html"/);
-  assert.match(src, /\.use_https_scheme\(true\)/);
+  const allowed = JSON.parse(toml.match(/commands\.allow = (\[[^\]]*\])/)[1].replace(/,\s*\]/, "]"));
+  assert.deepEqual(allowed.sort(), [
+    "choose_folder", "close", "drag", "folder", "minimize", "old_data", "pin", "read_key", "resize_top",
+    "shape", "shrink", "take_link", "toggle_maximize", "window_state", "write_key",
+  ]);
 });
 
 test("the Windows origin stays the one the API allows and local data is stored under", () => {

@@ -422,7 +422,7 @@ a.tool:hover,
 }
 /* Windows desktop app: the window is see-through and shaped to the player (features/dev/shape.tsx), with
    rounded corners. .lift adds the strip above the player that Puff pops out into: --lift must stay in step
-   with the windows' heights in desktop/src-tauri (tauri.conf.json, mini.rs). */
+   with the window heights in desktop/src-tauri (tauri.conf.json, src/shrink.rs). */
 :root {
   --lift: 48px;
   --top: 0px;
@@ -434,8 +434,7 @@ html:has(.cut) body {
   background: none;
 }
 /* flow-root: the player's top margin stays inside its parent instead of pushing the whole page down. */
-.native.cut,
-html:has(.cut) body.mini {
+.native.cut {
   display: flow-root;
 }
 html:has(.cut) body::before {
@@ -449,8 +448,7 @@ html:has(.cut) body::before {
 html:has(.cut) .sky {
   clip-path: inset(var(--top) 0 0 round var(--radius));
 }
-.native.cut .widget,
-.pop.solo.cut {
+.native.cut .widget {
   margin-top: var(--top);
   height: calc(100dvh - var(--top)) !important;
   border: 1px solid var(--rim);
@@ -462,12 +460,16 @@ html:has(.cut) .sky {
   translate: -50% -51%;
   max-width: 92px;
 }
-.pop.solo.lift .pop-buddy {
-  position: absolute;
-  top: 0;
-  translate: -50% -52%;
-  width: 70px;
-  margin: 0;
+/* The desktop mini player (the window shrunk, desktop/src-tauri/src/shrink.rs): the video grows with the
+   window, and a smaller Puff stays in the middle, clear of the logo, the buttons and the video. */
+.native .compact .deck {
+  grid-template-rows: minmax(200px, 1fr) 52px 26px 56px 32px;
+}
+.native .compact .buddy {
+  left: 50% !important;
+}
+.native.lift .compact .buddy {
+  max-width: 72px;
 }
 /* Dialogs centre on the window; keep them, and their backdrop, below the strip so none of it is cut off
    or drawn around Puff. */
@@ -516,8 +518,7 @@ html:has(.cut) .dlg::backdrop {
     justify-content: center;
     align-items: flex-start;
   }
-  /* .solo: the desktop mini window is narrow too, but always fills its own window. */
-  .widget:not(.compact, .solo) {
+  .widget:not(.compact) {
     height: auto !important;
     min-width: 0;
     width: min(100%, 510px) !important;
@@ -910,40 +911,6 @@ body.mini {
   height: 100%;
   background: var(--tint);
   border-radius: inherit;
-}
-.pop.solo {
-  height: 100dvh;
-  /* .widget keeps 16px of page on each side; the mini window has no page around it. */
-  max-width: none;
-  margin: 0;
-  padding: 0 14px 14px;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-body.mini.solo {
-  padding: 0;
-}
-.pop.solo .pop-bar {
-  height: 48px;
-  flex: none;
-  gap: 6px;
-  user-select: none;
-}
-.pop.solo .pop-bar .brand {
-  width: 84px;
-}
-/* The logo's wobble repaints it on every frame (clip-path), up to 200 times a second on a fast screen.
-   In this second window that made the main window's video drop frames; with it stopped, none dropped. */
-.pop.solo .brand-body,
-.pop.solo .brand-heart {
-  animation: none;
-}
-.pop.solo .pop-buddy {
-  position: static;
-  translate: none;
-  width: 38px;
-  margin-inline: auto;
 }
 .pop-buddy > * {
   display: block;

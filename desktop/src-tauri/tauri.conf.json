@@ -33,12 +33,6 @@
           "local": true,
           "windows": ["main"],
           "permissions": ["player-controls"]
-        },
-        {
-          "identifier": "mini",
-          "local": true,
-          "windows": ["mini"],
-          "permissions": ["mini-controls"]
         }
       ]
     }

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Btn, Icn, Inp } from "@/shared/ui";
+import { Link } from "@/shared/nav";
 import { NewPasswordForm } from "@/features/auth/form";
 import type { SessionActions } from "./leave";
 
@@ -14,9 +15,9 @@ export default function Account({ auth, leave, busy }: SessionActions) {
       <>
         <p>Sign in to sync playlists, likes, history and preferences across devices.</p>
         <div>
-          <a className="btn solid" href="/login">
+          <Link className="btn solid" href="/login">
             Sign in
-          </a>
+          </Link>
         </div>
       </>
     );

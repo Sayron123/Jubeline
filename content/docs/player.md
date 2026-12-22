@@ -22,7 +22,7 @@ Shuffle changes what plays next. Repeat cycles through all tracks, one track and
 
 On the web, the minimize and close buttons switch to a smaller player. Where available, **Pop out mini player** opens separate controls using Document Picture-in-Picture. Keep the main tab open for the video.
 
-On desktop, **Pop out mini player** opens a small window that stays on top of other apps. You can minimize the main window and the music keeps playing; the mini player's buttons control it. Use the arrow button in the mini player to bring the full player back. Closing the main window also closes the mini player.
+On desktop, **Mini player** shrinks the window to a small player that stays on top of other apps, with the video, the song and its buttons. The song keeps playing. It starts in the bottom right corner; move it anywhere and it goes back there next time, until you quit Jubeline. **Open the full player** brings back the window's size and place, and its own always-on-top setting. If you quit while it is small, Jubeline opens as the full player next time.
 
 The desktop window's buttons work like any other app: minimize, maximize or restore, and close. Double-click the top bar to maximize or restore. On Windows, Puff sits half above the player, with your desktop showing around it; you can click whatever is beside Puff. When the window is maximized, Puff moves into the top bar.
 

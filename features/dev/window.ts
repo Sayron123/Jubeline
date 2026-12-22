@@ -20,7 +20,7 @@ const heard = (ev: Event) => set((ev as CustomEvent).detail);
 
 /**
  * Follows the player window: maximized or not (the button, Win+Up, snapping, a double-click on the top bar),
- * and whether the mini player window is open. Asks once when the first listener arrives, then listens for
+ * and whether it is shrunk to the mini player. Asks once when the first listener arrives, then listens for
  * the `jubeline-window` events Rust sends. Does nothing on the website.
  */
 export function subscribeWindow(changed: () => void) {
@@ -39,6 +39,9 @@ export function subscribeWindow(changed: () => void) {
 export const useWindowState = () => useSyncExternalStore(subscribeWindow, () => now, () => shut);
 
 export const toggleMaximize = () => void invoke("toggle_maximize").catch(() => {});
+
+/** Shrinks the desktop window to the mini player, or grows it back (desktop/src-tauri/src/shrink.rs). */
+export const shrink = (on: boolean) => void invoke("shrink", { on }).catch(() => {});
 
 /**
  * Moves the desktop window from a top bar, as a native title bar does: drag with one press, maximize or

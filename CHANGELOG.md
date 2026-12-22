@@ -28,7 +28,8 @@
 - Desktop runs one copy at a time. Opening Jubeline again brings the open window to the front.
 - On desktop there is no background band around the player any more. On Windows, Puff pops out over the top edge of the player and of the mini player, with your desktop showing around it; a maximized window, and macOS, keep Puff in the top bar.
 - The desktop window has a maximize button, and double-clicking the top bar maximizes or restores it. A window closed while maximized opens maximized.
-- The desktop mini player works: it opens in its own small window that stays on top, and keeps controlling the music while the main window is minimized.
+- The desktop mini player works: the window shrinks to a small player that stays on top, with the video, the song and its buttons, and the song keeps playing. The arrow button brings back the full player as it was.
+- On desktop, going to Settings or the sign-in page no longer leaves the window cut off with its buttons missing.
 
 ### Settings
 

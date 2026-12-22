@@ -11,10 +11,11 @@ const PAD = 6;
 
 /**
  * Ref callback that keeps a see-through window's shape on the player: `.widget` (this element, or the one
- * inside it) from its top edge down, plus Puff's box (`.buddy` or `.pop-buddy`). Windows draws and clicks
+ * inside it) from its top edge down, plus Puff's box (`.buddy`). Windows draws and clicks
  * only that shape, so the strip beside Puff lets clicks through. Measures again when the player is resized,
  * when Puff is dragged, shown or hidden, and after its drop-in animation; sends only changes. Gives the
- * whole window back on cleanup, so other pages (the settings, the sign-in page) are plain rectangles.
+ * whole window back on cleanup, when the app goes to another page by its own links. A full page load or a
+ * reload skips cleanup: Rust gives the window back then (on_page_load in desktop/src-tauri/src/site.rs).
  *
  * Assumes the web view fills the window, so page pixels times devicePixelRatio are window pixels.
  */
@@ -27,7 +28,7 @@ export function shapeTo(el: HTMLElement | null) {
     frame = 0;
     const k = devicePixelRatio;
     const top = Math.max(0, Math.round(body.getBoundingClientRect().top * k));
-    const b = body.querySelector(".buddy, .pop-buddy")?.getBoundingClientRect();
+    const b = body.querySelector(".buddy")?.getBoundingClientRect();
     // Puff only counts while it pokes out above the player; inside the bar it is covered already.
     const puff =
       top > 0 && b && b.width > 0
@@ -50,7 +51,7 @@ export function shapeTo(el: HTMLElement | null) {
   const sized = new ResizeObserver(soon);
   sized.observe(body);
   const moved = new MutationObserver(soon);
-  moved.observe(body.querySelector(".bar, .pop-bar") ?? body, {
+  moved.observe(body.querySelector(".bar") ?? body, {
     childList: true,
     subtree: true,
     attributes: true,
