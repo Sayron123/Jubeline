@@ -1,15 +1,23 @@
 # Phone remote
 
-1. [Sign in](/login) on the computer and keep the [player](/player) open.
-2. On your phone visit [the remote](/remote) at the same site. Sign in with the same account.
-3. Change the volume, seek or queue a song. Audio and video play on the computer.
+Control the music on your computer from your phone. Audio and video play on the computer.
 
-## Pair by code
+## Connect a phone
 
-On the computer, find **Phone remote** in the player’s Account panel. Select **Pair a phone with a code**. Enter the eight characters on the phone within five minutes. Codes work once. Anyone with the code can control the player, so keep it private.
+1. On the computer, open the [player](/player) and keep it open.
+2. Choose **Account**, then **Connect a phone**.
+3. Scan the picture with your phone’s camera and tap **Connect**.
 
-**Remove paired phones** revokes code-based access. Use **Settings → Devices** to manage signed-in sessions separately.
+If you can’t scan it, open [the remote](/remote) on your phone and type the eight characters. A code works once and runs out after five minutes. Anyone who has it can control the player, so keep it private.
 
-## If the PC appears offline
+## Or use the same account
 
-Check that the player is still open and both devices have network access. The phone marks the PC offline after three seconds without a state update. For self-hosting, enable private Supabase Realtime channels and anonymous sign-ins for code pairing.
+[Sign in](/login) on the computer, then sign in on [the remote](/remote) with the same account. You don’t need a code.
+
+## Disconnect a phone
+
+On the phone, choose **Disconnect this phone**. On the computer, choose **Remove paired phones** to end every pairing made with a code. A phone that is connected at that moment can keep working for up to an hour. Use **Settings → Devices** for phones that signed in with your account.
+
+## If the phone can’t find your PC
+
+Check that the player is still open on the computer and that both devices are online. For self-hosting, enable private Supabase Realtime channels and anonymous sign-ins, and apply every file in `supabase/migrations`.

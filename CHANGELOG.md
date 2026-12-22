@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Phone remote and sync
+
+- Connect a phone by scanning a picture on your PC. You can still type the code, or sign in with the same account instead.
+- The remote has a new layout for phones, and you can disconnect a phone from the phone itself.
+- Sync and connection messages say what went wrong: no connection, signed out, not allowed or too slow.
+
 ### Queue, likes, history and playlists
 
 - Search inside the queue. **Add to queue** and **Start next** never stop or restart the current song, and **Start next** also works with shuffle on.

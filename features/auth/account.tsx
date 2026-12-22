@@ -1,82 +1,41 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { createPairCode, unpairAll } from "@/features/remote/pair";
-import { getSupabase } from "./supabase";
 import type { Auth } from "./auth";
 import SignInForm, { NewPasswordForm } from "./form";
-import type { SyncStatus } from "@/features/plist/use-sync";
-import { siteUrl } from "@/shared/lib/site";
+import type { Link } from "@/features/remote/link";
+import Phones from "@/features/remote/phones";
+import { canRetry, SYNC_PURPOSE, SYNC_TEXT, type SyncStatus } from "@/features/plist/words";
 
 type Props = {
   auth: Auth;
   sync: SyncStatus;
   onSyncNow: () => void;
   onSignOut: () => void;
-  remote: { linked: "off" | "connecting" | "on" | "error"; phones: number };
+  remote: { linked: Link; phones: number };
   mini: { supported: boolean; open: boolean; error: string; onOpen: () => void; onClose: () => void };
 };
 
-const SYNC_TEXT: Record<SyncStatus, string> = {
-  off: "Saved on this device only.",
-  syncing: "Syncing…",
-  synced: "Synced.",
-  offline: "Can't reach Supabase. Everything is saved on this device and will sync when it answers.",
-};
-
 export default function AccountPanel({ auth, sync, onSyncNow, onSignOut, remote, mini }: Props) {
-  const [msg, setMsg] = useState("");
-  const [pair, setPair] = useState<{ code: string; expiresAt: number } | null>(null);
-  const [left, setLeft] = useState(0);
-
-  useEffect(() => {
-    if (!pair) return;
-    const t = setInterval(() => {
-      const s = Math.max(0, Math.round((pair.expiresAt - Date.now()) / 1000));
-      setLeft(s);
-      if (s === 0) setPair(null);
-    }, 500);
-    return () => clearInterval(t);
-  }, [pair]);
-
-  const makeCode = async () => {
-    const sb = getSupabase();
-    if (!sb) return;
-    setMsg("");
-    const r = await createPairCode(sb);
-    if ("error" in r) setMsg(r.error);
-    else {
-      setPair(r);
-      setLeft(Math.round((r.expiresAt - Date.now()) / 1000));
-    }
-  };
-
-  const unpair = async () => {
-    const sb = getSupabase();
-    if (!sb) return;
-    const err = await unpairAll(sb);
-    setMsg(err ?? "All paired phones were removed.");
-  };
-
-  const remoteUrl = typeof window === "undefined" ? "/remote" : siteUrl("/remote");
-
   return (
     <div className="panel">
       {auth.recovering && <NewPasswordForm auth={auth} />}
       {!auth.configured ? (
-        <p className="notice">Login and sync are off: Supabase is not set up yet. Playlists stay on this device.</p>
+        <p className="notice">Signing in isn&apos;t available here. Your music is saved on this device.</p>
       ) : auth.usr ? (
         <>
           <p>
             Signed in as <strong>{auth.usr.email}</strong>
           </p>
+          <p className="hint">{SYNC_PURPOSE}</p>
           <p className="hint" role="status">
             {SYNC_TEXT[sync]}
           </p>
           <div className="row wrap">
-            <button type="button" className="btn" onClick={onSyncNow}>
-              Sync now
-            </button>
+            {canRetry(sync) && (
+              <button type="button" className="btn" onClick={onSyncNow}>
+                Try again
+              </button>
+            )}
             <button type="button" className="btn" onClick={onSignOut}>
               Sign out
             </button>
@@ -84,45 +43,14 @@ export default function AccountPanel({ auth, sync, onSyncNow, onSignOut, remote,
         </>
       ) : (
         <>
-          <p className="hint">Sign in to sync playlists, likes and history across devices, and to use the phone remote. Each account only sees its own data.</p>
+          <Phones auth={auth} remote={remote} />
+          <h3 className="r-h">Your account</h3>
+          <p className="hint">Sign in to keep your playlists, likes and history the same on every device. Only you can see them.</p>
           <SignInForm auth={auth} />
         </>
       )}
 
-      {auth.usr && (
-        <section aria-label="Phone remote" className="panel">
-          <h3 className="r-h">Phone remote</h3>
-          <p className="hint" role="status">
-            {remote.linked === "on"
-              ? remote.phones > 0
-                ? `${remote.phones} phone${remote.phones === 1 ? "" : "s"} connected.`
-                : "Ready. Open the remote on your phone."
-              : remote.linked === "connecting"
-                ? "Connecting…"
-                : remote.linked === "error"
-                  ? "Can't reach Supabase Realtime. Retrying…"
-                  : "Remote is off."}
-          </p>
-          <p className="hint">
-            On your phone open <strong>{remoteUrl}</strong> and sign in with the same account, or pair with a code.
-          </p>
-          {pair ? (
-            <p className="pair-code" aria-live="polite">
-              <span>{pair.code}</span>
-              <small>one use, {left}s left</small>
-            </p>
-          ) : (
-            <div className="row wrap">
-              <button type="button" className="btn" onClick={makeCode}>
-                Pair a phone with a code
-              </button>
-              <button type="button" className="btn" onClick={unpair}>
-                Remove paired phones
-              </button>
-            </div>
-          )}
-        </section>
-      )}
+      {auth.usr && <Phones auth={auth} remote={remote} />}
 
       <section aria-label="Mini player" className="panel">
         <h3 className="r-h">Mini player</h3>
@@ -138,12 +66,6 @@ export default function AccountPanel({ auth, sync, onSyncNow, onSignOut, remote,
         <p className="hint">A small always-on-top window with the song and buttons. Keep this tab open: the music plays here.</p>
         {mini.error && <p className="notice">{mini.error}</p>}
       </section>
-
-      {msg && (
-        <p className="notice" role="status">
-          {msg}
-        </p>
-      )}
     </div>
   );
 }
