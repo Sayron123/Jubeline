@@ -10,12 +10,23 @@ function show(el: HTMLDialogElement | null) {
 }
 
 /** Mount it to open it. Escape, the close button and a press outside call `onClose`. */
-export default function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export default function Modal({
+  title,
+  onClose,
+  wide,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  /** A large window for reading, as Settings is. */
+  wide?: boolean;
+  children: ReactNode;
+}) {
   const id = useId();
   return (
     <Dlg
       ref={show}
-      className="modal"
+      className={wide ? "modal wide" : "modal"}
       aria-labelledby={id}
       onCancel={(ev) => {
         ev.preventDefault();
