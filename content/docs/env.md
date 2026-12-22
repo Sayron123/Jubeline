@@ -17,6 +17,9 @@ Copy `.env.example` to `.env.local` for local development or `.env` for Docker. 
 | `SEARCH_DAILY_CAP`       | 90 uncached calls, maximum 100 |
 | `SEARCH_USER_DAILY_CAP`  | 20 per account                 |
 | `SEARCH_GUEST_DAILY_CAP` | 5 per guest network            |
+| `LINK_DAILY_CAP`         | 9000 units for pasted links    |
+| `LINK_USER_DAILY_CAP`    | 400 units per account          |
+| `LINK_GUEST_DAILY_CAP`   | 100 units per guest network    |
 | `PUFF_DAILY_CAP`         | 200 Gemini calls               |
 | `PUFF_RPM`               | 10 Gemini calls per minute     |
 | `PUFF_USER_DAILY_CAP`    | 40 per account                 |

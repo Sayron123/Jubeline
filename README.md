@@ -26,7 +26,7 @@ The App Router groups site and app pages under `app`. Shared UI, browser hooks a
 
 ## Configure the web service
 
-1. Enable YouTube Data API v3 in a Google Cloud project. Restrict a key to that API and set `YOUTUBE_API_KEY` on the server. A YouTube video or public playlist URL uses a metadata lookup without spending an app search.
+1. Enable YouTube Data API v3 in a Google Cloud project. Restrict a key to that API and set `YOUTUBE_API_KEY` on the server. A YouTube video or public playlist URL uses a metadata lookup without spending an app search. Each lookup has its own daily limit: a video costs 1 unit and a playlist up to 4. The defaults are 9,000 units in total, 400 per account and 100 per guest network.
 2. For Gemini chat and microphone input, set `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/apikey). Optionally override `GEMINI_MODEL`. Review [Google's Gemini terms](https://ai.google.dev/gemini-api/terms), including eligibility and free-tier data use, before making the service available.
 3. Set the same variables on your deployment host. Only the Supabase project URL and publishable or anon key belong in public configuration. Keep service keys in server environment settings and never log request headers. Personal API keys require HTTPS. Configure reverse proxies to overwrite untrusted forwarding headers and preserve the referrer for YouTube embeds.
 
