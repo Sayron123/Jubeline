@@ -2,23 +2,23 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fmtTime } from "@/shared/lib/format";
-import { api } from "@/shared/lib/site";
 import { applyVolume, insertNext } from "@/features/puff/actions";
-import { authHeaders } from "@/features/auth/headers";
 import { addHistory, isLiked, setLike } from "@/features/plist/merge";
 import type { PuffAction, PuffContext } from "@/features/puff/types";
 import { buildState, type RemoteCmd } from "@/features/remote/protocol";
-import { move, nextIndex, prevIndex, removeAt } from "@/features/queue/queue";
+import { move, nextIndex, prevIndex, removeAt, soonIndex } from "@/features/queue/queue";
+import { SongActs, TrackRow, type SongActions } from "@/features/queue/row";
+import { Finder, SearchForm, useSearch } from "@/features/queue/search";
 import { EMPTY, load, save } from "@/features/player/lib/storage";
 import type { HistoryItem, Like, Plist, RepeatMode, Track } from "@/shared/lib/types";
 import { useAuth } from "@/features/auth/auth";
 import { useRemoteHost } from "@/features/remote/host";
 import { useSync } from "@/features/plist/use-sync";
 import type { MascotState } from "@/features/mas/prefs";
-import { parsePlaylistId, parseVideoId } from "@/features/player/lib/youtube";
 import { useFrame } from "../hooks/frame";
 import { useShortcuts } from "../hooks/shortcuts";
 import Lists from "@/features/plist/lists";
+import Picker from "@/features/plist/picker";
 import PrefPanel from "@/features/settings/panel";
 import { useCfg } from "@/features/settings/provider";
 import { desktop } from "@/features/dev/bridge";
@@ -28,6 +28,7 @@ import {
   Heart,
   MessageCircle,
   ListMusic,
+  ListPlus,
   Search,
   History,
   Library,
@@ -58,7 +59,6 @@ import PuffChat from "@/features/puff/chat";
 import { YT_STATE, loadYouTubeApi, type YTPlayer } from "@/features/player/lib/iframe";
 
 type Tab = "search" | "queue" | "playlists" | "likes" | "history" | "puff" | "account";
-type Found = { tracks: Track[]; kind: "search" | "playlist" | "video" };
 
 const tabs: [Tab, string, LucideIcon][] = [
   ["search", "Search", Search],
@@ -96,6 +96,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const playerRef = useRef<YTPlayer | null>(null);
   const loadedId = useRef<string | null>(null);
   const history = useRef<number[]>([]);
+  const soon = useRef<Track[]>([]);
 
   const [ready, setReady] = useState(true);
   const [hydrated, setHydrated] = useState(false);
@@ -117,11 +118,10 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const [seeking, setSeeking] = useState<number | null>(null);
 
   const [tab, setTab] = useState<Tab>("search");
-  const [query, setQuery] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [found, setFound] = useState<Found | null>(null);
   const [notice, setNotice] = useState("");
-  const [remaining, setRemaining] = useState<number | null>(null);
+  const [saving, setSaving] = useState<Track[] | null>(null);
+  const find = useSearch(setNotice);
+  const { found, busy, remaining } = find;
   const [chatState, setChatState] = useState<MascotState | null>(null);
   const [chatStarted, setChatStarted] = useState(false);
 
@@ -168,6 +168,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       history.current = [...history.current.slice(-49), live.current.current];
     }
     if (list) history.current = [];
+    soon.current = soon.current.filter((t) => t !== track);
     setCur(i);
     setNotice("");
     loadedId.current = track.id;
@@ -179,7 +180,10 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const goNext = useCallback(
     (auto = false) => {
       const { queue: q, current: c, shuffle: sh, repeat: rp } = live.current;
-      const n = nextIndex({ length: q.length, index: c, shuffle: sh, repeat: auto ? rp : rp === "one" ? "all" : rp });
+      const loop = auto && rp === "one";
+      const n =
+        (sh && !loop ? soonIndex(soon.current, q) : null) ??
+        nextIndex({ length: q.length, index: c, shuffle: sh, repeat: auto ? rp : rp === "one" ? "all" : rp });
       if (n === null) {
         if (auto) setPlaying(false);
         return;
@@ -330,6 +334,17 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     setNotice(tracks.length === 1 ? "Added to queue." : `Added ${tracks.length} songs to queue.`);
   };
 
+  /** Puts a song right after the current one, which keeps playing or stays paused. */
+  const queueNext = (track: Track) => {
+    const { queue: q, current: c } = live.current;
+    const t = { ...track };
+    const next = insertNext(q, c, t).queue;
+    live.current = { ...live.current, queue: next };
+    setQ(next);
+    soon.current = [t, ...soon.current];
+    history.current = history.current.map((h) => (h > c ? h + 1 : h));
+  };
+
   const playAll = (tracks: Track[]) => {
     if (tracks.length === 0) return;
     setQ(tracks);
@@ -383,9 +398,10 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     for (const a of actions) {
       if (a.type === "play") {
         playNow(a.track);
+      } else if (a.type === "queue" && a.position === "next") {
+        queueNext(a.track);
       } else if (a.type === "queue") {
-        const { queue: q, current: c } = live.current;
-        const next = a.position === "end" ? [...q, a.track] : insertNext(q, c, a.track).queue;
+        const next = [...live.current.queue, a.track];
         live.current = { ...live.current, queue: next };
         setQ(next);
       } else if (a.type === "volume") {
@@ -515,42 +531,12 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   });
   const mini = useMiniWindow();
 
-  const runSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = query.trim();
-    if (!q || busy) return;
-    const list = parsePlaylistId(q);
-    const vid = list ? null : parseVideoId(q);
-    const url = list
-      ? `/api/playlist?list=${encodeURIComponent(list)}`
-      : vid
-        ? `/api/video?v=${encodeURIComponent(vid)}`
-        : `/api/search?q=${encodeURIComponent(q)}`;
-    setBusy(true);
-    setNotice("");
-    try {
-      const res = await api(url, { headers: await authHeaders() });
-      const body = await res.json();
-      setRemaining(typeof body.remaining === "number" ? body.remaining : null);
-      if (!res.ok) {
-        setFound(null);
-        setNotice(body.message ?? "Something went wrong.");
-        return;
-      }
-      const tracks: Track[] = body.results;
-      setFound({ tracks, kind: list ? "playlist" : vid ? "video" : "search" });
-      if (tracks.length === 0) setNotice("No songs found.");
-    } catch (err) {
-      setNotice(
-        err instanceof Error && err.message === "Personal API keys require HTTPS."
-          ? err.message
-          : "You look offline. Try again.",
-      );
-    } finally {
-      setBusy(false);
-    }
+  const songs: SongActions = {
+    ready,
+    start: playNow,
+    queue: (t) => addToQueue([t]),
+    save: (t) => setSaving([t]),
   };
-
   const toggleLike = (t: Track) => setLikes((l) => setLike(l, t, !isLiked(l, t.id)));
   const likedTracks = likes.filter((l) => l.liked).map((l) => l.track);
 
@@ -695,7 +681,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               <Tool name="Shuffle" icon={Shuffle} aria-pressed={shf} onClick={shuffleQ} />
               <Tool name="Previous" icon={SkipBack} disabled={!track} onClick={goPrev} />
               <Tool
-                name={playing ? "Pause" : "Play"}
+                name={playing ? "Pause" : "Start"}
                 icon={playing ? Pause : Play}
                 className="main-play"
                 disabled={!ready || !q.length}
@@ -739,7 +725,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             <div className="stack-body">
               <h2>
                 {title}
-                {count !== null && <small> {count}</small>}
+                {count !== null && <small className="count">{count}</small>}
               </h2>
               {notice && (
                 <p className="notice" role="status">
@@ -793,30 +779,20 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                           onClick={() => playAll(likedTracks)}
                           disabled={!ready}
                         >
-                          Play all
+                          Start all
                         </button>
                         <button type="button" className="btn" onClick={() => addToQueue(likedTracks)}>
-                          Add all
+                          Add all to queue
                         </button>
                       </div>
                       <ul className="list">
                         {likedTracks.map((t) => (
                           <li key={t.id}>
-                            <TrackRow t={t}>
-                              <button type="button" className="btn solid" onClick={() => playNow(t)} disabled={!ready}>
-                                Play
-                              </button>
-                              <button type="button" className="btn" onClick={() => addToQueue([t])}>
-                                Add
-                              </button>
-                              <button
-                                type="button"
-                                className="btn sq"
-                                onClick={() => toggleLike(t)}
-                                aria-label="Remove like"
-                              >
-                                ✕
-                              </button>
+                            <TrackRow
+                              t={t}
+                              corner={<Tool name="Unlike" icon={Heart} className="heart" onClick={() => toggleLike(t)} />}
+                            >
+                              <SongActs t={t} {...songs} />
                             </TrackRow>
                           </li>
                         ))}
@@ -829,31 +805,21 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               {tab === "history" && (
                 <div className="panel">
                   {plays.length === 0 ? (
-                    <p className="hint">Songs you play show up here.</p>
+                    <p className="hint">Songs you start show up here.</p>
                   ) : (
                     <ul className="list">
                       {plays.map((h) => (
                         <li key={`${h.track.id}-${h.at}`}>
-                          <TrackRow t={h.track}>
-                            <span className="hint">
-                              {new Date(h.at).toLocaleString([], {
-                                month: "short",
-                                day: "numeric",
-                                hour: "numeric",
-                                minute: "2-digit",
-                              })}
-                            </span>
-                            <button
-                              type="button"
-                              className="btn solid"
-                              onClick={() => playNow(h.track)}
-                              disabled={!ready}
-                            >
-                              Play
-                            </button>
-                            <button type="button" className="btn" onClick={() => addToQueue([h.track])}>
-                              Add
-                            </button>
+                          <TrackRow
+                            t={h.track}
+                            note={new Date(h.at).toLocaleString([], {
+                              month: "short",
+                              day: "numeric",
+                              hour: "numeric",
+                              minute: "2-digit",
+                            })}
+                          >
+                            <SongActs t={h.track} {...songs} />
                           </TrackRow>
                         </li>
                       ))}
@@ -864,19 +830,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
 
               {tab === "search" && (
                 <div className="panel">
-                  <form onSubmit={runSearch} className="row">
-                    <input
-                      type="search"
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                      placeholder="Song, artist or YouTube link"
-                      aria-label="Search"
-                      maxLength={200}
-                    />
-                    <button type="submit" className="btn solid" aria-label="Find songs" disabled={busy}>
-                      {busy ? "…" : <Icn icon={Search} />}
-                    </button>
-                  </form>
+                  <SearchForm find={find} />
                   {!found && !busy && (
                     <div className="discovery">
                       <p>Paste a video or playlist link to add music without using a search.</p>
@@ -890,10 +844,10 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                   {found && found.kind !== "search" && found.tracks.length > 0 && (
                     <div className="row">
                       <button type="button" className="btn solid" onClick={() => playAll(found.tracks)}>
-                        Play all ({found.tracks.length})
+                        Start all ({found.tracks.length})
                       </button>
                       <button type="button" className="btn" onClick={() => addToQueue(found.tracks)}>
-                        Add all
+                        Add all to queue
                       </button>
                     </div>
                   )}
@@ -902,12 +856,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                     {found?.tracks.map((t, i) => (
                       <li key={`${t.id}-${i}`}>
                         <TrackRow t={t}>
-                          <button type="button" className="btn solid" onClick={() => playNow(t)} disabled={!ready}>
-                            Play
-                          </button>
-                          <button type="button" className="btn" onClick={() => addToQueue([t])}>
-                            Add
-                          </button>
+                          <SongActs t={t} {...songs} />
                         </TrackRow>
                       </li>
                     ))}
@@ -917,13 +866,49 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
 
               {tab === "queue" && (
                 <div className="panel">
+                  <Finder
+                    label="Find songs for the queue"
+                    notify={setNotice}
+                    all={(tracks) => (
+                      <button type="button" className="btn solid" onClick={() => addToQueue(tracks)}>
+                        Add all ({tracks.length})
+                      </button>
+                    )}
+                  >
+                    {(t) => (
+                      <>
+                        <button
+                          type="button"
+                          className="btn solid"
+                          onClick={() => addToQueue([t])}
+                          aria-label={`Add to queue: ${t.title}`}
+                        >
+                          Add to queue
+                        </button>
+                        <button
+                          type="button"
+                          className="btn"
+                          onClick={() => {
+                            queueNext(t);
+                            setNotice(rep === "one" ? "Added. Repeat one is on, so tap Next to start it." : "Added. It starts next.");
+                          }}
+                          aria-label={`Start next: ${t.title}`}
+                        >
+                          Start next
+                        </button>
+                      </>
+                    )}
+                  </Finder>
                   {q.length === 0 ? (
-                    <p className="hint">The queue is empty.</p>
+                    <p className="hint">The queue is empty. Search to add songs.</p>
                   ) : (
                     <>
                       <div className="row">
                         <button type="button" className="btn" onClick={clearQueue}>
                           Clear queue
+                        </button>
+                        <button type="button" className="btn" onClick={() => setSaving(q)}>
+                          Save as playlist
                         </button>
                       </div>
                       <ul className="list">
@@ -935,9 +920,9 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                                 className="btn"
                                 onClick={() => playIndex(i)}
                                 disabled={!ready}
-                                aria-label={`Play ${t.title}`}
+                                aria-label={`Start ${t.title}`}
                               >
-                                Play
+                                Start
                               </button>
                               <button
                                 type="button"
@@ -956,6 +941,15 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                                 aria-label="Move down"
                               >
                                 ↓
+                              </button>
+                              <button
+                                type="button"
+                                className="btn sq"
+                                onClick={() => setSaving([t])}
+                                aria-label={`Add to playlist: ${t.title}`}
+                                title="Add to playlist"
+                              >
+                                <Icn icon={ListPlus} size={16} />
                               </button>
                               <button
                                 type="button"
@@ -980,9 +974,20 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                   lists={playlists}
                   ready={ready}
                   update={setPlaylists}
-                  play={playAll}
+                  start={playAll}
+                  startOne={playNow}
                   add={addToQueue}
+                  save={setSaving}
                   notify={setNotice}
+                />
+              )}
+              {saving && (
+                <Picker
+                  tracks={saving}
+                  lists={playlists}
+                  update={setPlaylists}
+                  notify={setNotice}
+                  onClose={() => setSaving(null)}
                 />
               )}
             </div>
@@ -1027,19 +1032,6 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
         )}
       </div>
     </main>
-  );
-}
-
-function TrackRow({ t, children }: { t: Track; children: React.ReactNode }) {
-  return (
-    <div className="track">
-      <img src={t.thumb} alt="" width={56} height={42} loading="lazy" />
-      <div className="info">
-        <span className="t">{t.title}</span>
-        <span className="c">{t.channel}</span>
-      </div>
-      <div className="acts">{children}</div>
-    </div>
   );
 }
 

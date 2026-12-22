@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Queue, likes, history and playlists
+
+- Search inside the queue. **Add to queue** and **Start next** never stop or restart the current song, and **Start next** also works with shuffle on.
+- Playlists are folders: create an empty one, open it, add songs at any time, rename, reorder and delete. **Add to playlist** is in Search, Queue, Likes and History, and skips a song that is already there.
+- A looping song is listed once in History. Repeats saved earlier are joined into one entry.
+- "Play" buttons in the player now say "Start".
+
 ### Desktop and mobile apps
 
 - The apps ship their own copy of the player and no longer open the website. The logo stays in the player, and Docs, Privacy and Terms open in your browser.
