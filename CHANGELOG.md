@@ -8,6 +8,12 @@
 - On desktop, your queue, library, settings and sign-in move over the first time you open this version. An uploaded Rive mascot has to be added again. On Android, local data starts fresh and synced data returns when you sign in.
 - Google and GitHub sign-in is off in the apps until it can open in your browser. Email sign-in works.
 
+### Settings
+
+- Switch account keeps you signed in until another account signs in. Cancel, a wrong password or a provider error changes nothing.
+- Set a shortcut by pressing the key. If it is already used, you can swap the two keys or keep the old one. One bad saved key no longer resets the others.
+- The AI tab shows whether YouTube and Gemini use the built-in key or yours. Your own keys moved to an optional section.
+
 ### Player
 
 - Moved playback to `/player` and retained the existing login, remote, library sync, Puff commands and install flow.

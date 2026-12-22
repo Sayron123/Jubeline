@@ -28,6 +28,11 @@ export type Cfg = {
   mas: MascotPrefs & { follow: boolean };
 };
 
+/** Where one account's settings are kept on this device. */
+export function cacheKey(owner: string) {
+  return "jubeline:settings:" + owner;
+}
+
 export const defaults: Cfg = {
   puff: true,
   ai: true,

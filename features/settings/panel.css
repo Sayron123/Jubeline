@@ -85,7 +85,7 @@
   font-size: 13px;
   font-weight: 450;
 }
-.prefs [role="alert"] {
+.pref-body > [role="alert"] {
   padding: 12px 24px 0;
 }
 .pref-pane {
@@ -114,7 +114,7 @@
 .pref-field {
   min-height: 40px;
 }
-.pref-field > :is(.sel, .slider, .pick) {
+.pref-field > :is(.slider, .pick) {
   width: min(54%, 240px);
   margin: 0;
 }
@@ -144,8 +144,7 @@
   gap: 10px;
 }
 .prefs form,
-.prefs h3:not(:first-child),
-.pref-danger {
+.prefs h3:not(:first-child) {
   border-top: 1px solid var(--line);
   padding-top: 16px;
 }
@@ -186,13 +185,47 @@
   border-bottom: 1px solid var(--line);
 }
 .prefs :is(th, td):last-child {
-  width: 112px;
+  width: 124px;
 }
-.prefs td .sel {
+.prefs .pref-key {
   width: 100%;
+  cursor: pointer;
+}
+.pref-key:hover {
+  border-color: var(--tint);
+}
+.pref-key[data-recording] {
+  border-color: var(--tint);
+  background: color-mix(in srgb, var(--accent) 18%, var(--panel));
+}
+.pref-warn {
+  display: grid;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+  font-size: 13px;
+}
+.pref-more,
+.pref-danger {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.pref-more summary {
+  font-weight: 600;
+}
+.pref-more > :not(summary) {
+  margin-top: 16px;
+}
+.pref-more > .pref-lead {
+  margin-top: 10px;
 }
 .pref-danger {
   margin-top: auto;
+}
+.pref-danger svg {
+  vertical-align: -3px;
 }
 .pref-danger summary {
   color: #ffb5bc;
@@ -244,8 +277,7 @@
   .pref-note {
     flex-wrap: wrap;
   }
-  .prefs .inp,
-  .prefs .sel {
+  .prefs .inp {
     font-size: 16px;
   }
 }

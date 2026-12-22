@@ -1,7 +1,7 @@
 "use client";
 
 import { Link } from "@/shared/nav";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   ArrowLeft,
   AudioLines,
@@ -35,16 +35,17 @@ const tabs = [
 
 type Props = { onClose?: () => void; beforeLeave?: () => Promise<boolean> };
 
+/** Moves the focus into the dialog when it opens. */
+function enter(el: HTMLButtonElement) {
+  el.focus({ preventScroll: true });
+  return () => {};
+}
+
 export default function Settings({ onClose, beforeLeave }: Props) {
   const [tab, setTab] = useState(0);
   const [title, , View] = tabs[tab];
   const { status } = useCfg();
-  const first = useRef<HTMLButtonElement>(null);
   const inline = !!onClose;
-  useEffect(() => {
-    if (!inline) return;
-    first.current?.focus({ preventScroll: true });
-  }, [inline]);
   const auth = useAuth();
   const actions = useLeave(auth, beforeLeave);
 
@@ -65,7 +66,7 @@ export default function Settings({ onClose, beforeLeave }: Props) {
           {tabs.map(([name, icon], i) => (
             <Tab
               key={name}
-              ref={i === 0 ? first : undefined}
+              ref={inline && i === 0 ? enter : undefined}
               aria-current={tab === i ? "page" : undefined}
               onClick={() => setTab(i)}
             >

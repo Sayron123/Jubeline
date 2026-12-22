@@ -7,7 +7,7 @@ import { desktop, invoke } from "@/features/dev/bridge";
 import { info } from "@/features/dev/info";
 import { loadPrefs } from "@/features/mas/prefs";
 import { tone } from "@/shared/lib/sky";
-import { defaults, type Cfg } from "./cfg";
+import { cacheKey, defaults, type Cfg } from "./cfg";
 import { clean, merge, portable } from "./safe";
 
 type Row = { owner: string; cfg: Cfg; stamp: number };
@@ -29,10 +29,6 @@ export function useCfg() {
   const state = useContext(Context);
   if (!state) throw new Error("Missing settings provider.");
   return state;
-}
-
-export function cacheKey(owner: string) {
-  return "jubeline:settings:" + owner;
 }
 
 function read(owner: string): Row {

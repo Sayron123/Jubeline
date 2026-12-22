@@ -3,10 +3,10 @@
 Use the gear at the bottom of the player or [open Settings](/settings).
 
 - **General** uses the system microphone and automatic language detection by default. Allow microphone access if device names are unavailable. **Mic sensitivity** starts at Standard. Raise it if Puff misses quiet speech, lower it in a noisy room. Recording stops by itself when you stop talking.
-- **AI** switches Puff and AI replies on or off and sets tone and voice. Add your own AI key (Gemini, or OpenAI, Groq, OpenRouter and Ollama) and a YouTube key to use your own quota instead of the shared allowance. Keys stay on the device and need HTTPS. See [Get your API keys](/docs/keys).
+- **AI** switches Puff and AI replies on or off and sets tone and voice. It also shows whether YouTube and Gemini use the built-in key or yours. You need no key of your own when the built-in one is in use. To use your own quota, open **Use your own keys (optional)** and add a YouTube key or an AI key (Gemini, Anthropic, OpenAI, Groq, OpenRouter and Ollama). Keys stay on the device and need HTTPS. See [Get your API keys](/docs/keys).
 - **Shortcuts** lets you remap or reset the [keyboard controls](/docs/shortcuts).
 - **Devices** shows account sessions and when they were last seen. Remove one session or sign out everywhere. Desktop builds also let you change the folder for imported voices and models.
-- **Account** lets you switch accounts, sign out or delete your account. Password changes are for email accounts.
+- **Account** lets you switch accounts, sign out or delete your account. When you switch, you stay signed in until you sign in to another account, and **Cancel** takes you back. Password changes are for email accounts.
 - **Customize** sets the background, theme, accent color, glass strength and your mascot.
 
 ## Background and accent
