@@ -6,9 +6,9 @@ mod link;
 mod shape;
 mod shrink;
 mod site;
+mod taskbar;
 
 use tauri::{AppHandle, Manager, State, WebviewWindow, WindowEvent};
-use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use tauri_plugin_window_state::StateFlags;
 
 /// What the window-state plugin keeps between runs. shrink::before_close saves with the same flags.
@@ -67,6 +67,30 @@ fn drag(window: WebviewWindow) -> tauri::Result<()> {
     window.start_dragging()
 }
 
+/// Takes the media keys for the whole system, so they reach the player even when Jubeline is in the background.
+/// Not on Windows: there the keys go to the app Windows' media controls show (the Media Session that
+/// features/player/hooks/taskbar.ts sets up), so other players still get them when they are the ones playing.
+#[cfg(not(windows))]
+fn media_keys(app: &AppHandle) {
+    use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+    for (key, action) in [
+        ("MediaPlayPause", "play"),
+        ("MediaTrackNext", "next"),
+        ("MediaTrackPrevious", "prev"),
+    ] {
+        let res = app.global_shortcut().on_shortcut(key, move |app, _, ev| {
+            if ev.state == ShortcutState::Pressed {
+                if let Some(view) = app.get_webview_window("main") {
+                    let _ = view.eval(format!("window.dispatchEvent(new CustomEvent('jubeline-media',{{detail:'{action}'}}))"));
+                }
+            }
+        });
+        if res.is_err() {
+            eprintln!("Media shortcut unavailable: {key}");
+        }
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         // Must stay first, so that a second copy hands over its link and exits before anything else runs.
@@ -80,12 +104,13 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             minimize, close, drag, pin, toggle_maximize, window_state, keys::read_key, keys::write_key,
             imports::folder, imports::choose_folder, site::old_data, link::take_link,
-            shrink::shrink, shape::shape, shape::resize_top
+            shrink::shrink, shape::shape, shape::resize_top, taskbar::taskbar
         ])
         .manage(shrink::Small::default())
         .setup(|app| {
             link::listen(app.handle());
             let window = site::open_main(app.handle())?;
+            taskbar::attach(&window);
             let view = window.clone();
             let handle = app.handle().clone();
             window.on_window_event(move |ev| match ev {
@@ -102,22 +127,8 @@ fn main() {
                 WindowEvent::CloseRequested { .. } => shrink::before_close(&view),
                 _ => {}
             });
-            for (key, action) in [
-                ("MediaPlayPause", "play"),
-                ("MediaTrackNext", "next"),
-                ("MediaTrackPrevious", "prev"),
-            ] {
-                let res = app.global_shortcut().on_shortcut(key, move |app, _, ev| {
-                    if ev.state == ShortcutState::Pressed {
-                        if let Some(view) = app.get_webview_window("main") {
-                            let _ = view.eval(format!("window.dispatchEvent(new CustomEvent('jubeline-media',{{detail:'{action}'}}))"));
-                        }
-                    }
-                });
-                if res.is_err() {
-                    eprintln!("Media shortcut unavailable: {key}");
-                }
-            }
+            #[cfg(not(windows))]
+            media_keys(app.handle());
             Ok(())
         })
         .run(tauri::generate_context!())

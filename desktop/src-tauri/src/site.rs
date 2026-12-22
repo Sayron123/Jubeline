@@ -52,10 +52,12 @@ pub fn guard<'a, R: Runtime, M: Manager<R>>(builder: WebviewWindowBuilder<'a, R,
             NewWindowResponse::Deny
         })
         // A new page starts with the whole window: the page that set a smaller shape (the player's strip above
-        // it, features/dev/shape.tsx) can't undo it when it goes by a full load, a link or a reload.
+        // it, features/dev/shape.tsx) can't undo it when it goes by a full load, a link or a reload. The taskbar buttons
+        // (taskbar.rs) wait, greyed out, until the new page's player says what they show.
         .on_page_load(|window, load| {
             if load.event() == PageLoadEvent::Started {
                 crate::shape::reset(&window);
+                crate::taskbar::reset(&window);
             }
         })
 }
