@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import type { Cfg } from "@/features/settings/cfg";
 import { useCfg } from "@/features/settings/provider";
 import { useArt } from "./art";
-import { SPRITES, type MascotState } from "./prefs";
+import { SPRITES, moveOf, type MascotState } from "./prefs";
 import PuffSvg from "./puff";
 import SpriteSkin from "./sprite";
 import RiveSkin from "./rive";
@@ -13,9 +13,13 @@ const poses = { idle: "chill", listening: "sunshine", speaking: "sunshine", thin
 
 type ArtProps = { state: MascotState; move?: string };
 
-export function MascotArt({ state, move }: ArtProps) {
+/** The chosen animation plays while the mascot is idle or music plays. Thinking, speaking and resting keep their own. */
+const FREE: MascotState[] = ["idle", "listening"];
+
+export function MascotArt({ state }: { state: MascotState }) {
   const { mas } = useCfg().cfg;
   const { skin } = mas;
+  const move = FREE.includes(state) ? moveOf(skin, mas.move) : undefined;
   const { skins, upload } = useArt(skin);
   const file = skins.find((s) => s.id === skin)?.src;
   // The key gives a new character, or a new upload, a fresh start after one that failed to load.
@@ -42,9 +46,27 @@ function Art({ state, move, mas, src, buffer }: SkinProps) {
         onError={fail}
       />
     );
-  if (!broken && skin === "pengu") return <img src={"/mascots/" + poses[state] + ".webp"} alt="" draggable={false} />;
+  if (!broken && skin === "pengu") return <Pengu state={state} move={move} />;
   if (!broken && (src || buffer)) return <RiveSkin state={state} src={src} buffer={buffer} follow={follow} onError={fail} />;
   return <PuffSvg state={state} color={mas.color} accessory={mas.accessory} />;
+}
+
+const PICTURES = [...new Set(Object.values(poses))];
+
+/**
+ * Pengu is four still pictures. Without a chosen move he shows one, as before. With one, the pictures stack and the
+ * pose changes by opacity, and CSS moves the stack by transform only (see .pengu in app/globals.css).
+ */
+function Pengu({ state, move }: ArtProps) {
+  const pose = poses[state];
+  if (!move) return <img src={"/mascots/" + pose + ".webp"} alt="" draggable={false} />;
+  return (
+    <span className={"pengu " + move} aria-hidden="true">
+      {PICTURES.map((name) => (
+        <img key={name} src={"/mascots/" + name + ".webp"} alt="" draggable={false} data-on={name === pose || undefined} />
+      ))}
+    </span>
+  );
 }
 
 export default function Mascot({ state, open, hidden = false }: { state: MascotState; open: () => void; hidden?: boolean }) {

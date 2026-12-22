@@ -1,3 +1,4 @@
+import { MOVE_IDS } from "../mas/prefs.ts";
 import { defaults, type Cfg } from "./cfg.ts";
 
 export const names = {
@@ -143,6 +144,8 @@ export function clean(raw: unknown): Cfg {
       accessory: ["headphones", "none", "bow", "hat"].includes(mas.accessory) ? mas.accessory : defaults.mas.accessory,
       headphones: bool(mas.headphones, true),
       look: mas.look === "sprites" ? "sprites" : "smooth",
+      // A missing or unknown id (settings from before this existed, or from a newer app) becomes the default.
+      move: typeof mas.move === "string" && MOVE_IDS.includes(mas.move) ? mas.move : defaults.mas.move,
       size: num(mas.size, defaults.mas.size, 80, 260),
       visible: bool(mas.visible, true),
       follow: bool(mas.follow, true),

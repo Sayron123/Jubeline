@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { defaults } from "./cfg.ts";
+import { moveOf } from "../mas/prefs.ts";
 import { MIN_INTENSITY, actions, assign, clean, conflict, merge, portable, readPress, safeUrl } from "./safe.ts";
 
 test("reject duplicate shortcuts and invalid keys", () => {
@@ -149,4 +150,26 @@ test("a synced copy without background colors leaves the local ones alone", () =
   assert.deepEqual(merge(next, old), next);
   const sky = { top: "#ffffff", bottom: "#b4b4ba" };
   assert.deepEqual(merge(local, { ...old, sky }).sky, sky);
+});
+
+test("the chosen mascot animation keeps known ids and falls back to idle", () => {
+  const { move: _, ...old } = defaults.mas;
+  assert.equal(defaults.mas.move, "idle");
+  // Settings saved before the choice existed, or synced from an older app.
+  assert.equal(clean({ mas: old }).mas.move, "idle");
+  assert.equal(merge(defaults, { mas: old }).mas.move, "idle");
+  for (const id of ["happy", "jump", "working", "breathe", "sway", "hop", "tilt"])
+    assert.equal(clean({ mas: { ...old, move: id } }).mas.move, id);
+  for (const bad of ["dance", "", 3, null, {}, "Happy"]) assert.equal(clean({ mas: { ...old, move: bad } }).mas.move, "idle");
+});
+
+test("an animation a character does not have is not played, and the choice is kept", () => {
+  assert.equal(moveOf("kit", "wave"), "wave");
+  assert.equal(moveOf("moon", "sway"), undefined);
+  assert.equal(moveOf("pengu", "sway"), "sway");
+  assert.equal(moveOf("pengu", "wave"), undefined);
+  assert.equal(moveOf("pengu", "idle"), undefined);
+  assert.equal(moveOf("puff", "wave"), undefined);
+  assert.equal(moveOf("some-rive-file", "hop"), undefined);
+  assert.equal(clean({ mas: { ...defaults.mas, skin: "puff", move: "wave" } }).mas.move, "wave");
 });

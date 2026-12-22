@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { Btn, Seg, Slider, Sw } from "@/shared/ui";
 import { MascotArt } from "@/features/mas/mas";
 import { MOVES } from "@/features/mas/sprite";
-import { ACCESSORIES, COLORS, SPRITES, clearUpload, loadManifest, loadUpload, saveUpload } from "@/features/mas/prefs";
+import { ACCESSORIES, COLORS, PENGU_MOVES, SPRITES, clearUpload, loadManifest, loadUpload, moveOf, saveUpload } from "@/features/mas/prefs";
 import type { Cfg } from "./cfg";
 import { useCfg } from "./provider";
 import { Choice, Colors, Field } from "./field";
@@ -14,10 +14,12 @@ export default function Mascot() {
   const [skins, setSkins] = useState<Awaited<ReturnType<typeof loadManifest>>>([]);
   const [file, setFile] = useState("");
   const [msg, setMsg] = useState("");
-  const [move, setMove] = useState("idle");
   const set = (patch: Partial<Cfg["mas"]>) => setCfg({ mas: { ...mas, ...patch } });
 
   /** A Rive file can follow the pointer by itself, over its own picture. */
+  const pengu = mas.skin === "pengu";
+  /** Whether the mascot plays an animation of its own, which stops it from looking at the cursor. */
+  const playing = moveOf(mas.skin, mas.move) !== undefined;
   const canFollow = mas.skin === "upload" || skins.some(({ id }) => id === mas.skin);
 
   /** Runs once, when the section appears. */
@@ -74,45 +76,54 @@ export default function Mascot() {
         ]}
       />
       {(SPRITES[mas.skin] || canFollow) && (
-        <Field name="Follow cursor" hint={canFollow ? "Only if the Rive file reacts to the pointer" : "Looks at your cursor when nothing is playing"}>
+        <Field name="Follow cursor" hint={
+            canFollow
+              ? "Only if the Rive file reacts to the pointer"
+              : playing
+                ? "Off while an animation is chosen. Pick Idle to use it"
+                : "Looks at your cursor while it is idle"
+          }>
           <Sw checked={mas.follow} onChange={(ev) => set({ follow: ev.target.checked })} />
         </Field>
       )}
-      {SPRITES[mas.skin] && (
+      {(SPRITES[mas.skin] || pengu) && (
         <>
-          <Field name="Headphones">
-            <Sw checked={mas.headphones} onChange={(ev) => set({ headphones: ev.target.checked })} />
-          </Field>
+          {!pengu && (
+            <Field name="Headphones">
+              <Sw checked={mas.headphones} onChange={(ev) => set({ headphones: ev.target.checked })} />
+            </Field>
+          )}
           <div className="mas-stage">
             <div className="mas-preview" aria-live="polite">
-              <MascotArt state="idle" move={move === "idle" ? undefined : move} />
+              <MascotArt state="idle" />
             </div>
           </div>
           <div className="mas-head">
             <h3>Animations</h3>
-            <Seg
-              label="Animation style"
-              value={mas.look}
-              onChange={(look) => set({ look })}
-              options={[
-                { id: "smooth", name: "Smooth" },
-                { id: "sprites", name: "Sprites" },
-              ]}
-            />
+            {!pengu && (
+              <Seg
+                label="Animation style"
+                value={mas.look}
+                onChange={(look) => set({ look })}
+                options={[
+                  { id: "smooth", name: "Smooth" },
+                  { id: "sprites", name: "Sprites" },
+                ]}
+              />
+            )}
           </div>
-          <div className="mas-moves" role="group" aria-label="Preview an animation">
-            {MOVES.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                aria-pressed={move === m.id}
-                onClick={() => setMove(m.id)}
-              >
+          <p className="mas-note">What the mascot does while you relax or listen.</p>
+          <div className="mas-moves" role="group" aria-label="Animation while you relax or listen">
+            {(pengu ? PENGU_MOVES : MOVES).map((m) => (
+              <button key={m.id} type="button" aria-pressed={mas.move === m.id} onClick={() => set({ move: m.id })}>
                 <span
                   aria-hidden="true"
+                  className={pengu ? "still" : undefined}
                   style={{
-                    backgroundImage: `url(/mascots/${SPRITES[mas.skin]}/${mas.headphones ? "sheet" : "sheet-bare"}.webp)`,
-                    backgroundPosition: `${(100 * 1) / 7}% ${(100 * m.n) / 10}%`,
+                    backgroundImage: pengu
+                      ? "url(/mascots/chill.webp)"
+                      : `url(/mascots/${SPRITES[mas.skin]}/${mas.headphones ? "sheet" : "sheet-bare"}.webp)`,
+                    backgroundPosition: pengu ? undefined : `${(100 * 1) / 7}% ${(100 * ("n" in m ? m.n : 0)) / 10}%`,
                   }}
                 />
                 {m.name}

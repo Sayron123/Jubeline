@@ -77,7 +77,7 @@ Fill each row from the left. `puff/puff.json` holds these counts and times, and 
 
 ## What Pengu still needs
 
-Today Pengu is four still pictures: `chill.webp`, `sunshine.webp`, `pillow.webp` and `sleep.webp`. They can guide the look, but they are not frames: their sizes and poses differ.
+Today Pengu is four still pictures, which CSS moves (breathe, sway, hop and tilt; see `.pengu` in `app/globals.css`): `chill.webp`, `sunshine.webp`, `pillow.webp` and `sleep.webp`. They can guide the look, but they are not frames: their sizes and poses differ.
 
 | Folder | Version | Files to draw |
 | --- | --- | --- |

@@ -15,6 +15,35 @@ export const COLORS = ["#ffffff", "#ffd6e7", "#ffe8a3", "#c9f0d8", "#cfe3ff", "#
  */
 export const SPRITES: Record<string, string> = { kit: "puff", moon: "moon", sun: "sun" };
 
+/** What a sprite character can do while it is idle or listening. "idle" is the default: the character does what it always did. */
+export const SPRITE_MOVES = ["idle", "happy", "wave", "jump", "left", "right", "sad", "thinking", "waiting", "working"] as const;
+
+/** The same for Pengu, who has four still pictures and moves them with CSS. "idle" keeps him still. */
+export const PENGU_MOVES = [
+  { id: "idle", name: "Still" },
+  { id: "breathe", name: "Breathe" },
+  { id: "sway", name: "Sway" },
+  { id: "hop", name: "Hop" },
+  { id: "tilt", name: "Tilt" },
+] as const;
+
+/** Every animation id that may be saved. Anything else becomes the default. */
+export const MOVE_IDS: readonly string[] = [...new Set<string>([...SPRITE_MOVES, ...PENGU_MOVES.map((m) => m.id)])];
+
+/**
+ * The animation a character really plays, or undefined for the default.
+ *
+ * @param skin - the chosen character
+ * @param id - the saved choice, which may belong to another character
+ * @returns undefined when the choice is the default or this character does not have it, so the saved choice is kept
+ *   and comes back when the character that has it is chosen again. Simple Puff and Rive files have none.
+ */
+export function moveOf(skin: string, id: string): string | undefined {
+  if (id === "idle") return undefined;
+  const own: readonly string[] = SPRITES[skin] ? SPRITE_MOVES : skin === "pengu" ? PENGU_MOVES.map((m) => m.id) : [];
+  return own.includes(id) ? id : undefined;
+}
+
 export type SkinRef =
   | { kind: "kit" }
   | { kind: "puff" }
@@ -27,6 +56,8 @@ export type MascotPrefs = {
   accessory: Accessory;
   headphones: boolean;
   look: "smooth" | "sprites";
+  /** What the mascot does while it is idle or music plays. See MOVE_IDS. */
+  move: string;
   size: number;
   visible: boolean;
   x: number | null;
@@ -39,6 +70,7 @@ export const DEFAULT_PREFS: MascotPrefs = {
   accessory: "headphones",
   headphones: true,
   look: "smooth",
+  move: "idle",
   size: 140,
   visible: true,
   x: null,
@@ -57,6 +89,7 @@ export function loadPrefs(): MascotPrefs {
       accessory: ACCESSORIES.includes(d.accessory as Accessory) ? (d.accessory as Accessory) : DEFAULT_PREFS.accessory,
       headphones: d.headphones !== false,
       look: d.look === "sprites" ? "sprites" : "smooth",
+      move: typeof d.move === "string" && MOVE_IDS.includes(d.move) ? d.move : DEFAULT_PREFS.move,
       size: typeof d.size === "number" ? Math.min(260, Math.max(80, d.size)) : DEFAULT_PREFS.size,
       visible: d.visible !== false,
       x: typeof d.x === "number" ? d.x : null,
