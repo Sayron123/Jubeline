@@ -4,12 +4,11 @@ import { useRef, useState } from "react";
 import type { Cfg } from "@/features/settings/cfg";
 import { useCfg } from "@/features/settings/provider";
 import { useArt } from "./art";
-import { SPRITES, moveOf, penguMove, type MascotState } from "./prefs";
+import { SPRITES, moveOf, type MascotState } from "./prefs";
+import PenguSkin from "./pengu";
 import PuffSvg from "./puff";
 import SpriteSkin from "./sprite";
 import RiveSkin from "./rive";
-
-const poses = { idle: "chill", listening: "sunshine", speaking: "sunshine", thinking: "pillow", resting: "sleep" };
 
 type ArtProps = { state: MascotState; move?: string };
 
@@ -46,26 +45,9 @@ function Art({ state, move, mas, src, buffer }: SkinProps) {
         onError={fail}
       />
     );
-  if (!broken && skin === "pengu") return <Pengu state={state} move={penguMove(state, mas.move)} />;
+  if (!broken && skin === "pengu") return <PenguSkin state={state} move={mas.move} follow={follow} onError={fail} />;
   if (!broken && (src || buffer)) return <RiveSkin state={state} src={src} buffer={buffer} follow={follow} onError={fail} />;
   return <PuffSvg state={state} color={mas.color} accessory={mas.accessory} />;
-}
-
-const PICTURES = [...new Set(Object.values(poses))];
-
-/**
- * Pengu is four still pictures, always drawn as a stack so his size never changes and a pose change fades by opacity.
- * CSS moves the stack by transform only (see .pengu in app/globals.css).
- */
-function Pengu({ state, move }: ArtProps) {
-  const pose = poses[state];
-  return (
-    <span className={"pengu" + (move ? " " + move : "")} aria-hidden="true">
-      {PICTURES.map((name) => (
-        <img key={name} src={"/mascots/" + name + ".webp"} alt="" draggable={false} data-on={name === pose || undefined} />
-      ))}
-    </span>
-  );
 }
 
 export default function Mascot({ state, open, hidden = false }: { state: MascotState; open: () => void; hidden?: boolean }) {

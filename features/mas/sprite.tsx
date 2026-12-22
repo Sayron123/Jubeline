@@ -3,6 +3,7 @@
 import { useReducedMotion } from "@/shared/hooks/motion";
 import { useCallback, useRef, useSyncExternalStore } from "react";
 import { at, blend, fit, lookAt, type Box } from "./frames";
+import { ignore, pointer, same, track } from "./pointer";
 import type { MascotState, SPRITE_MOVES } from "./prefs";
 
 /** public/mascots/puff/puff.json. All sprite characters share this layout. */
@@ -52,24 +53,6 @@ type Props = {
   move?: string;
   onError: () => void;
 };
-
-/** Last place of the pointer, shared by every mascot on the page. */
-const pointer = { x: 0, y: 0, at: -Infinity };
-function track() {
-  const moved = (ev: PointerEvent) => {
-    pointer.x = ev.clientX;
-    pointer.y = ev.clientY;
-    pointer.at = performance.now();
-  };
-  window.addEventListener("pointermove", moved, { passive: true });
-  return () => {
-    window.removeEventListener("pointermove", moved);
-    pointer.at = -Infinity; // ends a look that is still going on
-  };
-}
-const ignore = () => () => {};
-/** The pointer is read while drawing, so a move must not render the component. */
-const same = () => 0;
 
 async function blob(src: string) {
   return (await fetch(src)).blob();

@@ -2,10 +2,21 @@ import { useCallback, useState } from "react";
 import { Btn, Seg, Slider, Sw } from "@/shared/ui";
 import { MascotArt } from "@/features/mas/mas";
 import { MOVES } from "@/features/mas/sprite";
-import { ACCESSORIES, COLORS, PENGU_MOVES, SPRITES, clearUpload, loadManifest, loadUpload, moveOf, saveUpload, shownMove } from "@/features/mas/prefs";
+import { ACCESSORIES, COLORS, PENGU_COLUMNS, PENGU_MOVES, SPRITES, clearUpload, loadManifest, loadUpload, moveOf, saveUpload, shownMove } from "@/features/mas/prefs";
 import type { Cfg } from "./cfg";
 import { useCfg } from "./provider";
 import { Choice, Colors, Field } from "./field";
+
+/** One frame from the middle of a Pengu sheet, as a background. */
+function still({ id, frames }: (typeof PENGU_MOVES)[number]) {
+  const frame = Math.floor(frames / 2);
+  const rows = Math.ceil(frames / PENGU_COLUMNS);
+  return {
+    backgroundImage: `url(/mascots/pengu/${id}.webp)`,
+    backgroundSize: `${PENGU_COLUMNS * 100}% ${rows * 100}%`,
+    backgroundPosition: `${((frame % PENGU_COLUMNS) * 100) / (PENGU_COLUMNS - 1)}% ${rows > 1 ? (Math.floor(frame / PENGU_COLUMNS) * 100) / (rows - 1) : 0}%`,
+  };
+}
 
 /** The Mascot section of Settings > Customize. */
 export default function Mascot() {
@@ -75,7 +86,7 @@ export default function Mascot() {
           ...(file || mas.skin === "upload" ? [{ id: "upload", name: file || "Upload needed", disabled: !file }] : []),
         ]}
       />
-      {(SPRITES[mas.skin] || canFollow) && (
+      {(SPRITES[mas.skin] || pengu || canFollow) && (
         <Field name="Follow cursor" hint={
             canFollow
               ? "Only if the Rive file reacts to the pointer"
@@ -118,12 +129,12 @@ export default function Mascot() {
               <button key={m.id} type="button" aria-pressed={shownMove(mas.skin, mas.move) === m.id} onClick={() => set({ move: m.id })}>
                 <span
                   aria-hidden="true"
-                  className={pengu ? "still" : undefined}
+                  className={pengu ? "square" : undefined}
                   style={{
-                    backgroundImage: pengu
-                      ? "url(/mascots/chill.webp)"
-                      : `url(/mascots/${SPRITES[mas.skin]}/${mas.headphones ? "sheet" : "sheet-bare"}.webp)`,
-                    backgroundPosition: pengu ? undefined : `${(100 * 1) / 7}% ${(100 * ("n" in m ? m.n : 0)) / 10}%`,
+                    ...(pengu ? still(m as (typeof PENGU_MOVES)[number]) : {
+                      backgroundImage: `url(/mascots/${SPRITES[mas.skin]}/${mas.headphones ? "sheet" : "sheet-bare"}.webp)`,
+                      backgroundPosition: `${(100 * 1) / 7}% ${(100 * ("n" in m ? m.n : 0)) / 10}%`,
+                    }),
                   }}
                 />
                 {m.name}

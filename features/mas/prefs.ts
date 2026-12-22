@@ -19,17 +19,35 @@ export const SPRITES: Record<string, string> = { kit: "puff", moon: "moon", sun:
 export const SPRITE_MOVES = ["idle", "happy", "wave", "jump", "left", "right", "sad", "thinking", "waiting", "working"] as const;
 
 /**
- * The same for Pengu, who has four still pictures and moves them with CSS. "idle" is the default: he breathes, and
- * sways while music plays. "still" keeps him still.
+ * Pengu's animations, each a sprite sheet in public/mascots/pengu (see pengu.json there, which a test compares with
+ * this). `id` is also the name of the sheet. "idle" is the default: what he does depends on the state, see PENGU_STATE.
+ * `frames` all last `ms / frames` and the loop is seamless.
  */
 export const PENGU_MOVES = [
-  { id: "idle", name: "Idle" },
-  { id: "still", name: "Still" },
-  { id: "breathe", name: "Breathe" },
-  { id: "sway", name: "Sway" },
-  { id: "hop", name: "Hop" },
-  { id: "tilt", name: "Tilt" },
+  { id: "idle", name: "Idle", frames: 68, ms: 2840 },
+  { id: "chill", name: "Chilling", frames: 96, ms: 4000 },
+  { id: "pillow", name: "Pillow hug", frames: 77, ms: 3200 },
+  { id: "sunshine", name: "Good morning", frames: 60, ms: 2500 },
+  { id: "sleep", name: "Sleeping", frames: 91, ms: 3800 },
+  { id: "guitar", name: "Guitar", frames: 90, ms: 3750 },
+  { id: "walk", name: "Walk", frames: 58, ms: 2400 },
+  { id: "jump", name: "Jump", frames: 43, ms: 1800 },
 ] as const;
+
+/** Columns of every Pengu sheet. Frames go left to right, then down, and are square. */
+export const PENGU_COLUMNS = 10;
+
+/** Pengu's frames in `look.webp`: frame n looks n * 22.5 degrees clockwise from up. */
+export const PENGU_LOOK = 16;
+
+/** What Pengu does in each state when the default is chosen. */
+export const PENGU_STATE: Record<MascotState, string> = {
+  idle: "idle",
+  listening: "guitar",
+  speaking: "sunshine",
+  thinking: "pillow",
+  resting: "sleep",
+};
 
 /** Every animation id that may be saved. Anything else becomes the default. */
 export const MOVE_IDS: readonly string[] = [...new Set<string>([...SPRITE_MOVES, ...PENGU_MOVES.map((m) => m.id)])];
@@ -54,18 +72,15 @@ export function shownMove(skin: string, id: string): string {
 }
 
 /**
- * The CSS move Pengu plays now, or undefined when he stands still.
+ * The Pengu animation to play now.
  *
  * @param state - what the mascot is doing
  * @param id - the saved choice
- * @returns the chosen move while idle or listening (the default breathes, and sways with music). Thinking, speaking and
- *   resting get a calm breathe. "still" keeps every state still.
+ * @returns the choice while idle or listening, when it is one of his. Otherwise what the state calls for.
  */
-export function penguMove(state: MascotState, id: string): string | undefined {
+export function penguAnim(state: MascotState, id: string): string {
   const own = moveOf("pengu", id);
-  if (own === "still") return undefined;
-  if (state !== "idle" && state !== "listening") return "breathe";
-  return own ?? (state === "listening" ? "sway" : "breathe");
+  return own && (state === "idle" || state === "listening") ? own : PENGU_STATE[state];
 }
 
 export type SkinRef =

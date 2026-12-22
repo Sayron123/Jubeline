@@ -484,9 +484,8 @@
   background-size: 800% 1100%;
   background-repeat: no-repeat;
 }
-.mas-moves span.still {
-  background-size: contain;
-  background-position: center;
+.mas-moves span.square {
+  aspect-ratio: 1;
 }
 .mas-note {
   margin: -6px 0 0;

@@ -26,7 +26,7 @@
 - Smooth moves evenly on every screen refresh. Before, each drawing stood still and then changed in a short burst, which looked like dropped frames.
 - **Follow cursor** in Settings > Customize stops the mascot from looking at your cursor.
 - The animation you choose in Settings > Customize > Mascot is what the mascot does at the top, in Puff's chat and in the mini player while you relax or listen. Thinking, speaking and resting keep their own. Your choice is saved with your settings.
-- Pengu moves now. By default he breathes, and sways while music plays; you can also pick Still, Breathe, Sway, Hop or Tilt. He keeps one size and fades softly between poses, and breathes calmly while Puff thinks, speaks or rests. With reduced motion everything stands still. Frame-by-frame Pengu needs new art.
+- Pengu is now animated for real, with idle, guitar, walk, jump and more, recorded from your own Pengu page. By default he idles, plays guitar while music plays, and sleeps when Puff rests. Pick any of them in Settings > Customize > Mascot. He looks at your cursor too, and stands still with reduced motion.
 - While an animation is chosen, the mascot does not look at your cursor. Pick Idle to get that back.
 
 ### Desktop and mobile apps

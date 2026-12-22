@@ -75,17 +75,15 @@ Fill each row from the left. `puff/puff.json` holds these counts and times, and 
 - Rows 0 to 8 loop, so the last drawing must lead back into the first.
 - Smooth bends each drawing half way to its neighbors. It works best when a hand or the body moves less than about 35 px between two drawings, and when nothing appears or disappears except eyes, mouth and tears.
 
-## What Pengu still needs
+## Pengu
 
-Today Pengu is four still pictures, which CSS moves (idle breathe and sway, hop and tilt; see `.pengu` in `app/globals.css`): `chill.webp`, `sunshine.webp`, `pillow.webp` and `sleep.webp`. They can guide the look, but they are not frames: their sizes and poses differ.
+Pengu is not a Puff-style sheet. His sheets were recorded from the owner's own Mascot Animation page, one file per animation, so the app needs no second renderer. They are in `pengu/` and described by `pengu/pengu.json`:
 
-| Folder | Version | Files to draw |
-| --- | --- | --- |
-| `pengu/` | Pengu as in the four pictures | `sheet.webp`, `sheet-bare.webp` |
-| `pengu-girl/` | Girl | `sheet.webp`, `sheet-bare.webp` |
-| `pengu-boy/` | Boy | `sheet.webp`, `sheet-bare.webp` |
-| `pengu-black/` | Black | `sheet.webp`, `sheet-bare.webp` |
+- Frames are square, 192 x 192, and go left to right in 10 columns, then down. Every frame lasts `ms / frames` (about 24 a second) and each loop is seamless, so nothing is blended.
+- `idle`, `chill`, `pillow`, `sunshine`, `sleep`, `guitar`, `walk` and `jump` (`<name>.webp`). With the default choice he does `idle`, `guitar` while music plays, `sunshine` while Puff speaks, `pillow` while it thinks and `sleep` while it rests. A chosen animation plays while idle or while music plays.
+- `look.webp`: 16 frames of `idle` looking around. Frame n looks n x 22.5 degrees clockwise from up. Used by Follow cursor, while idle with the default chosen.
+- Only the sheet that is needed is loaded, and at most two are held in memory (the one playing and the one arriving).
+- The code reads the same numbers from `PENGU_MOVES` in `features/mas/prefs.ts`. A test compares them with `pengu.json` and the file sizes, so change both together.
+- `chill.webp` in this folder's parent stays for the player's start screen and Settings.
 
-That is 8 sheets with 592 drawings. Each version works by itself, so `pengu/` can ship first. Use the same poses in all four, so that switching between them does not make Pengu jump.
-
-When `pengu/` is ready, run the script and add `pengu: "pengu"` to `SPRITES`. The still pictures are then no longer used for it. Each other version needs its own `SPRITES` line and a name in Settings, for example `"pengu-girl": "pengu-girl"`.
+Girl, boy and black versions would each need their own folder with the same files. They are not made yet.
