@@ -26,7 +26,8 @@ const toBase64 = (blob: Blob) =>
 
 type Props = {
   getContext: () => PuffContext;
-  onActions: (actions: PuffAction[]) => void;
+  /** Returns a note when Puff's reply says more than what happened, such as a song that was already queued. */
+  onActions: (actions: PuffAction[]) => string | void;
   mood: MascotState;
   onState: (s: MascotState | null) => void;
   onStarted?: (started: boolean) => void;
@@ -34,7 +35,8 @@ type Props = {
 
 export default function PuffChat({ getContext, onActions, mood, onState, onStarted }: Props) {
   const { cfg } = useCfg();
-  const aiOn = cfg.ai;
+  // Puff is the parent switch: with it off, AI replies are off too, whatever the saved choice is.
+  const aiOn = cfg.puff && cfg.ai;
   const local = cfg.local && localOk();
   const [log, setLog] = useState<Msg[]>([
     { id: 0, from: "puff", text: "Hi, I'm Puff. Ask for a song or a mood, or say next, pause, louder." },
@@ -118,7 +120,8 @@ export default function PuffChat({ getContext, onActions, mood, onState, onStart
       setResting(Boolean(body.rest) && body.rest !== "off");
       say("puff", body.reply);
       void speakReply(cfg, body.reply).catch(() => say("puff", "Speech playback failed. Check your voice settings."));
-      if (body.actions?.length) onActions(body.actions);
+      const note = body.actions?.length ? onActions(body.actions) : undefined;
+      if (note) say("puff", note);
       if (body.rest && body.rest !== "off" && body.rest !== "no_key" && !body.actions?.length) animate("resting", 3500);
       else animate("speaking", Math.min(6000, Math.max(1500, body.reply.length * 60)));
     } catch (err) {

@@ -13,6 +13,17 @@ fn service(kind: &str) -> Result<String, &'static str> {
     Ok(format!("Jubeline:{SITE}"))
 }
 
+/// What an API key may look like: 10 to 256 ASCII letters, digits, `-`, `_` or `.`. The dot is there
+/// because Google AI Studio now also issues keys that start with `AQ.`. Nothing else passes, so a key
+/// is always safe in a request header. This is the same rule as `features/auth/key-format.ts`: change
+/// both together.
+fn valid_key(key: &str) -> bool {
+    (10..=256).contains(&key.len())
+        && key
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
+}
+
 #[tauri::command]
 pub fn read_key(kind: String) -> Result<String, &'static str> {
     let name = service(&kind)?;
@@ -34,11 +45,7 @@ pub fn write_key(kind: String, key: String) -> Result<(), &'static str> {
             Err(_) => Err(FAIL),
         };
     }
-    if !(10..=256).contains(&key.len())
-        || !key
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
-    {
+    if !valid_key(&key) {
         return Err("Invalid key format");
     }
     #[cfg(windows)]
@@ -70,6 +77,36 @@ fn write_local(name: &str, kind: &str, mut bytes: Vec<u8>) -> Result<(), &'stati
         return Err(FAIL);
     }
     Ok(())
+}
+
+#[test]
+fn keys_with_a_dot_are_accepted() {
+    for key in ["AQ.example_key-123", "abcdefghij", "a-b_c-d_e1"] {
+        assert!(valid_key(key), "{key}");
+    }
+    assert!(valid_key(&"x".repeat(256)));
+}
+
+#[test]
+fn keys_of_the_wrong_length_are_refused() {
+    assert!(!valid_key(&"a".repeat(9)));
+    assert!(!valid_key(&"a".repeat(257)));
+    assert!(!valid_key(""));
+}
+
+#[test]
+fn keys_that_could_break_a_header_are_refused() {
+    for key in [
+        "AQ.example key-123",
+        "AQ.example_key-123\n",
+        "AQ.example\r\nx-evil: 1",
+        "AQ.example/key-123",
+        "AQ.example?key=123",
+        "AQ.example_key-123é",
+        "AQ.example_key-123\0",
+    ] {
+        assert!(!valid_key(key), "{key:?}");
+    }
 }
 
 #[cfg(all(test, windows))]

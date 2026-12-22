@@ -2,7 +2,17 @@
 
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { fmtTime } from "@/shared/lib/format";
-import { applyVolume, insertNext } from "@/features/puff/actions";
+import {
+  addedNotice,
+  addMany,
+  applyVolume,
+  dedupeSaved,
+  followInsert,
+  followMove,
+  insertNext,
+  placeNext,
+  unique,
+} from "@/features/puff/actions";
 import { addHistory, isLiked, setLike } from "@/features/plist/merge";
 import type { PuffAction, PuffContext } from "@/features/puff/types";
 import { buildState, type RemoteCmd } from "@/features/remote/protocol";
@@ -139,8 +149,10 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
 
   useEffect(() => {
     const s = load(id);
-    setQ(s.queue);
-    setCur(s.current);
+    // A queue saved with repeats is cleaned once here. The song that is playing keeps its place.
+    const clean = dedupeSaved(s.queue, s.current);
+    setQ(clean.queue);
+    setCur(clean.current);
     setShf(s.shuffle);
     setRep(s.repeat);
     setVol(s.volume);
@@ -324,11 +336,14 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
 
   const playNow = (t: Track) => {
     const { queue: q, current: c } = live.current;
+    // A song that is already queued is jumped to, not added again.
     const { queue: next, index: at } = insertNext(q, c, t);
+    if (next !== q) history.current = history.current.map((h) => followInsert(h, at));
 
     live.current = { ...live.current, queue: next, current: at };
     setQ(next);
-    if (c >= 0) history.current = [...history.current.slice(-49), c];
+    if (c >= 0 && c !== at) history.current = [...history.current.slice(-49), c];
+    soon.current = soon.current.filter((x) => x !== next[at]);
     setCur(at);
     setNotice("");
     loadedId.current = t.id;
@@ -338,25 +353,35 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   };
 
   const addToQueue = (tracks: Track[]) => {
-    setQ((q) => [...q, ...tracks]);
-    setNotice(tracks.length === 1 ? "Added to queue." : `Added ${tracks.length} songs to queue.`);
+    const r = addMany(live.current.queue, tracks);
+    live.current = { ...live.current, queue: r.queue };
+    setQ(r.queue);
+    setNotice(addedNotice(r.added, r.skipped));
   };
 
-  /** Puts a song right after the current one, which keeps playing or stays paused. */
+  /**
+   * Puts a song right after the current one, which keeps playing or stays paused. A song that is already
+   * queued moves there. The song that is playing stays as it is. Returns false for that last case.
+   */
   const queueNext = (track: Track) => {
     const { queue: q, current: c } = live.current;
-    const t = { ...track };
-    const next = insertNext(q, c, t).queue;
-    live.current = { ...live.current, queue: next };
-    setQ(next);
-    soon.current = [t, ...soon.current];
-    history.current = history.current.map((h) => (h > c ? h + 1 : h));
+    const r = placeNext(q, c, track);
+    if (r.status === "playing") return false;
+    if (r.queue !== q) {
+      live.current = { ...live.current, queue: r.queue, current: r.cur };
+      setQ(r.queue);
+      setCur(r.cur);
+      history.current = history.current.map((h) => (r.status === "added" ? followInsert(h, r.at) : followMove(h, r.from, r.at)));
+    }
+    soon.current = [r.item, ...soon.current.filter((x) => x !== r.item)];
+    return true;
   };
 
   const playAll = (tracks: Track[]) => {
-    if (tracks.length === 0) return;
-    setQ(tracks);
-    playIndex(0, tracks);
+    const list = unique(tracks);
+    if (list.length === 0) return;
+    setQ(list);
+    playIndex(0, list);
     setTab("queue");
   };
 
@@ -402,16 +427,19 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     playerRef.current?.pauseVideo();
   };
 
+  /** Runs Puff's actions. Returns a note when Puff's reply may say more than what happened. */
   const runActions = (actions: PuffAction[]) => {
+    const notes: string[] = [];
     for (const a of actions) {
       if (a.type === "play") {
         playNow(a.track);
       } else if (a.type === "queue" && a.position === "next") {
-        queueNext(a.track);
+        if (!queueNext(a.track)) notes.push(`“${a.track.title}” is already playing.`);
       } else if (a.type === "queue") {
-        const next = [...live.current.queue, a.track];
-        live.current = { ...live.current, queue: next };
-        setQ(next);
+        const r = addMany(live.current.queue, [a.track]);
+        live.current = { ...live.current, queue: r.queue };
+        setQ(r.queue);
+        if (r.added === 0) notes.push(`“${a.track.title}” was already in the queue.`);
       } else if (a.type === "volume") {
         const v = applyVolume(live.current.volume, a);
         live.current = { ...live.current, volume: v };
@@ -449,6 +477,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
         }
       }
     }
+    return notes.join(" ") || undefined;
   };
 
   const puffContext = (): PuffContext => {

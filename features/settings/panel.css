@@ -126,6 +126,31 @@
 .pref-note .btn {
   flex-shrink: 0;
 }
+.pref-group {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 0 12px;
+  border: 0;
+  border-left: 2px solid var(--line);
+}
+.pref-group legend {
+  float: left; /* a legend would sit on the border line, this keeps it in the flow */
+  width: 100%;
+  padding: 0;
+  font-weight: 600;
+}
+.pref-group legend + * {
+  clear: both;
+}
+.pref-group:disabled > :not(legend, .pref-why) {
+  opacity: 0.5;
+}
+.pref-group:disabled .pick-btn,
+.pref-group:disabled input {
+  cursor: not-allowed;
+}
 .pref-actions {
   display: flex;
   flex-wrap: wrap;

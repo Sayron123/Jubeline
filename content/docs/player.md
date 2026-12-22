@@ -4,7 +4,7 @@
 
 ## Listen and save
 
-Use **Start** on a result to hear it now, or **Add to queue** to keep the current song going. The Queue view has its own search: **Add to queue** puts a song at the end and **Start next** puts it after the current song. Neither one stops, restarts or starts playback. Reorder tracks with the move controls. Remove a track to skip it in this queue.
+Use **Start** on a result to hear it now, or **Add to queue** to keep the current song going. The Queue view has its own search: **Add to queue** puts a song at the end and **Start next** puts it after the current song. Neither one stops, restarts or starts playback. A song is in the queue only once: adding one that is already there keeps the one you have and says so, and **Start next** moves it to just after the current song. **Start** on a queued song jumps to it. When you add several songs, the ones already queued are skipped and Jubeline tells you how many were added and skipped. A queue saved before this change loses its repeats the first time it loads, and the song that is playing stays as it is. Reorder tracks with the move controls. Remove a track to skip it in this queue.
 
 Select the heart to like a song. You can return to earlier songs through history. A song that loops is listed once until a different song plays. The library keeps up to 200 recent plays.
 
