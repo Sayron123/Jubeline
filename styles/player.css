@@ -931,6 +931,12 @@ body.mini.solo {
 .pop.solo .pop-bar .brand {
   width: 84px;
 }
+/* The logo's wobble repaints it on every frame (clip-path), up to 200 times a second on a fast screen.
+   In this second window that made the main window's video drop frames; with it stopped, none dropped. */
+.pop.solo .brand-body,
+.pop.solo .brand-heart {
+  animation: none;
+}
 .pop.solo .pop-buddy {
   position: static;
   translate: none;
