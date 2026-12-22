@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { Btn, Seg, Slider, Sw } from "@/shared/ui";
 import { MascotArt } from "@/features/mas/mas";
 import { MOVES } from "@/features/mas/sprite";
-import { ACCESSORIES, COLORS, PENGU_MOVES, SPRITES, clearUpload, loadManifest, loadUpload, moveOf, saveUpload } from "@/features/mas/prefs";
+import { ACCESSORIES, COLORS, PENGU_MOVES, SPRITES, clearUpload, loadManifest, loadUpload, moveOf, saveUpload, shownMove } from "@/features/mas/prefs";
 import type { Cfg } from "./cfg";
 import { useCfg } from "./provider";
 import { Choice, Colors, Field } from "./field";
@@ -16,10 +16,10 @@ export default function Mascot() {
   const [msg, setMsg] = useState("");
   const set = (patch: Partial<Cfg["mas"]>) => setCfg({ mas: { ...mas, ...patch } });
 
-  /** A Rive file can follow the pointer by itself, over its own picture. */
   const pengu = mas.skin === "pengu";
   /** Whether the mascot plays an animation of its own, which stops it from looking at the cursor. */
   const playing = moveOf(mas.skin, mas.move) !== undefined;
+  /** A Rive file can follow the pointer by itself, over its own picture. */
   const canFollow = mas.skin === "upload" || skins.some(({ id }) => id === mas.skin);
 
   /** Runs once, when the section appears. */
@@ -115,7 +115,7 @@ export default function Mascot() {
           <p className="mas-note">What the mascot does while you relax or listen.</p>
           <div className="mas-moves" role="group" aria-label="Animation while you relax or listen">
             {(pengu ? PENGU_MOVES : MOVES).map((m) => (
-              <button key={m.id} type="button" aria-pressed={mas.move === m.id} onClick={() => set({ move: m.id })}>
+              <button key={m.id} type="button" aria-pressed={shownMove(mas.skin, mas.move) === m.id} onClick={() => set({ move: m.id })}>
                 <span
                   aria-hidden="true"
                   className={pengu ? "still" : undefined}

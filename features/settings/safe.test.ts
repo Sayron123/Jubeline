@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { defaults } from "./cfg.ts";
-import { moveOf } from "../mas/prefs.ts";
+import { moveOf, penguMove, shownMove } from "../mas/prefs.ts";
 import { MIN_INTENSITY, actions, assign, clean, conflict, merge, portable, readPress, safeUrl } from "./safe.ts";
 
 test("reject duplicate shortcuts and invalid keys", () => {
@@ -158,7 +158,7 @@ test("the chosen mascot animation keeps known ids and falls back to idle", () =>
   // Settings saved before the choice existed, or synced from an older app.
   assert.equal(clean({ mas: old }).mas.move, "idle");
   assert.equal(merge(defaults, { mas: old }).mas.move, "idle");
-  for (const id of ["happy", "jump", "working", "breathe", "sway", "hop", "tilt"])
+  for (const id of ["happy", "jump", "working", "breathe", "sway", "hop", "tilt", "still"])
     assert.equal(clean({ mas: { ...old, move: id } }).mas.move, id);
   for (const bad of ["dance", "", 3, null, {}, "Happy"]) assert.equal(clean({ mas: { ...old, move: bad } }).mas.move, "idle");
 });
@@ -169,7 +169,23 @@ test("an animation a character does not have is not played, and the choice is ke
   assert.equal(moveOf("pengu", "sway"), "sway");
   assert.equal(moveOf("pengu", "wave"), undefined);
   assert.equal(moveOf("pengu", "idle"), undefined);
+  assert.equal(shownMove("pengu", "wave"), "idle");
+  assert.equal(shownMove("kit", "sway"), "idle");
+  assert.equal(shownMove("pengu", "tilt"), "tilt");
   assert.equal(moveOf("puff", "wave"), undefined);
   assert.equal(moveOf("some-rive-file", "hop"), undefined);
   assert.equal(clean({ mas: { ...defaults.mas, skin: "puff", move: "wave" } }).mas.move, "wave");
+});
+
+test("Pengu moves by default, and the picker keeps him calm in the other states", () => {
+  assert.equal(penguMove("idle", "idle"), "breathe");
+  assert.equal(penguMove("listening", "idle"), "sway");
+  assert.equal(penguMove("idle", "wave"), "breathe"); // another character's choice
+  assert.equal(penguMove("listening", "hop"), "hop");
+  for (const state of ["thinking", "speaking", "resting"] as const) {
+    assert.equal(penguMove(state, "idle"), "breathe");
+    assert.equal(penguMove(state, "hop"), "breathe");
+    assert.equal(penguMove(state, "still"), undefined);
+  }
+  assert.equal(penguMove("listening", "still"), undefined);
 });

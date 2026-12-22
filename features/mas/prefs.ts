@@ -18,9 +18,13 @@ export const SPRITES: Record<string, string> = { kit: "puff", moon: "moon", sun:
 /** What a sprite character can do while it is idle or listening. "idle" is the default: the character does what it always did. */
 export const SPRITE_MOVES = ["idle", "happy", "wave", "jump", "left", "right", "sad", "thinking", "waiting", "working"] as const;
 
-/** The same for Pengu, who has four still pictures and moves them with CSS. "idle" keeps him still. */
+/**
+ * The same for Pengu, who has four still pictures and moves them with CSS. "idle" is the default: he breathes, and
+ * sways while music plays. "still" keeps him still.
+ */
 export const PENGU_MOVES = [
-  { id: "idle", name: "Still" },
+  { id: "idle", name: "Idle" },
+  { id: "still", name: "Still" },
   { id: "breathe", name: "Breathe" },
   { id: "sway", name: "Sway" },
   { id: "hop", name: "Hop" },
@@ -42,6 +46,26 @@ export function moveOf(skin: string, id: string): string | undefined {
   if (id === "idle") return undefined;
   const own: readonly string[] = SPRITES[skin] ? SPRITE_MOVES : skin === "pengu" ? PENGU_MOVES.map((m) => m.id) : [];
   return own.includes(id) ? id : undefined;
+}
+
+/** The animation to mark in the picker: the one that really plays, which is the default when the saved one is not this character's. */
+export function shownMove(skin: string, id: string): string {
+  return moveOf(skin, id) ?? "idle";
+}
+
+/**
+ * The CSS move Pengu plays now, or undefined when he stands still.
+ *
+ * @param state - what the mascot is doing
+ * @param id - the saved choice
+ * @returns the chosen move while idle or listening (the default breathes, and sways with music). Thinking, speaking and
+ *   resting get a calm breathe. "still" keeps every state still.
+ */
+export function penguMove(state: MascotState, id: string): string | undefined {
+  const own = moveOf("pengu", id);
+  if (own === "still") return undefined;
+  if (state !== "idle" && state !== "listening") return "breathe";
+  return own ?? (state === "listening" ? "sway" : "breathe");
 }
 
 export type SkinRef =

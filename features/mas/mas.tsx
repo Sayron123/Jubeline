@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import type { Cfg } from "@/features/settings/cfg";
 import { useCfg } from "@/features/settings/provider";
 import { useArt } from "./art";
-import { SPRITES, moveOf, type MascotState } from "./prefs";
+import { SPRITES, moveOf, penguMove, type MascotState } from "./prefs";
 import PuffSvg from "./puff";
 import SpriteSkin from "./sprite";
 import RiveSkin from "./rive";
@@ -46,7 +46,7 @@ function Art({ state, move, mas, src, buffer }: SkinProps) {
         onError={fail}
       />
     );
-  if (!broken && skin === "pengu") return <Pengu state={state} move={move} />;
+  if (!broken && skin === "pengu") return <Pengu state={state} move={penguMove(state, mas.move)} />;
   if (!broken && (src || buffer)) return <RiveSkin state={state} src={src} buffer={buffer} follow={follow} onError={fail} />;
   return <PuffSvg state={state} color={mas.color} accessory={mas.accessory} />;
 }
@@ -54,14 +54,13 @@ function Art({ state, move, mas, src, buffer }: SkinProps) {
 const PICTURES = [...new Set(Object.values(poses))];
 
 /**
- * Pengu is four still pictures. Without a chosen move he shows one, as before. With one, the pictures stack and the
- * pose changes by opacity, and CSS moves the stack by transform only (see .pengu in app/globals.css).
+ * Pengu is four still pictures, always drawn as a stack so his size never changes and a pose change fades by opacity.
+ * CSS moves the stack by transform only (see .pengu in app/globals.css).
  */
 function Pengu({ state, move }: ArtProps) {
   const pose = poses[state];
-  if (!move) return <img src={"/mascots/" + pose + ".webp"} alt="" draggable={false} />;
   return (
-    <span className={"pengu " + move} aria-hidden="true">
+    <span className={"pengu" + (move ? " " + move : "")} aria-hidden="true">
       {PICTURES.map((name) => (
         <img key={name} src={"/mascots/" + name + ".webp"} alt="" draggable={false} data-on={name === pose || undefined} />
       ))}

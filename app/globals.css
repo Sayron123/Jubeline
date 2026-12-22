@@ -95,10 +95,10 @@ input[type="range"] { width: 100%; accent-color: var(--ink); }
 .sprite-canvas { object-fit: contain; }
 
 /* Pengu, moved by CSS. Only transform and opacity change, so nothing is laid out or painted again while he plays.
-   The pictures sit at 84% of the box, 3% up from the bottom, so a hop or tilt never leaves the box: Windows cuts the window
+   The pictures sit at 84% of the box, 4% up from the bottom, so a hop or tilt never leaves the box: Windows cuts the window
    around it. */
 .pengu { position: relative; display: block; width: 100%; height: 100%; transform-origin: 50% 100%; }
-span.pengu img { position: absolute; left: 8%; bottom: 3%; width: 84%; height: 84%; object-fit: contain; opacity: 0; transition: opacity 0.4s ease; }
+span.pengu img { position: absolute; left: 8%; bottom: 4%; width: 84%; height: 84%; object-fit: contain; opacity: 0; transition: opacity 0.4s ease; }
 span.pengu img[data-on] { opacity: 1; }
 .pengu.breathe { animation: pengu-breathe 3.6s ease-in-out infinite; }
 .pengu.sway { animation: pengu-sway 1.2s ease-in-out infinite; }
@@ -108,7 +108,7 @@ span.pengu img[data-on] { opacity: 1; }
 @keyframes pengu-sway { 0%, 100% { transform: rotate(-4deg) translateX(-2%); } 50% { transform: rotate(4deg) translateX(2%); } }
 @keyframes pengu-hop {
   0%, 100% { transform: translateY(0) scale(1.03, 0.97); }
-  45% { transform: translateY(-12%) scale(0.98, 1.03); }
+  45% { transform: translateY(-7%) scale(0.99, 1.02); }
 }
 @keyframes pengu-tilt { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
 
