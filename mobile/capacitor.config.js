@@ -7,7 +7,5 @@ module.exports = {
   webDir: "../spa/dist",
   loggingBehavior: "none",
   android: { allowMixedContent: false },
-  ios: { contentInset: "automatic" },
-  // The App plugin is only here to receive sign-in links. By default it would also take over Android's Back button.
-  plugins: { App: { disableBackButtonHandler: true } }
+  ios: { contentInset: "automatic" }
 };

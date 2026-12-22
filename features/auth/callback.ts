@@ -1,12 +1,14 @@
 /**
- * Where the browser hands a finished sign-in back to the desktop and mobile apps. The same link works on
- * every platform and must match the scheme in desktop/src-tauri/tauri.conf.json, AndroidManifest.xml and
- * Info.plist, and the entry in Supabase's Redirect URLs (`CALLBACK` + "/*").
+ * The link that hands a finished sign-in to the desktop app. It must match the scheme in
+ * desktop/src-tauri/tauri.conf.json.
  *
- * Known limit: nobody can prove they own such a scheme, so a malicious phone app can start a sign-in in
- * Jubeline's name and receive its answer. Only verified https links (App Links, Universal Links) stop that.
+ * Never add it to Supabase's Redirect URLs. Nobody can prove they own such a scheme, so a malicious phone
+ * app could then sign people in under Jubeline's name and receive their session. Supabase goes to RETURN.
  */
 export const CALLBACK = "com.sayron123.jubeline://login-callback";
+
+/** The page of the hosted site that passes the answer on to the app (handoff.ts). Supabase must allow it + "/*". */
+export const RETURN = "/auth/return";
 
 export type Answer = { code: string } | { problem: string };
 
@@ -25,6 +27,20 @@ export function readCallback(link: string, id: string): Answer | null {
   if (error) return { problem: explain(error) };
   const code = params.get("code");
   return code ? { code } : null;
+}
+
+/**
+ * An address without a sign-in answer that nothing here can use, such as one for a sign-in another app started.
+ *
+ * @returns null when there is nothing to remove
+ */
+export function withoutAnswer(address: string): string | null {
+  const url = new URL(address);
+  const tokens = new URLSearchParams(url.hash.slice(1)).has("access_token");
+  if (!tokens && !url.searchParams.has("code")) return null;
+  url.searchParams.delete("code");
+  if (tokens) url.hash = "";
+  return url.href;
 }
 
 export const EXPIRED = "That sign-in expired. Try again.";

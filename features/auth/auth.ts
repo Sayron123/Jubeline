@@ -2,9 +2,11 @@
 
 import type { Session } from "@supabase/supabase-js";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { RETURN, withoutAnswer } from "./callback";
 import { cancelSignIn, onSignIn, signInNow, startSignIn, type SignIn } from "./flow";
 import { openBrowser } from "./native";
 import { getSupabase } from "./supabase";
+import { desktop } from "@/features/dev/bridge";
 import { inApp, siteUrl } from "@/shared/lib/site";
 
 export type Auth = {
@@ -17,7 +19,7 @@ export type Auth = {
 
   recovering: boolean;
   problem: string;
-  /** The Google or GitHub sign-in that the desktop or mobile app has open in the browser. Always idle on the website. */
+  /** The Google or GitHub sign-in that the desktop app has open in the browser. Always idle elsewhere. */
   browser: SignIn;
   cancelBrowser: () => void;
   signInWithGoogle: () => Promise<string | null>;
@@ -76,7 +78,14 @@ export function useAuth(): Auth {
         if (live) setSes(data.session);
       })
       .catch(() => {})
-      .finally(() => live && setReady(true));
+      .finally(() => {
+        if (!live) return;
+        // The client has used its own answer by now. One it did not ask for must not stay: a phone app that
+        // opened this page in a browser tab can read the address. Any earlier, Next.js would put it back.
+        const clean = withoutAnswer(window.location.href);
+        if (clean) window.history.replaceState(null, "", clean);
+        setReady(true);
+      });
     const { data } = sb.auth.onAuthStateChange((ev, s) => {
       setSes(s);
       if (ev === "PASSWORD_RECOVERY") setRecovering(true);
@@ -92,7 +101,9 @@ export function useAuth(): Auth {
     async (provider: "google" | "github") => {
       if (!sb) return "Login is not set up yet.";
       if (inApp) {
-        await startSignIn(sb, provider, openBrowser);
+        // A phone app has no safe way back from the browser until it uses verified links.
+        if (!desktop()) return "Google and GitHub sign-in is not in the phone app yet. Use an email and password.";
+        await startSignIn(sb, provider, siteUrl(RETURN), openBrowser);
         return null;
       }
       const { error: err } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin + window.location.pathname } });

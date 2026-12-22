@@ -1,9 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { CALLBACK, EXPIRED, explain, readCallback } from "./callback.ts";
+import { EXPIRED, explain, readCallback } from "./callback.ts";
 
 /*
- * Google and GitHub sign-in for the desktop and mobile apps. It happens in the person's browser, which
- * answers with a link that native.ts passes to `receive`. The website does not use this.
+ * Google and GitHub sign-in for the desktop app. It happens in the person's browser, which answers with a
+ * link that native.ts passes to `receiveLink`. The website does not use this.
  */
 
 export type SignIn = { step: "idle" | "waiting" | "finishing"; problem: string };
@@ -64,14 +64,15 @@ export function resumeSignIn() {
  * Starts a sign-in and opens the provider's page. It replaces a sign-in that is still waiting, so picking
  * the other provider fixes a wrong pick. Problems end up in `signInNow()`.
  *
+ * @param back - address of the RETURN page. Supabase sends the browser there, with this sign-in's id added
  * @param open - shows an address in the browser
  */
-export async function startSignIn(sb: SupabaseClient, provider: "google" | "github", open: (url: string) => Promise<void>) {
+export async function startSignIn(sb: SupabaseClient, provider: "google" | "github", back: string, open: (url: string) => Promise<void>) {
   const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, "0")).join("");
   try {
     const { data, error } = await sb.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: `${CALLBACK}/${id}`, skipBrowserRedirect: true },
+      options: { redirectTo: `${back}/${id}`, skipBrowserRedirect: true },
     });
     if (error) throw error;
     const flow: Flow = { id, flowId: data.flowId ?? null, at: Date.now() };
