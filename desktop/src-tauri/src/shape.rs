@@ -43,7 +43,8 @@ pub fn shape(window: WebviewWindow, top: u32, puff: Option<[u32; 4]>) {
             reset(&window);
             return;
         }
-        let puff = puff.filter(|[_, _, w, h]| *w <= MAX_PUFF && *h <= MAX_PUFF);
+        // Too large a box is cut down rather than dropped, so Puff stays visible on very high scaling.
+        let puff = puff.map(|[x, y, w, h]| [x, y, w.min(MAX_PUFF), h.min(MAX_PUFF)]);
         let Ok(hwnd) = window.hwnd() else { return };
         // SAFETY: plain GDI calls on handles made here. After SetWindowRgn succeeds the system owns the
         // region; until then, and on failure, it is deleted here.
