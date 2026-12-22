@@ -125,3 +125,19 @@ for (const isLight of [false, true]) {
       }
   });
 }
+
+test("every custom accent gets a readable label on both ends of the primary button", () => {
+  const mixed = (a: string, b: string) => rgb(a).map((v, i) => v * 0.45 + rgb(b)[i] * 0.55);
+  const steps = [0, 51, 102, 153, 204, 255];
+  for (const isLight of [false, true])
+    for (const r of steps) for (const g of steps) for (const b of steps) {
+      const accent = "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
+      for (const pair of [PRESETS[0], JUBELINE, PRESETS[2]]) {
+        const got = look(pair, 65, isLight, accent);
+        for (const [name, value] of Object.entries(got)) assert.ok(typeof value === "string" && value.length > 0, `${accent} ${name}`);
+        const label = rgb(got["--on-accent"]);
+        assert.ok(contrast(label, rgb(got["--accent"])) >= 4.5, `${accent}: label on the start`);
+        assert.ok(contrast(label, mixed(got["--accent"], got["--accent-2"])) >= 4.5, `${accent}: label on the end`);
+      }
+    }
+});

@@ -264,10 +264,21 @@ export function look(pair: Pair, strength: number, light: boolean, accent: strin
   const lift = !light;
   const chosen = follows ? legible(mine, controls, floor, lift) : mine;
   const twist = follows ? turn : toHsl(rgb(accent))[0] - toHsl(rgb(base.accent))[0];
-  const second = follows ? pick(base.accent2) : recolor(base.accent2, twist, 1);
-  const onAccent = [pick(base.onAccent), "#000000", "#ffffff"].find((c) =>
-    [chosen, second].every((back) => contrast(rgb(c), rgb(back)) >= 4.5),
-  )!;
+  const wanted = follows ? pick(base.accent2) : recolor(base.accent2, twist, 1);
+  // The primary button runs from the accent to color-mix(accent, accent-2 55%), so the label must read on both.
+  const endOf = (partner: string) => rgb(chosen).map((v, i) => v * 0.45 + rgb(partner)[i] * 0.55);
+  const labels = [pick(base.onAccent), "#000000", "#ffffff"];
+  const worst = (label: string, partner: string) =>
+    Math.min(contrast(rgb(label), rgb(chosen)), contrast(rgb(label), endOf(partner)));
+  // Keep accent-2 as worked out. If no label reads on both ends, bring accent-2 closer to the accent until one does.
+  let second = wanted;
+  let onAccent = labels[0];
+  for (let keep = 10; keep >= 0; keep--) {
+    second = keep === 10 ? wanted : toHex(rgb(wanted).map((v, i) => Math.round((v * keep + rgb(chosen)[i] * (10 - keep)) / 10)));
+    const best = labels.reduce((x, y) => (worst(y, second) > worst(x, second) ? y : x));
+    onAccent = labels.find((c) => worst(c, second) >= 4.5) ?? best;
+    if (worst(onAccent, second) >= 4.5) break;
+  }
 
   return {
     "--accent": chosen,

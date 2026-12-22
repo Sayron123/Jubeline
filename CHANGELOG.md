@@ -15,12 +15,6 @@
 - A looping song is listed once in History. Repeats saved earlier are joined into one entry.
 - "Play" buttons in the player now say "Start".
 
-### Colors
-
-- The background colors you pick in Settings > Customize now color the whole app: the player, Settings, pop-ups and text. Black at 100% is black and neutral, with no violet left. The Jubeline preset looks as before.
-- The first accent color follows your background. Any other accent you pick stays as picked.
-- Text, muted text and the focus ring keep their contrast on every background, with the animated background off and with reduced transparency.
-
 ### Mascot
 
 - Smooth moves evenly on every screen refresh. Before, each drawing stood still and then changed in a short burst, which looked like dropped frames.
@@ -43,6 +37,12 @@
 - Switch account keeps you signed in until another account signs in. Cancel, a wrong password or a provider error changes nothing.
 - Set a shortcut by pressing the key. If it is already used, you can swap the two keys or keep the old one. One bad saved key no longer resets the others.
 - The AI tab shows whether YouTube and Gemini use the built-in key or yours. Your own keys moved to an optional section.
+
+### Colors
+
+- The background colors you pick in Settings > Customize now color the whole app: the player, Settings, pop-ups and text. Black at 100% is black and neutral, with no violet left. The Jubeline preset looks as before.
+- The first accent color follows your background. Any other accent you pick stays as picked.
+- Text, muted text and the focus ring keep their contrast on every background, with the animated background off and with reduced transparency.
 
 ### Player
 
