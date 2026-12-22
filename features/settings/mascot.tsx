@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { Btn, Seg, Slider, Sw } from "@/shared/ui";
 import { MascotArt } from "@/features/mas/mas";
 import { MOVES } from "@/features/mas/sprite";
-import { ACCESSORIES, COLORS, clearUpload, loadManifest, loadUpload, saveUpload } from "@/features/mas/prefs";
+import { ACCESSORIES, COLORS, SPRITES, clearUpload, loadManifest, loadUpload, saveUpload } from "@/features/mas/prefs";
 import type { Cfg } from "./cfg";
 import { useCfg } from "./provider";
 import { Choice, Colors, Field } from "./field";
@@ -16,6 +16,9 @@ export default function Mascot() {
   const [msg, setMsg] = useState("");
   const [move, setMove] = useState("idle");
   const set = (patch: Partial<Cfg["mas"]>) => setCfg({ mas: { ...mas, ...patch } });
+
+  /** A Rive file can follow the pointer by itself, over its own picture. */
+  const canFollow = mas.skin === "upload" || skins.some(({ id }) => id === mas.skin);
 
   /** Runs once, when the section appears. */
   const load = useCallback(() => {
@@ -70,7 +73,12 @@ export default function Mascot() {
           ...(file || mas.skin === "upload" ? [{ id: "upload", name: file || "Upload needed", disabled: !file }] : []),
         ]}
       />
-      {["kit", "moon", "sun"].includes(mas.skin) && (
+      {(SPRITES[mas.skin] || canFollow) && (
+        <Field name="Follow cursor" hint={canFollow ? "Only if the Rive file reacts to the pointer" : "Looks at your cursor when nothing is playing"}>
+          <Sw checked={mas.follow} onChange={(ev) => set({ follow: ev.target.checked })} />
+        </Field>
+      )}
+      {SPRITES[mas.skin] && (
         <>
           <Field name="Headphones">
             <Sw checked={mas.headphones} onChange={(ev) => set({ headphones: ev.target.checked })} />
@@ -103,7 +111,7 @@ export default function Mascot() {
                 <span
                   aria-hidden="true"
                   style={{
-                    backgroundImage: `url(/mascots/${mas.skin === "kit" ? "puff" : mas.skin}/${mas.headphones ? "sheet" : "sheet-bare"}.webp)`,
+                    backgroundImage: `url(/mascots/${SPRITES[mas.skin]}/${mas.headphones ? "sheet" : "sheet-bare"}.webp)`,
                     backgroundPosition: `${(100 * 1) / 7}% ${(100 * m.n) / 10}%`,
                   }}
                 />

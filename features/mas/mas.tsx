@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import type { Cfg } from "@/features/settings/cfg";
 import { useCfg } from "@/features/settings/provider";
-import { loadManifest, loadUpload, type MascotState } from "./prefs";
+import { useArt } from "./art";
+import { SPRITES, type MascotState } from "./prefs";
 import PuffSvg from "./puff";
 import SpriteSkin from "./sprite";
 import RiveSkin from "./rive";
@@ -12,43 +14,37 @@ const poses = { idle: "chill", listening: "sunshine", speaking: "sunshine", thin
 type ArtProps = { state: MascotState; move?: string };
 
 export function MascotArt({ state, move }: ArtProps) {
-  const {
-    cfg: { mas },
-  } = useCfg();
-  const [skins, setSkins] = useState<Awaited<ReturnType<typeof loadManifest>>>([]);
-  const [upload, setUpload] = useState<Awaited<ReturnType<typeof loadUpload>>>(null);
-  const [broken, setBroken] = useState("");
+  const { mas } = useCfg().cfg;
   const { skin } = mas;
-  useEffect(() => {
-    function update() {
-      void loadUpload().then(setUpload);
-      setBroken("");
-    }
-    void loadManifest().then(setSkins);
-    update();
-    window.addEventListener("jubeline:mas", update);
-    return () => window.removeEventListener("jubeline:mas", update);
-  }, [skin]);
-  const chosen = skins.find((s) => s.id === skin);
-  const fail = () => setBroken(skin);
-  const simple = <PuffSvg state={state} color={mas.color} accessory={mas.accessory} />;
-  if (broken === skin) return simple;
-  if (skin === "pengu") return <img src={"/mascots/" + poses[state] + ".webp"} alt="" draggable={false} />;
-  if (["kit", "moon", "sun"].includes(skin))
+  const { skins, upload } = useArt(skin);
+  const file = skins.find((s) => s.id === skin)?.src;
+  // The key gives a new character, or a new upload, a fresh start after one that failed to load.
+  if (skin === "upload" && upload)
+    return <Art key={"upload" + upload.at} state={state} mas={mas} buffer={upload.buf} />;
+  return <Art key={skin} state={state} mas={mas} move={move} src={file} />;
+}
+
+type SkinProps = ArtProps & { mas: Cfg["mas"]; src?: string; buffer?: ArrayBuffer };
+
+function Art({ state, move, mas, src, buffer }: SkinProps) {
+  const [broken, setBroken] = useState(false);
+  const fail = () => setBroken(true);
+  const { skin, follow } = mas;
+  if (!broken && SPRITES[skin])
     return (
       <SpriteSkin
-        key={skin}
-        skin={skin}
+        dir={SPRITES[skin]}
         state={state}
         headphones={mas.headphones}
         look={mas.look}
+        follow={follow}
         move={move}
         onError={fail}
       />
     );
-  if (skin === "upload" && upload) return <RiveSkin state={state} buffer={upload.buf} onError={fail} />;
-  if (chosen) return <RiveSkin state={state} src={chosen.src} onError={fail} />;
-  return simple;
+  if (!broken && skin === "pengu") return <img src={"/mascots/" + poses[state] + ".webp"} alt="" draggable={false} />;
+  if (!broken && (src || buffer)) return <RiveSkin state={state} src={src} buffer={buffer} follow={follow} onError={fail} />;
+  return <PuffSvg state={state} color={mas.color} accessory={mas.accessory} />;
 }
 
 export default function Mascot({ state, open, hidden = false }: { state: MascotState; open: () => void; hidden?: boolean }) {

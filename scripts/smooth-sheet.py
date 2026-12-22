@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
-"""Make in-between frames for the Puff sprite sheets so "Smooth" plays at ~40 fps.
+"""Make the sheets behind the mascot's "Smooth" style from the drawn sheets.
 
-Usage: python3 scripts/smooth-sheet.py
-Needs: pip install opencv-python-headless numpy pillow
-Reads public/mascots/**/sheet*.webp + puff/puff.json, writes sheet-smooth*.webp next to them.
-Each animation row is stretched to cols*STEPS: column i*STEPS+s is frame i moved s/STEPS of the way to frame i+1.
+Usage: python scripts/smooth-sheet.py [character ...]     (no name: every folder with a sheet.webp)
+Needs: pip install opencv-python-headless numpy pillow    (in a virtual environment outside the repo)
+
+Reads public/mascots/puff/puff.json for the layout, and <character>/sheet.webp and sheet-bare.webp.
+Writes next to them sheet-smooth.webp, sheet-smooth-bare.webp and smooth.json.
+
+Each drawing becomes STEPS cells: the same drawing bent up to half way to the one before it and half way to the
+one after it. A cell never mixes two drawings, because open and closed eyes on top of each other look like ghosts.
+smooth.json holds the outline box of every drawing. features/mas/frames.ts uses it to line up two cells before it
+fades from one to the other, so the app can show a new picture on every screen refresh.
 """
 import json
 import os
@@ -15,16 +21,25 @@ import numpy as np
 from PIL import Image
 
 STEPS = 4
-ROOT = os.path.join(os.path.dirname(__file__), "..", "public", "mascots")
-meta = json.load(open(os.path.join(ROOT, "puff", "puff.json")))
-FW, FH = meta["frameWidth"], meta["frameHeight"]
-ROWS = sorted({a["row"] for a in meta["animations"].values()})
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "mascots")
+with open(os.path.join(ROOT, "puff", "puff.json")) as f:
+    meta = json.load(f)
+FW, FH, COLS = meta["frameWidth"], meta["frameHeight"], meta["columns"]
+COUNT = {a["row"]: len(a["durationsMs"]) for a in meta["animations"].values()}
+ROWS = sorted(COUNT)
+GX, GY = np.meshgrid(np.arange(FW, dtype=np.float32), np.arange(FH, dtype=np.float32))
 dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
 
 
 def prem(img):
     a = img[..., 3:4] / 255.0
     return np.concatenate([img[..., :3] * a, img[..., 3:4]], axis=2).astype(np.float32)
+
+
+def unprem(img):
+    a = np.clip(img[..., 3:4], 0, 255)
+    rgb = np.where(a > 1, img[..., :3] / np.maximum(a, 1) * 255.0, 0)
+    return np.clip(np.concatenate([rgb, a], axis=2), 0, 255).astype(np.uint8)
 
 
 def flow(a, b):
@@ -37,42 +52,57 @@ def flow(a, b):
 
 
 def warp(img, f, t):
-    h, w = img.shape[:2]
-    gx, gy = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
-    return cv2.remap(img, gx - f[..., 0] * t, gy - f[..., 1] * t, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+    return cv2.remap(img, GX - f[..., 0] * t, GY - f[..., 1] * t, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
 
 
-def between(a, b, fab, fba, t):
-    wa = warp(a, fab, t)
-    wb = warp(b, fba, 1 - t)
-    return wa * (1 - t) + wb * t
+def edge(profile):
+    """Where a row of alpha values first rises past half, to a fraction of a pixel."""
+    i = int(np.argmax(profile > 128))
+    if i == 0:
+        return 0.0
+    lo, hi = float(profile[i - 1]), float(profile[i])
+    return i - 1 + (128 - lo) / (hi - lo)
 
 
-def unprem(img):
-    a = np.clip(img[..., 3:4], 0, 255)
-    rgb = np.where(a > 1, img[..., :3] / np.maximum(a, 1) * 255.0, 0)
-    return np.clip(np.concatenate([rgb, a], axis=2), 0, 255).astype(np.uint8)
+def box(img, where):
+    """[left, top, right, bottom] of the drawing inside its cell."""
+    x, y = img[..., 3].max(axis=0), img[..., 3].max(axis=1)
+    if x.max() <= 128:
+        sys.exit(f"{where} is empty. Check the frame counts against puff.json.")
+    return [round(v, 1) for v in (edge(x), edge(y), FW - 1 - edge(x[::-1]), FH - 1 - edge(y[::-1]))]
 
 
 def build(src, dst):
+    """Writes one smooth sheet and returns the boxes of its drawings, row by row."""
     sheet = np.array(Image.open(src).convert("RGBA"))
-    cols = meta["columns"]
-    out = np.zeros((len(ROWS) * FH, cols * STEPS * FW, 4), np.uint8)
+    want = (meta["rows"] * FH, COLS * FW)
+    if sheet.shape[:2] != want:
+        sys.exit(f"{src} is {sheet.shape[1]} x {sheet.shape[0]}, but it must be {want[1]} x {want[0]}.")
+    out = np.zeros((len(ROWS) * FH, COLS * STEPS * FW, 4), np.uint8)
+    boxes = []
     for ri, row in enumerate(ROWS):
-        n = next(len(a["durationsMs"]) for a in meta["animations"].values() if a["row"] == row)
+        n = COUNT[row]
         frames = [prem(sheet[row * FH:(row + 1) * FH, c * FW:(c + 1) * FW].astype(np.float32)) for c in range(n)]
-        for i in range(n):
-            a, b = frames[i], frames[(i + 1) % n]
-            fab, fba = flow(a, b), flow(b, a)
+        boxes.append([box(img, f"{src}: row {row}, column {c}") for c, img in enumerate(frames)])
+        for i, img in enumerate(frames):
+            back, ahead = flow(img, frames[i - 1]), flow(img, frames[(i + 1) % n])
             for s in range(STEPS):
-                cell = a if s == 0 else between(a, b, fab, fba, s / STEPS)
+                t = (s + 0.5) / STEPS - 0.5
                 x = (i * STEPS + s) * FW
-                out[ri * FH:(ri + 1) * FH, x:x + FW] = unprem(cell) if s else sheet[row * FH:(row + 1) * FH, i * FW:(i + 1) * FW]
-    Image.fromarray(out, "RGBA").save(dst, "WEBP", quality=88, method=6, exact=True)
+                out[ri * FH:(ri + 1) * FH, x:x + FW] = unprem(warp(img, ahead if t > 0 else back, abs(t)))
+    Image.fromarray(out).save(dst, "WEBP", quality=88, method=6, exact=True)
     print(dst, out.shape[1], "x", out.shape[0], os.path.getsize(dst) // 1024, "KB")
+    return boxes
 
 
-for skin in ["puff", "moon", "sun"]:
-    d = os.path.join(ROOT, skin)
-    for name in ["sheet", "sheet-bare"]:
-        build(os.path.join(d, name + ".webp"), os.path.join(d, name.replace("sheet", "sheet-smooth") + ".webp"))
+names = sys.argv[1:] or sorted(d for d in os.listdir(ROOT) if os.path.exists(os.path.join(ROOT, d, "sheet.webp")))
+for name in names:
+    d = os.path.join(ROOT, name)
+    data = {
+        "steps": STEPS,
+        "rows": ROWS,
+        "boxes": build(os.path.join(d, "sheet.webp"), os.path.join(d, "sheet-smooth.webp")),
+        "bareBoxes": build(os.path.join(d, "sheet-bare.webp"), os.path.join(d, "sheet-smooth-bare.webp")),
+    }
+    with open(os.path.join(d, "smooth.json"), "w", newline="\n") as f:
+        json.dump(data, f, separators=(",", ":"))
