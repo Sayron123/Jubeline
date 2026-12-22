@@ -1,42 +1,38 @@
 "use client";
 
 import { useReducedMotion } from "@/shared/hooks/motion";
-import { useEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
 import { STATE_VALUE, type MascotState } from "./prefs";
 
 type Props = {
   src?: string;
   buffer?: ArrayBuffer;
   state: MascotState;
+  /** Let the file react to the pointer. */
+  follow: boolean;
   onError: () => void;
 };
 
-type RiveInstance = {
-  cleanup: () => void;
-  stateMachineInputs: (name: string) => { name: string; value: number | boolean }[] | undefined;
-};
-
-export default function RiveSkin({ src, buffer, state, onError }: Props) {
+export default function RiveSkin({ src, buffer, state, follow, onError }: Props) {
   const reduce = useReducedMotion();
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const rive = useRef<RiveInstance | null>(null);
   const input = useRef<{ value: number | boolean } | null>(null);
   const latest = useRef(state);
   latest.current = state;
   const fail = useRef(onError);
   fail.current = onError;
 
-  useEffect(() => {
+  /** Loads the file and plays it until the canvas goes away. */
+  const play = useCallback((canvas: HTMLCanvasElement) => {
     let dead = false;
-    input.current = null;
+    let rive: { cleanup: () => void } | null = null;
 
     import("@rive-app/canvas")
       .then(({ Rive, RuntimeLoader }) => {
-        if (dead || !canvas.current) return;
+        if (dead) return;
         RuntimeLoader.setWasmUrl("/vendor/rive.wasm");
         const r = new Rive({
           ...(src ? { src } : { buffer }),
-          canvas: canvas.current,
+          canvas,
           autoplay: false,
           autoBind: false,
           onLoad: () => {
@@ -60,20 +56,28 @@ export default function RiveSkin({ src, buffer, state, onError }: Props) {
           },
           onLoadError: () => !dead && fail.current(),
         });
-        rive.current = r as unknown as RiveInstance;
+        rive = r;
       })
       .catch(() => !dead && fail.current());
 
     return () => {
       dead = true;
-      rive.current?.cleanup();
-      rive.current = null;
+      rive?.cleanup();
+      input.current = null;
     };
   }, [src, buffer, reduce]);
 
-  useEffect(() => {
+  /** Tells the file which state to play. Runs again when `state` changes. */
+  const tell = useCallback(() => {
     if (input.current) input.current.value = STATE_VALUE[state];
+    return () => {};
   }, [state]);
 
-  return <canvas ref={canvas} width={512} height={512} className="rive-canvas" aria-label="Mascot" role="img" />;
+  // Rive listens for the pointer on the canvas itself, so this stops it at once and the file plays on.
+  const style = follow ? undefined : ({ pointerEvents: "none" } as const);
+  return (
+    <canvas ref={play} width={512} height={512} className="rive-canvas" style={style} aria-label="Mascot" role="img">
+      <i ref={tell} />
+    </canvas>
+  );
 }

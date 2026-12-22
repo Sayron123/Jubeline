@@ -9,6 +9,12 @@ export type Accessory = (typeof ACCESSORIES)[number];
 
 export const COLORS = ["#ffffff", "#ffd6e7", "#ffe8a3", "#c9f0d8", "#cfe3ff", "#e3d4ff"] as const;
 
+/**
+ * Characters drawn as sprite sheets, and their folder in public/mascots. To add one, put its art in a folder
+ * and add a line here. See public/mascots/README.md.
+ */
+export const SPRITES: Record<string, string> = { kit: "puff", moon: "moon", sun: "sun" };
+
 export type SkinRef =
   | { kind: "kit" }
   | { kind: "puff" }

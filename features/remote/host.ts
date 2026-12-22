@@ -1,9 +1,9 @@
 "use client";
 
-import type { RealtimeChannel } from "@supabase/supabase-js";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { CHANNEL_PREFIX, HEARTBEAT_MS, parseCmd, type RemoteCmd, type RemoteState } from "./protocol";
+import { useMemo, useRef, useSyncExternalStore } from "react";
 import { getSupabase } from "@/features/auth/supabase";
+import { NO_LINK, remoteLink } from "./link";
+import { HEARTBEAT_MS, parseCmd, type RemoteCmd, type RemoteState } from "./protocol";
 
 type Opts = {
   userId: string | null;
@@ -11,78 +11,45 @@ type Opts = {
   onCmd: (c: RemoteCmd) => void;
 };
 
+let guest: string | null = null;
+
+/** Follows the guest session a PC gets when it connects a phone without an account. */
+function watchGuest(tell: () => void) {
+  const auth = getSupabase()?.auth.onAuthStateChange((_, ses) => {
+    guest = ses?.user.is_anonymous ? ses.user.id : null;
+    tell();
+  });
+  return () => auth?.data.subscription.unsubscribe();
+}
+
+/** Lets paired phones control this player. Signed-in PCs use their account, others their guest session if they have one. */
 export function useRemoteHost({ userId, getState, onCmd }: Opts) {
-  const [phones, setPhones] = useState(0);
-  const [linked, setLinked] = useState<"off" | "connecting" | "on" | "error">("off");
-  const chan = useRef<RealtimeChannel | null>(null);
-  const watching = useRef(0);
-  const stateRef = useRef(getState);
-  stateRef.current = getState;
-  const cmdRef = useRef(onCmd);
-  cmdRef.current = onCmd;
+  const guestId = useSyncExternalStore(
+    watchGuest,
+    () => guest,
+    () => null,
+  );
+  const owner = userId ?? guestId;
+  const now = useRef({ getState, onCmd });
+  now.current = { getState, onCmd };
 
-  const sendState = useCallback(() => {
-    const ch = chan.current;
-    if (!ch || watching.current === 0) return;
-    void ch.send({ type: "broadcast", event: "state", payload: stateRef.current() });
-  }, []);
-
-  useEffect(() => {
-    const sb = getSupabase();
-    if (!sb || !userId) {
-      setLinked("off");
-      setPhones(0);
-      return;
-    }
-    let dead = false;
-    const deviceId = Math.random().toString(36).slice(2, 10);
-    setLinked("connecting");
-    const ch = sb.channel(CHANNEL_PREFIX + userId, {
-      config: { private: true, broadcast: { self: false, ack: false }, presence: { key: `pc-${deviceId}` } },
+  const link = useMemo(() => {
+    const tellState = () => link.send(now.current.getState());
+    const link = remoteLink({
+      owner,
+      side: "pc",
+      greet: tellState,
+      every: HEARTBEAT_MS,
+      hear(payload) {
+        const cmd = parseCmd(payload);
+        if (!cmd) return;
+        if (cmd.t !== "hello") now.current.onCmd(cmd);
+        setTimeout(tellState, cmd.t === "hello" ? 0 : 250); // after the player has reacted
+      },
     });
-    chan.current = ch;
-
-    ch.on("broadcast", { event: "cmd" }, ({ payload }) => {
-      const cmd = parseCmd(payload);
-      if (!cmd) return;
-      if (cmd.t !== "hello") cmdRef.current(cmd);
-
-      setTimeout(sendState, cmd.t === "hello" ? 0 : 250);
-    });
-    ch.on("presence", { event: "sync" }, () => {
-      const keys = Object.keys(ch.presenceState());
-      const n = keys.filter((k) => k.startsWith("phone-")).length;
-      watching.current = n;
-      setPhones(n);
-      if (n > 0) sendState();
-    });
-
-    void (async () => {
-      try {
-        await sb.realtime.setAuth();
-      } catch {}
-      if (dead) return;
-      ch.subscribe((status) => {
-        if (dead) return;
-        if (status === "SUBSCRIBED") {
-          setLinked("on");
-          void ch.track({ role: "pc" });
-        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setLinked("error");
-        else if (status === "CLOSED") setLinked("off");
-      });
-    })();
-
-    const iv = setInterval(sendState, HEARTBEAT_MS);
-    return () => {
-      dead = true;
-      clearInterval(iv);
-      watching.current = 0;
-      chan.current = null;
-      void sb.removeChannel(ch);
-      setPhones(0);
-      setLinked("off");
-    };
-  }, [userId, sendState]);
+    return link;
+  }, [owner]);
+  const { link: linked, peers: phones } = useSyncExternalStore(link.subscribe, link.get, () => NO_LINK);
 
   return { phones, linked };
 }
