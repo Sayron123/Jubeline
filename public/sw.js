@@ -16,7 +16,9 @@ self.addEventListener("activate", (ev) => {
 self.addEventListener("fetch", (ev) => {
   const req = ev.request;
   if (req.method !== "GET" || req.mode !== "navigate") return;
-  const isHome = new URL(req.url).pathname === "/player";
+  const { pathname } = new URL(req.url);
+  if (pathname.startsWith("/auth/")) return; // holds a sign-in code, so it must not open the player when offline
+  const isHome = pathname === "/player";
   ev.respondWith(
     fetch(req)
       .then((res) => {

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CALLBACK, EXPIRED, readCallback } from "./callback.ts";
+import { CALLBACK, EXPIRED, readCallback, withoutAnswer } from "./callback.ts";
 
 const id = "0a1b2c3d";
 const at = (rest: string) => readCallback(`${CALLBACK}/${id}${rest}`, id);
@@ -59,12 +59,19 @@ test("ignores the link of another sign-in", () => {
   assert.equal(readCallback(`${CALLBACK}/ffff?code=abc`, id), null);
 });
 
-test("every platform registers the same scheme and host", () => {
+test("removes an unused code or token from an address, and nothing else", () => {
+  const page = "https://site.example/login";
+  assert.equal(withoutAnswer(page + "?code=abc&tab=2#top"), page + "?tab=2#top");
+  assert.equal(withoutAnswer(page + "#access_token=a&refresh_token=b&provider_token=c"), page);
+  assert.equal(withoutAnswer(page + "?tab=2#top"), null);
+  assert.equal(withoutAnswer(page + "?error_description=no"), null);
+});
+
+test("the desktop app registers the link's scheme, and no phone app does", () => {
   const read = (path: string) => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
-  const { protocol, host } = new URL(CALLBACK);
-  const scheme = protocol.slice(0, -1);
+  const scheme = new URL(CALLBACK).protocol.slice(0, -1);
   const desktop = JSON.parse(read("desktop/src-tauri/tauri.conf.json"));
   assert.deepEqual(desktop.plugins["deep-link"].desktop.schemes, [scheme]);
-  assert.match(read("mobile/android/app/src/main/AndroidManifest.xml"), new RegExp(`<data android:scheme="${scheme}" android:host="${host}" />`));
-  assert.match(read("mobile/ios/App/App/Info.plist"), new RegExp(`<key>CFBundleURLSchemes</key>\\s*<array>\\s*<string>${scheme}</string>`));
+  assert.doesNotMatch(read("mobile/android/app/src/main/AndroidManifest.xml"), /android:scheme=/);
+  assert.doesNotMatch(read("mobile/ios/App/App/Info.plist"), /CFBundleURLSchemes/);
 });

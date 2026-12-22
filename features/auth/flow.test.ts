@@ -1,7 +1,7 @@
 import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { createClient } from "@supabase/supabase-js";
-import { CALLBACK, EXPIRED } from "./callback.ts";
+import { CALLBACK, EXPIRED, RETURN } from "./callback.ts";
 import { LIFE, cancelSignIn, receiveLink, resumeSignIn, signInNow, startSignIn } from "./flow.ts";
 
 /* Runs the real Supabase client against a stand-in for its server. */
@@ -37,11 +37,14 @@ const newClient = () =>
     },
   });
 
-/** Starts a sign-in and returns the page it opened and the link that would answer it. */
+const RETURN_PAGE = "https://site.example" + RETURN;
+
+/** Starts a sign-in and returns the page it opened and the link that handoff.ts would answer it with. */
 async function start(sb: ReturnType<typeof newClient>, provider: "google" | "github" = "google") {
   let page = "";
-  await startSignIn(sb, provider, async (url) => void (page = url));
-  return { page: new URL(page), back: new URL(page).searchParams.get("redirect_to")! };
+  await startSignIn(sb, provider, RETURN_PAGE, async (url) => void (page = url));
+  const url = new URL(page);
+  return { page: url, back: url.searchParams.get("redirect_to")!.replace(RETURN_PAGE, CALLBACK) };
 }
 const email = async (sb: ReturnType<typeof newClient>) => (await sb.auth.getSession()).data.session?.user.email;
 
@@ -58,6 +61,7 @@ test("opens the provider's page and signs in with the code that comes back", asy
   const { page, back } = await start(sb, "github");
   assert.equal(page.origin + page.pathname, "https://project.example/auth/v1/authorize");
   assert.equal(page.searchParams.get("provider"), "github");
+  assert.match(page.searchParams.get("redirect_to")!, /^https:\/\/site\.example\/auth\/return\/[0-9a-f]{32}$/);
   assert.match(back, /^com\.sayron123\.jubeline:\/\/login-callback\/[0-9a-f]{32}$/);
   assert.deepEqual(signInNow(), { step: "waiting", problem: "" });
 
@@ -164,6 +168,6 @@ test("a failed exchange does not hide a newer sign-in", async () => {
 });
 
 test("says so when the browser can't be opened", async () => {
-  await startSignIn(newClient(), "google", () => Promise.reject(new Error("no browser")));
+  await startSignIn(newClient(), "google", RETURN_PAGE, () => Promise.reject(new Error("no browser")));
   assert.deepEqual(signInNow(), { step: "idle", problem: "Your browser could not be opened. Try again." });
 });

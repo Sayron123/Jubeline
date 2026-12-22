@@ -23,14 +23,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Sign-in returning from the browser: CALLBACK in features/auth/callback.ts -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="com.sayron123.jubeline" android:host="login-callback" />
-            </intent-filter>
-
         </activity>
 
         <provider

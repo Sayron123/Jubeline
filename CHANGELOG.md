@@ -13,7 +13,7 @@
 
 - The apps ship their own copy of the player and no longer open the website. The logo stays in the player, and Docs, Privacy and Terms open in your browser.
 - On desktop, your queue, library, settings and sign-in move over the first time you open this version. An uploaded Rive mascot has to be added again. On Android, local data starts fresh and synced data returns when you sign in.
-- Google and GitHub sign-in opens in your browser and brings you back to the app. Picked the wrong one? Go back to the app and pick again.
+- On desktop, Google and GitHub sign-in opens in your browser and brings you back to the app. Picked the wrong one? Go back to the app and pick again. The phone app uses email sign-in for now.
 - Desktop runs one copy at a time. Opening Jubeline again brings the open window to the front.
 
 ### Player
