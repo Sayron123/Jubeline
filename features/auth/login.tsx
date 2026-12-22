@@ -24,6 +24,12 @@ export default function LoginScreen() {
     return () => {}; // without a cleanup React calls this again on unmount
   }, [id]);
 
+  /** Also drops a sign-in still open in the browser, so finishing it there can't switch accounts later. */
+  const cancel = () => {
+    auth.cancelBrowser();
+    cancelSwitch();
+  };
+
   return (
     <main className="app login">
       <header className="top">
@@ -58,7 +64,7 @@ export default function LoginScreen() {
         )}
         <div className="row wrap">
           {switching ? (
-            <button type="button" className="btn" onClick={cancelSwitch}>
+            <button type="button" className="btn" onClick={cancel} disabled={auth.browser.step === "finishing"}>
               Cancel
             </button>
           ) : (
