@@ -10,10 +10,16 @@
 
 ### Queue, likes, history and playlists
 
+- A song is in the queue only once. Adding one that is already there says so, **Start next** moves it, and **Start** jumps to it. Adding a playlist, likes or results skips the songs already queued and says how many. Puff and the phone remote follow the same rule, and a saved queue loses its repeats the first time it loads.
 - Search inside the queue. **Add to queue** and **Start next** never stop or restart the current song, and **Start next** also works with shuffle on.
 - Playlists are folders: create an empty one, open it, add songs at any time, rename, reorder and delete. **Add to playlist** is in Search, Queue, Likes and History, and skips a song that is already there.
 - A looping song is listed once in History. Repeats saved earlier are joined into one entry.
 - "Play" buttons in the player now say "Start".
+
+### Puff and keys
+
+- Gemini keys that start with `AQ.` can be saved. Keys may now hold dots, in the settings form, on the server and in the desktop app.
+- Turning Puff off also turns off AI replies, tone, system voice and the speech URL, which show as off and cannot be changed until Puff is back on. Your choices are kept.
 
 ### Mascot
 

@@ -1,6 +1,7 @@
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useId, useState, type FormEvent } from "react";
 import { Btn, Chip, Inp, Sw } from "@/shared/ui";
 import { Link } from "@/shared/nav";
+import { KEY_HELP, validKey } from "@/features/auth/key-format";
 import { readKey, writeKey, type Kind } from "@/features/auth/keys";
 import { desktop } from "@/features/dev/bridge";
 import { localOk, testModel } from "@/features/puff/local";
@@ -22,8 +23,8 @@ function ApiKey({ kind, stored, onStored }: { kind: Kind; stored: Found; onStore
   const msg = shown || (stored === null ? "Key storage is unavailable." : "");
 
   async function save(key: string) {
-    if (key && !/^[-\w]{10,256}$/.test(key)) {
-      setMsg("Enter 10 to 256 letters, numbers, underscores or hyphens.");
+    if (key && !validKey(key)) {
+      setMsg(KEY_HELP);
       return;
     }
     setBusy(true);
@@ -286,6 +287,7 @@ export default function Ai() {
   const provider: Provider = cfg.local && localOk() ? cfg.prov : "gemini";
   const { name: aiName, key: aiKey } = PROVIDERS[provider];
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const why = useId();
   /** Keys saved on this device. */
   const [own, setOwn] = useState<Partial<Record<Kind, Found>>>({});
   /** Keys the server has. Undefined while checking, null when the server didn't say. */
@@ -334,23 +336,32 @@ export default function Ai() {
       <Field name="Puff" hint="Mascot and chat">
         <Sw checked={cfg.puff} onChange={(ev) => setCfg({ puff: ev.target.checked })} />
       </Field>
-      <Field name="AI replies" hint="Off keeps simple commands only">
-        <Sw checked={cfg.ai} onChange={(ev) => setCfg({ ai: ev.target.checked })} />
-      </Field>
-      <Choice name="Tone" value={cfg.tone} onChange={(tone) => setCfg({ tone })} options={[...TONES]} />
-      <Choice
-        name="System voice"
-        value={cfg.voice}
-        onChange={(voice) => setCfg({ voice })}
-        options={[
-          { id: "", name: "Off" },
-          ...(cfg.voice && !voices.some((v) => v.voiceURI === cfg.voice)
-            ? [{ id: cfg.voice, name: "Unavailable voice", disabled: true }]
-            : []),
-          ...voices.map((v) => ({ id: v.voiceURI, name: `${v.name} · ${v.lang}` })),
-        ]}
-      />
-      <Endpoint />
+      {/* Puff is the parent: with it off, everything below is off and disabled, and the saved choices wait. */}
+      <fieldset className="pref-group" disabled={!cfg.puff} aria-describedby={cfg.puff ? undefined : why}>
+        <legend>Puff’s replies and voice</legend>
+        {!cfg.puff && (
+          <small id={why} className="pref-why">
+            Puff is off, so these are off too. Turn Puff on to change them. Your choices are kept.
+          </small>
+        )}
+        <Field name="AI replies" hint="Off keeps simple commands only">
+          <Sw checked={cfg.puff && cfg.ai} onChange={(ev) => setCfg({ ai: ev.target.checked })} />
+        </Field>
+        <Choice name="Tone" value={cfg.tone} onChange={(tone) => setCfg({ tone })} options={[...TONES]} />
+        <Choice
+          name="System voice"
+          value={cfg.puff ? cfg.voice : ""}
+          onChange={(voice) => setCfg({ voice })}
+          options={[
+            { id: "", name: "Off" },
+            ...(cfg.puff && cfg.voice && !voices.some((v) => v.voiceURI === cfg.voice)
+              ? [{ id: cfg.voice, name: "Unavailable voice", disabled: true }]
+              : []),
+            ...voices.map((v) => ({ id: v.voiceURI, name: `${v.name} · ${v.lang}` })),
+          ]}
+        />
+        <Endpoint />
+      </fieldset>
       <h3 ref={checkServer}>API keys</h3>
       <small ref={checkDevice} role="status">
         {keyNote(built)}

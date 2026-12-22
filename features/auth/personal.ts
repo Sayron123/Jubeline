@@ -1,8 +1,10 @@
+import { validKey } from "./key-format.ts";
+
 export function personal(req: Request, kind: "youtube" | "gemini") {
   const key = req.headers.get("x-" + kind + "-key");
   if (!key) return null;
   const scheme = req.headers.get("x-forwarded-proto")?.split(",")[0].trim() ?? new URL(req.url).protocol.slice(0, -1);
-  if (scheme !== "https" || !/^[-\w]{10,256}$/.test(key)) return false;
+  if (scheme !== "https" || !validKey(key)) return false;
   return key;
 }
 

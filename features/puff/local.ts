@@ -105,6 +105,7 @@ export async function askLocal(cfg: Cfg, msg: string, ctx: PuffContext): Promise
 }
 
 export async function speakReply(cfg: Cfg, text: string) {
+  if (!cfg.puff) return; // Puff off means silent, whatever voice or speech URL is saved
   const lang = cfg.lang || navigator.language;
   if (cfg.tts && safeUrl(cfg.tts)) {
     const res = await fetch(cfg.tts, {

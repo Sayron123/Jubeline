@@ -20,7 +20,9 @@ Pick the provider in **Settings > AI > Use your own keys (optional) > AI provide
 
 1. Open [Google AI Studio](https://aistudio.google.com/apikey) and sign in.
 2. Select **Create API key**.
-3. Paste it into the Gemini key field.
+3. Paste it into the Gemini key field. Keys that start with `AQ.` work too.
+
+A key may hold 10 to 256 letters, numbers, dots, underscores and hyphens, with no spaces. If the form says the key is not valid, check that you copied the whole key and nothing else.
 
 **Anthropic**
 

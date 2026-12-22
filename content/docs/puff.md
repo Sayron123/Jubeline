@@ -14,4 +14,4 @@ Jubeline sends the recording and player context to the server for Google Gemini.
 
 ## Change the voice
 
-Choose a tone and system voice in **Settings → AI**. If you configure a custom speech service, use an endpoint you trust with Puff’s replies. Use HTTPS or a local loopback address without credentials or query parameters. The endpoint receives a JSON POST containing `text` and `lang` and must return audio. Clear both voice choices to keep Puff silent.
+Choose a tone and system voice in **Settings → AI**. If you configure a custom speech service, use an endpoint you trust with Puff’s replies. Use HTTPS or a local loopback address without credentials or query parameters. The endpoint receives a JSON POST containing `text` and `lang` and must return audio. Clear both voice choices to keep Puff silent. Turn Puff off in **Settings → AI** to switch off its chat, AI replies and voice together. Your tone and voice choices wait for you. If a song you ask for is already in the queue, Puff says so and does not add it twice.
