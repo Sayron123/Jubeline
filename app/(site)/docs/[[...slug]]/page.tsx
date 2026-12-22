@@ -1,41 +1,12 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { compiler } from "markdown-to-jsx/react";
-import { platforms } from "@/shared/lib/dl";
 import Side from "../side";
+import { guides, pages } from "../guides";
 
 type Props = { params: Promise<{ slug?: string[] }> };
 
 export const dynamicParams = false;
-
-const pages = [
-  "start",
-  ...platforms.map((os) => "install/" + os),
-  "player",
-  "puff",
-  "settings",
-  "keys",
-  "remote",
-  "shortcuts",
-  "docker",
-  "env",
-  "faq",
-];
-
-const guides = cache(async () =>
-  Promise.all(
-    pages.map(async (id) => {
-      const text = await readFile(join(process.cwd(), "content/docs", id + ".md"), "utf8");
-      const end = text.indexOf("\n");
-      const title = text.slice(2, end).trim();
-      const href = id === "start" ? "/docs" : "/docs/" + id;
-      return { title, href, body: text.slice(end).trim() };
-    }),
-  ),
-);
 
 async function index(params: Props["params"]) {
   const { slug } = await params;

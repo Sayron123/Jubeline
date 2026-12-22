@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { fmtTime } from "@/shared/lib/format";
 import { applyVolume, insertNext } from "@/features/puff/actions";
 import { addHistory, isLiked, setLike } from "@/features/plist/merge";
@@ -56,6 +56,8 @@ import InstallButton from "@/features/install/btn";
 import Mascot from "@/features/mas/mas";
 import MiniPlayer, { useMiniWindow } from "./mini";
 import PuffChat from "@/features/puff/chat";
+import type { Page as InfoPage } from "@/features/info/popup";
+import { retryGuides } from "@/features/info/guides";
 import { YT_STATE, loadYouTubeApi, type YTPlayer } from "@/features/player/lib/iframe";
 
 type Tab = "search" | "queue" | "playlists" | "likes" | "history" | "puff" | "account";
@@ -86,6 +88,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const id = auth.usr?.id;
   const frame = useFrame();
   const [prefs, setPrefs] = useState(false);
+  const [info, setInfo] = useState<InfoPage | null>(null);
   const gear = useRef<HTMLButtonElement>(null);
   const { cfg } = useCfg();
   const [native, setNative] = useState(false);
@@ -722,7 +725,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 />
               ))}
             </nav>
-            <div className="stack-body">
+            <div className={tab === "puff" ? "stack-body flush" : "stack-body"}>
               <h2>
                 {title}
                 {count !== null && <small className="count">{count}</small>}
@@ -733,7 +736,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 </p>
               )}
 
-              <div hidden={tab !== "puff"}>
+              <div className="chat-wrap" hidden={tab !== "puff"}>
                 <PuffChat
                   getContext={puffContext}
                   onActions={runActions}
@@ -746,7 +749,6 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               {tab === "account" && (
                 <div className="row wrap">
                   <InstallButton />
-                  <Link href="/remote">Phone remote</Link>
                 </div>
               )}
               {tab === "account" && (
@@ -992,9 +994,21 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               )}
             </div>
             <footer className="player-foot">
-              <Link href="/docs">Docs</Link>
-              <Link href="/privacy">Privacy</Link>
-              <Link href="/terms">Terms</Link>
+              {(["docs", "privacy", "terms"] as const).map((to) => (
+                <Link
+                  key={to}
+                  href={"/" + to}
+                  onClick={(ev) => {
+                    // A plain click opens the pop-up. Ctrl, Shift and middle clicks still open the page.
+                    if (ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+                    ev.preventDefault();
+                    retryGuides();
+                    setInfo({ to });
+                  }}
+                >
+                  {to === "docs" ? "Docs" : to === "privacy" ? "Privacy" : "Terms"}
+                </Link>
+              ))}
               {mini.supported && (
                 <Tool name="Pop out mini player" icon={PictureInPicture2} onClick={() => void mini.open()} />
               )}
@@ -1011,6 +1025,16 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             </footer>
           </section>
         </div>
+        {info && (
+          <Suspense fallback={null}>
+            <Info page={info} onPage={setInfo} onClose={() => setInfo(null)} onSettings={() => setPrefs(true)}
+              onAccount={() => {
+                setTab("account");
+                setNotice("");
+              }}
+            />
+          </Suspense>
+        )}
         {prefs && (
           <div
             className="prefs-scrim"
@@ -1034,6 +1058,9 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     </main>
   );
 }
+
+/** Loaded when a pop-up is first opened, so the player itself stays light. */
+const Info = lazy(() => import("@/features/info/popup"));
 
 function Tool({
   name,

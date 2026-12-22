@@ -1,0 +1,158 @@
+.modal.wide {
+  width: min(760px, calc(100vw - 20px));
+  height: min(560px, calc(100dvh - 20px));
+  max-height: none;
+  background: var(--solid);
+  overflow: hidden;
+}
+.modal.wide .modal-body {
+  height: 100%;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 10px;
+  box-sizing: border-box;
+}
+.info-tabs {
+  display: flex;
+  gap: 4px;
+}
+.info-tabs .tab {
+  justify-content: center;
+  padding: 6px 14px;
+}
+.info-scroll {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  overflow-wrap: anywhere;
+}
+/* Reading a guide: the list and the text each scroll on their own. */
+.info-scroll:has(.info-docs) {
+  overflow: hidden;
+}
+.info-docs {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 18px;
+  height: 100%;
+}
+.info-docs nav {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  overflow: auto;
+  scrollbar-width: thin;
+  font-size: 13px;
+}
+.info-docs .info-prose {
+  overflow: auto;
+  scrollbar-width: thin;
+  padding-right: 6px;
+}
+.info-docs nav a {
+  padding: 6px 9px;
+  border-radius: 9px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.info-docs nav a:hover,
+.info-docs nav a[aria-current] {
+  background: var(--active, var(--panel));
+  color: var(--text);
+}
+.info-prose {
+  font-size: 14px;
+  line-height: 1.65;
+  min-width: 0;
+}
+.info-prose h2 {
+  font-size: 17px;
+  letter-spacing: -0.03em;
+  margin: 22px 0 8px;
+}
+.info-docs .info-prose > h2:first-child {
+  font-size: 21px;
+  margin-top: 0;
+}
+.info-prose h3 {
+  font-size: 15px;
+  margin: 18px 0 6px;
+}
+.info-prose :is(p, li) {
+  margin: 0 0 10px;
+  color: var(--muted);
+}
+.info-prose :is(strong, b) {
+  color: var(--text);
+}
+.info-prose :is(ul, ol) {
+  padding-left: 20px;
+}
+.info-prose a {
+  color: var(--tint);
+}
+.info-prose code {
+  font-size: 0.9em;
+  background: var(--panel);
+  padding: 0.1em 0.3em;
+  border-radius: 5px;
+}
+.info-prose pre {
+  overflow: auto;
+  background: var(--panel);
+  padding: 10px;
+  border-radius: 10px;
+}
+.info-prose pre code {
+  padding: 0;
+  background: none;
+}
+.info-prose table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.info-prose :is(th, td) {
+  text-align: left;
+  padding: 5px 10px 5px 0;
+  border-bottom: 1px solid var(--line);
+}
+.info-more {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 22px;
+}
+@media (max-width: 640px) {
+  .info-docs {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 10px;
+  }
+  .info-docs nav {
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+  }
+  .info-docs nav a {
+    white-space: nowrap;
+    padding-block: 11px;
+  }
+  .info-tabs .tab {
+    min-height: 44px;
+  }
+}
+.info-tabs .tab {
+  color: var(--muted);
+  background: transparent;
+  border-color: transparent;
+}
+.info-tabs .tab[aria-current] {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+  border-color: var(--line);
+}

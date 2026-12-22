@@ -271,6 +271,12 @@ export default function PuffChat({ getContext, onActions, mood, onState, onStart
         <li ref={end} aria-hidden="true" />
       </ul>
 
+      {warn && (
+        <p className="hint" role="status">
+          {warn}
+        </p>
+      )}
+
       <form onSubmit={send} className="chat-form">
         <input
           ref={field}
@@ -303,12 +309,6 @@ export default function PuffChat({ getContext, onActions, mood, onState, onStart
           <Icn icon={SendHorizontal} />
         </button>
       </form>
-
-      {warn && (
-        <p className="hint" role="status">
-          {warn}
-        </p>
-      )}
     </div>
   );
 }

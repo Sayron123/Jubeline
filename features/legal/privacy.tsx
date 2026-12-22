@@ -1,0 +1,114 @@
+import { Link } from "@/shared/nav";
+import { legal } from "./info";
+
+/** The privacy text. The website page and the pop-up in the player both show it, so it lives only here. */
+export default function PrivacyBody() {
+  return (
+    <>
+      <p>
+        Last updated {legal.date}. If you use a self-hosted copy of Jubeline, its operator controls that server and its
+        configuration.
+      </p>
+
+      <h2>On this device</h2>
+      <p>
+        Jubeline uses localStorage for the queue, current track, volume, shuffle, repeat, playlists, likes, history and
+        settings. Guests keep their library here. Signing in can merge guest library data with the account. Supabase
+        also keeps sign-in session data in browser storage. If you sign out without uploading changes, a library cache can remain on this device under your account ID.
+      </p>
+      <p>
+        Imported Rive characters stay in IndexedDB. A service worker caches the app shell. YouTube and sign-in providers
+        may use cookies, local storage and similar technologies under their own policies.
+      </p>
+
+      <h2>Account and remote</h2>
+      <p>
+        Supabase handles sign-in using your email or a Google or GitHub identity. With an account, Jubeline syncs
+        playlists, likes, recent history and preferences such as language, shortcuts, appearance and Puff’s tone.
+        Device-specific choices such as your microphone, endpoint URLs and local model name stay in local settings. Song
+        records include YouTube video IDs, titles, channel names and thumbnail references.
+      </p>
+      <p>
+        To manage access, Jubeline records session IDs, device names, platforms and last-seen times. Phone pairing uses
+        one-time codes, guest sessions, links between devices and failed-attempt records. Supabase Realtime relays
+        commands, playback position, player settings, the current track and a queue preview to connected remotes.
+      </p>
+
+      <h2>YouTube and search</h2>
+      <p>
+        Jubeline uses YouTube API Services. Search terms and video or playlist IDs pass through the server to YouTube as
+        needed. The server can cache queries and results in memory and Supabase. Shared search results have a 24-hour
+        cache lifetime and playlists have six hours.
+      </p>
+      <p>
+        Your device contacts Google to load thumbnails and the YouTube player, which can serve ads. These requests
+        reveal network and browser information such as your IP address. See the{" "}
+        <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a> and{" "}
+        <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.
+      </p>
+      <p>
+        Google sign-in identifies you to Jubeline. Playback does not require granting access to your private YouTube
+        library. You can revoke a Google connection in{" "}
+        <a href="https://security.google.com/settings/security/permissions">Google Account permissions</a> or a GitHub
+        connection under <a href="https://github.com/settings/applications">Authorized OAuth Apps</a>. Revoking access
+        is separate from deleting your Jubeline account.
+      </p>
+
+      <h2>Puff and voice input</h2>
+      <p>
+        Puff normally sends typed commands and player context to Jubeline’s server, even with AI off. Simple typed
+        commands can run without Gemini. For Gemini requests, the server sends your message or voice recording, the
+        current song title and channel, play or pause state, queue size, volume, shuffle and repeat settings, and your
+        tone and language preferences. Song searches can also send search results, including video IDs, titles and
+        channels, back to Gemini.
+      </p>
+      <p>
+        Showing microphones in General settings briefly checks permission without uploading audio. Pressing the
+        microphone button in Puff chat with permission starts a recording. It stops after 60 seconds or when you stop
+        it. The browser sends the actual encoded sound clip, including any background speech, through Jubeline’s server
+        for Gemini to interpret. The app does not save recordings to your library.
+      </p>
+      <p>
+        Google may use free-tier prompts, audio and replies to improve its products. Human reviewers may see them. Avoid
+        sharing private information. Read the <a href="https://ai.google.dev/gemini-api/terms">Gemini API terms</a>.
+        Turn off AI replies in Settings for basic typed commands.
+      </p>
+      <p>
+        In local model mode, the configured server receives text requests, player context, tone and language directly
+        from your device when a model is needed. Song searches still use Jubeline and YouTube. The connection test sends
+        a short test prompt. Voice input is disabled in local mode. A custom text-to-speech service receives Puff’s
+        replies and language. System voices may use a network service depending on your device. Only choose services you
+        trust.
+      </p>
+
+      <h2>Keys and usage limits</h2>
+      <p>
+        Personal YouTube and Gemini keys are stored in web localStorage or the desktop operating system’s secure store.
+        Jubeline sends them in HTTPS request headers to its server for the relevant provider call. The app excludes
+        these keys from settings sync, server storage and application logs. On a shared device, remove them before
+        giving someone else access.
+      </p>
+      <p>
+        Daily counters use account IDs for signed-in listeners and a hash of the network IP address for guests. Guest
+        counters do not store the raw IP address. Hosting and network providers still receive it when serving requests.
+      </p>
+
+      <h2 id="delete">Delete your data</h2>
+      <p>
+        Open <Link href="/settings">Settings</Link> → Account → Delete account and type DELETE to confirm. This
+        permanently removes the Supabase account and its library, preferences, device records, pairing links and account
+        counters. The app also tries to remove saved API keys on this device. Shared caches and data held by external
+        providers are separate.
+      </p>
+      <p>
+        To remove remaining local copies, remove your personal keys in Settings → AI, then clear Jubeline site data on
+        each device. Account deletion cannot remotely clear other browsers. Guests can clear site data to erase their
+        local library.
+      </p>
+      <h2 id="contact">Contact</h2>
+      <p>
+        For privacy questions or deletion help, email <a href={"mailto:" + legal.email}>{legal.email}</a>.
+      </p>
+    </>
+  );
+}

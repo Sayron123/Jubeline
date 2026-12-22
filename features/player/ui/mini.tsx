@@ -172,7 +172,7 @@ export default function MiniPlayer({
         <div className="transport">
           <Btn name="Shuffle" icon={Shuffle} aria-pressed={shuffle} onClick={onShuffle} />
           <Btn name="Previous" icon={SkipBack} onClick={onPrev} />
-          <Btn name={playing ? "Pause" : "Play"} icon={playing ? Pause : Play} className="main-play" onClick={onToggle} />
+          <Btn name={playing ? "Pause" : "Start"} icon={playing ? Pause : Play} className="main-play" onClick={onToggle} />
           <Btn name="Next" icon={SkipForward} onClick={onNext} />
           <Btn name={"Repeat " + repeat} icon={repeat === "one" ? Repeat1 : Repeat} aria-pressed={repeat !== "off"} onClick={onRepeat} />
         </div>

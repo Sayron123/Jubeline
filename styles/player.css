@@ -265,6 +265,21 @@ a.tool:hover,
   font-size: 13px;
   overflow-wrap: anywhere;
 }
+/* Puff tab: only the messages scroll, the input stays at the bottom. A very short window scrolls the whole tab. */
+.stack-body.flush {
+  display: flex;
+  flex-direction: column;
+}
+.stack-body.flush > h2,
+.stack-body.flush > .notice {
+  flex: none;
+}
+.chat-wrap:not([hidden]) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 190px;
+}
 .stack h2 {
   font-size: 19px;
   letter-spacing: -0.035em;
@@ -325,7 +340,7 @@ a.tool:hover,
 }
 .stack .chat-log {
   min-height: 92px;
-  max-height: 140px;
+  max-height: none;
 }
 .stack .bubble {
   font-size: 13px;
@@ -478,26 +493,7 @@ a.tool:hover,
     transform: translateY(14px) scale(0.97);
   }
 }
-@media (max-width: 640px) {
-  .prefs-scrim .prefs {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  .prefs-scrim .pref-rail {
-    flex-direction: row;
-    align-items: center;
-    padding: 8px 10px;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-    overflow-x: auto;
-  }
-  .prefs-scrim .pref-rail strong {
-    display: none;
-  }
-  .prefs-scrim .pref-rail nav {
-    grid-auto-flow: column;
-  }
-}
+/* Narrow windows: the tabs use the grid from features/settings/panel.css, as on the /settings page. */
 @media (prefers-reduced-motion: reduce) {
   .prefs-scrim,
   .prefs-scrim .prefs {
@@ -642,14 +638,16 @@ a.tool:hover,
   }
 }
 .chat {
-  display: grid;
-  grid-template-rows: auto minmax(70px, 1fr) auto auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   gap: 6px;
-  min-height: 250px;
+  min-height: 0;
 }
 .chat-hero {
   display: grid;
   place-items: center;
+  flex: none;
   height: 86px;
 }
 .chat-hero > * {
@@ -660,18 +658,15 @@ a.tool:hover,
   object-fit: contain;
 }
 .chat-log {
+  flex: 1;
   max-height: none;
   min-height: 0;
 }
 .chat.empty {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
   gap: 8px;
-  min-height: 0;
 }
 .chat.empty .chat-hero {
-  flex: none;
+  margin-top: auto;
   height: 96px;
   animation: hero-in 0.5s ease both;
 }
@@ -681,6 +676,7 @@ a.tool:hover,
 }
 .chat.empty .chat-log {
   flex: none;
+  margin-bottom: auto;
   overflow: visible;
   justify-items: center;
   text-align: center;
@@ -691,9 +687,6 @@ a.tool:hover,
   max-width: 100%;
   font-size: 13px;
 }
-.chat.empty .chat-form {
-  position: static;
-}
 @keyframes hero-in {
   from {
     opacity: 0;
@@ -703,9 +696,8 @@ a.tool:hover,
 .chat-form {
   display: flex;
   align-items: center;
+  flex: none;
   gap: 6px;
-  position: sticky;
-  bottom: 0;
 }
 .chat-form input {
   flex: 1;
