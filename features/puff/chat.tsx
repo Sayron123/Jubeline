@@ -9,9 +9,11 @@ import { askLocal, localOk, speakReply } from "./local";
 import { authHeaders } from "@/features/auth/headers";
 import { api } from "@/shared/lib/site";
 import type { MascotState } from "@/features/mas/prefs";
-import type { PuffAction, PuffContext, PuffResponse } from "./types";
+import PlaylistCard from "./card";
+import { readDraft } from "./tools";
+import type { Draft, PuffAction, PuffContext, PuffResponse } from "./types";
 
-type Msg = { id: number; from: "you" | "puff"; text: string };
+type Msg = { id: number; from: "you" | "puff"; text: string; draft?: Draft };
 
 const MAX_VOICE_MS = 60_000;
 const VOICE_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
@@ -31,9 +33,11 @@ type Props = {
   mood: MascotState;
   onState: (s: MascotState | null) => void;
   onStarted?: (started: boolean) => void;
+  /** Saves a playlist Puff suggested, under a free name, and returns that name. */
+  savePlaylist?: (draft: Draft) => string;
 };
 
-export default function PuffChat({ getContext, onActions, mood, onState, onStarted }: Props) {
+export default function PuffChat({ getContext, onActions, mood, onState, onStarted, savePlaylist }: Props) {
   const { cfg } = useCfg();
   // Puff is the parent switch: with it off, AI replies are off too, whatever the saved choice is.
   const aiOn = cfg.puff && cfg.ai;
@@ -82,9 +86,9 @@ export default function PuffChat({ getContext, onActions, mood, onState, onStart
     startedCb.current?.(started);
   }, [started]);
 
-  const say = (from: Msg["from"], text: string) => {
+  const say = (from: Msg["from"], text: string, draft?: Draft) => {
     const id = idRef.current++;
-    setLog((l) => [...l.slice(-39), { id, from, text }]);
+    setLog((l) => [...l.slice(-39), { id, from, text, ...(draft ? { draft } : {}) }]);
     return id;
   };
 
@@ -122,6 +126,9 @@ export default function PuffChat({ getContext, onActions, mood, onState, onStart
             ).json();
       setResting(Boolean(body.rest) && body.rest !== "off");
       say("puff", body.reply);
+      // The server checked the songs already. Check again here: this text came from the network.
+      const draft = savePlaylist ? readDraft(body.playlist) : null;
+      if (draft) say("puff", "", draft);
       void speakReply(cfg, body.reply).catch(() => say("puff", "Speech playback failed. Check your voice settings."));
       const note = body.actions?.length ? onActions(body.actions) : undefined;
       if (note) say("puff", note);
@@ -274,8 +281,8 @@ export default function PuffChat({ getContext, onActions, mood, onState, onStart
       )}
       <ul className="chat-log" role="log" aria-live="polite" aria-label="Chat with Puff">
         {log.map((m) => (
-          <li key={m.id} className={m.from === "you" ? "bubble you" : "bubble puff"}>
-            {m.text}
+          <li key={m.id} className={m.from === "you" ? "bubble you" : m.draft ? "bubble puff card" : "bubble puff"}>
+            {m.draft && savePlaylist ? <PlaylistCard draft={m.draft} onSave={savePlaylist} /> : m.text}
           </li>
         ))}
         {replying && (

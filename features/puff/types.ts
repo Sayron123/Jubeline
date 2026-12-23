@@ -20,6 +20,9 @@ export type PuffAction =
   | { type: "control"; command: Control }
   | { type: "volume"; set?: number; delta?: number };
 
+/** A playlist Puff suggests. Nothing is saved until the user presses Save on its card. */
+export type Draft = { name: string; tracks: Track[] };
+
 export type PuffContext = {
   playing: boolean;
   title: string;
@@ -36,6 +39,7 @@ export type PuffResponse = {
   reply: string;
   heard?: string;
   actions: PuffAction[];
+  playlist?: Draft;
   mode: "ai" | "basic";
 
   rest?: RestReason;

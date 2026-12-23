@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PLIST_MAX, addSongs, addedNote, dropList, dropSong, editList, makeList, pickNew } from "./folder.ts";
+import { PLIST_MAX, addNewList, freeName, addSongs, addedNote, dropList, dropSong, editList, makeList, pickNew } from "./folder.ts";
 import { UUID, mergePlaylists, toUpload } from "./merge.ts";
 import type { Plist, Track } from "@/shared/lib/types";
 
@@ -65,4 +65,30 @@ test("a deleted playlist stays deleted after sync", () => {
   const merged = mergePlaylists(dropList(remote, "one", 6), remote);
   assert.equal(merged[0].deleted, true);
   assert.deepEqual(merged[0].tracks, []);
+});
+
+test("a taken name gets a number, compared without case; deleted playlists free their names", () => {
+  const all = [pl("a", []), pl("b", []), { ...pl("c", []), name: "Gone", deleted: true }];
+  all[0].name = "90s Rock";
+  all[1].name = "90s rock (2)";
+  assert.equal(freeName(all, "90s Rock"), "90s Rock (3)");
+  assert.equal(freeName(all, "  Chill "), "Chill");
+  assert.equal(freeName(all, "Gone"), "Gone");
+  assert.equal(freeName(all, ""), "Untitled");
+  const long = "x".repeat(60);
+  const taken = [{ ...pl("d", []), name: long }];
+  const next = freeName(taken, long);
+  assert.equal(next.length, 60);
+  assert.ok(next.endsWith(" (2)"));
+});
+
+test("adding a suggested playlist never changes an existing one", () => {
+  const old = { ...pl("a", [t("s1")], 3), name: "Mix" };
+  const before = JSON.stringify(old);
+  const r = addNewList([old], "Mix", [t("s2"), t("s2"), t("s3")], 9);
+  assert.equal(JSON.stringify(r.all[0]), before);
+  assert.equal(r.all.length, 2);
+  assert.equal(r.made.name, "Mix (2)");
+  assert.deepEqual(r.made.tracks.map((x) => x.id), ["s2", "s3"]);
+  assert.match(r.made.id, UUID);
 });

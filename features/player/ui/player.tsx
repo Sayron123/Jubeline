@@ -29,6 +29,7 @@ import { useFrame } from "../hooks/frame";
 import { useShortcuts } from "../hooks/shortcuts";
 import { useTaskbar } from "../hooks/taskbar";
 import Lists from "@/features/plist/lists";
+import { addNewList } from "@/features/plist/folder";
 import Picker from "@/features/plist/picker";
 import PrefPanel from "@/features/settings/panel";
 import { useCfg } from "@/features/settings/provider";
@@ -904,6 +905,11 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                   mood={chatState ?? (playing ? "listening" : "idle")}
                   onState={setChatState}
                   onStarted={setChatStarted}
+                  savePlaylist={(d) => {
+                    const r = addNewList(allPlaylists, d.name, d.tracks);
+                    setPlaylists((all) => [...all, r.made]);
+                    return r.made.name;
+                  }}
                 />
               </div>
 
