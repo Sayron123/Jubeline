@@ -20,7 +20,21 @@ type Part = {
   [k: string]: unknown;
 };
 type Content = { role: "user" | "model"; parts: Part[] };
-export type GeminiResult = { candidates?: { content?: { parts?: Part[] } }[] };
+export type GeminiResult = { candidates?: { content?: { parts?: Part[] }; finishReason?: string }[] };
+
+/**
+ * Output room for one Gemini turn. Google counts thinking tokens in this limit, and
+ * gemini-3.1-flash-lite thinks at "minimal" by default, which is near zero but not zero.
+ * The largest turn is create_playlist: 25 ids of 11 random characters tokenize badly
+ * (about 7 tokens each with quotes and comma, so about 175), plus a 60-character name
+ * and the JSON around them (about 50), plus up to 280 characters of reply (about 70).
+ * That is about 300 tokens before any thinking, so the old 400 left almost nothing.
+ * 1024 leaves over 700 for thinking. Only tokens used are billed.
+ */
+export const REPLY_TOKENS = 1024;
+
+/** Said when Gemini stopped at REPLY_TOKENS and nothing was done yet. */
+export const CUT_OFF = "My answer got cut off. Try again, or ask for fewer songs.";
 
 export type { SearchResult };
 
@@ -113,6 +127,7 @@ export async function runGemini(
   const tools = toolbox(deps.search);
 
   let text = "";
+  let cutOff = false;
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const last = round === MAX_ROUNDS - 1;
     const res = await deps.call({
@@ -124,9 +139,15 @@ export async function runGemini(
       contents,
       tools: TOOLS,
       toolConfig: { functionCallingConfig: { mode: last ? "NONE" : "AUTO" } },
-      generationConfig: { temperature: 0.4, maxOutputTokens: 400 },
+      generationConfig: { temperature: 0.4, maxOutputTokens: REPLY_TOKENS },
     });
     const parts = res.candidates?.[0]?.content?.parts ?? [];
+    if (res.candidates?.[0]?.finishReason === "MAX_TOKENS") {
+      // A cut-off turn may hold half a sentence or a call with half its arguments: use none of it.
+      text = "";
+      cutOff = true;
+      break;
+    }
     text = parts
       .filter((p) => typeof p.text === "string" && !p.thought)
       .map((p) => p.text as string)
@@ -147,7 +168,7 @@ export async function runGemini(
 
   const { actions, heard, playlist, searchNote } = tools.result();
   return {
-    reply: (text || summarize(actions, playlist, searchNote)).slice(0, 280),
+    reply: (text || (cutOff && actions.length === 0 && !playlist ? CUT_OFF : summarize(actions, playlist, searchNote))).slice(0, 280),
     actions,
     ...(heard !== undefined ? { heard } : {}),
     ...(playlist ? { playlist } : {}),
