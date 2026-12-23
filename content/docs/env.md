@@ -40,6 +40,20 @@ Talking with Puff out loud is off unless `PUFF_LIVE` is `1`. It uses `GEMINI_API
 
 Each person can have one voice chat open at a time. A voice chat with a personal key skips the shared daily limits.
 
+## Natural voices
+
+Google can read Puff's replies aloud in a natural voice. This is off unless `PUFF_VOICE` is `1`. It uses `GEMINI_API_KEY`. A person with their own Gemini key can use the natural voices even when this is off, without these daily limits.
+
+| Variable                     | Default                                           |
+| ---------------------------- | ------------------------------------------------- |
+| `PUFF_VOICE`                 | Off. Set `1` to turn it on                        |
+| `PUFF_VOICE_MODEL`           | `gemini-3.8-flash-lite-tts`                       |
+| `PUFF_VOICE_DAILY_CAP`       | 100 replies read aloud for everyone, maximum 5000 |
+| `PUFF_VOICE_USER_DAILY_CAP`  | 30 per account, maximum 1000                      |
+| `PUFF_VOICE_GUEST_DAILY_CAP` | 10 per guest network, maximum 1000                |
+
+One reply is at most 280 characters and 40 seconds of sound. On Google's paid tier, `gemini-3.8-flash-lite-tts` costs $0.003 per 10 seconds of sound from January 1, 2027, and half of that before. So one reply costs at most about $0.012, usually about $0.002, and the default limit of 100 a day at most about $1.20. Check [Google's prices](https://ai.google.dev/gemini-api/docs/pricing) before you raise the limits. The free tier costs nothing, but Google may use the text to improve its products.
+
 Daily counters reset at midnight Pacific time. Per-person limits require the Supabase service role configuration.
 
 ## Supabase

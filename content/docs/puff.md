@@ -28,4 +28,8 @@ Live audio goes straight from your device to Google Gemini. See [Privacy](/priva
 
 ## Change the voice
 
-Choose a tone and system voice in **Settings → AI**. If you configure a custom speech service, use an endpoint you trust with Puff’s replies. Use HTTPS or a local loopback address without credentials or query parameters. The endpoint receives a JSON POST containing `text` and `lang` and must return audio. Clear both voice choices to keep Puff silent. Turn Puff off in **Settings → AI** to switch off its chat, AI replies and voice together. Your tone and voice choices wait for you. If a song you ask for is already in the queue, Puff says so and does not add it twice.
+Choose a tone and **Puff's voice** in **Settings → AI**, then press **Try it** to hear a sample. The voices marked “natural” sound most like a person. They show when the site owner turned them on, or when you add your own Gemini key. Google gets the text of each reply to read it aloud. When a natural voice can't answer, or its limit for the day is used up, Puff uses the best voice on your device for that reply. Below the natural voices are your device's own voices, with the best ones for your language first.
+
+Puff stops talking when a new reply comes, when you close the chat, turn Puff off or start a voice chat.
+
+If you configure a custom speech service, use an endpoint you trust with Puff’s replies. Use HTTPS or a local loopback address without credentials or query parameters. The endpoint receives a JSON POST containing `text` and `lang` and must return audio. It is used instead of Puff's voice. Clear the address and set **Puff's voice** to Off to keep Puff silent. Turn Puff off in **Settings → AI** to switch off its chat, AI replies and voice together. Your tone and voice choices wait for you. If a song you ask for is already in the queue, Puff says so and does not add it twice.

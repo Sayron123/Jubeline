@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUp, Mic, Square } from "lucide-react";
 import { Icn } from "@/shared/ui";
 import { MascotArt } from "@/features/mas/mas";
 import { useCfg } from "@/features/settings/provider";
-import { askLocal, localOk, speakReply } from "./local";
+import { askLocal, localOk, readyVoice, speakReply, stopSpeaking } from "./local";
 import { authHeaders } from "@/features/auth/headers";
 import { api } from "@/shared/lib/site";
 import type { MascotState } from "@/features/mas/prefs";
@@ -130,7 +130,17 @@ export default function PuffChat({
     typing.current = setTimeout(() => stateCb.current(null), 2500);
   };
 
+  const inSight = useRef(false);
+  const quietOnLeave = useCallback(() => {
+    inSight.current = true;
+    return () => {
+      inSight.current = false;
+      stopSpeaking();
+    };
+  }, []);
+
   const ask = async (payload: { message: string }, shown: string) => {
+    readyVoice(cfg);
     clearTimeout(typing.current);
     clearTimeout(speak.current);
     say("you", shown);
@@ -153,12 +163,15 @@ export default function PuffChat({
       // The server checked the songs already. Check again here: this text came from the network.
       const draft = savePlaylist ? readDraft(body.playlist) : null;
       if (draft) say("puff", "", draft);
-      void speakReply(cfg, body.reply).catch(() => say("puff", "Speech playback failed. Check your voice settings."));
+      if (inSight.current && !talking)
+        void speakReply(cfg, body.reply).catch(() => say("puff", "Speech playback failed. Check your voice settings."));
+      else stopSpeaking();
       const note = body.actions?.length ? onActions(body.actions) : undefined;
       if (note) say("puff", note);
       if (body.rest && body.rest !== "off" && body.rest !== "no_key" && !body.actions?.length) animate("resting", 3500);
       else animate("speaking", Math.min(6000, Math.max(1500, body.reply.length * 60)));
     } catch (err) {
+      stopSpeaking();
       say(
         "puff",
         err instanceof Error && (err.message === "Personal API keys require HTTPS." || err.message.startsWith("Add your"))
@@ -234,6 +247,7 @@ export default function PuffChat({
       say("puff", "I need microphone access to hear you.");
       return;
     }
+    stopSpeaking();
     const type = VOICE_TYPES.find((t) => MediaRecorder.isTypeSupported(t));
     const gate = 0.06 * Math.pow(0.1, cfg.sens / 60);
     let talked = false;
@@ -288,6 +302,7 @@ export default function PuffChat({
   };
 
   const onLive = (st: Exclude<LiveState, "ended"> | null, note?: string) => {
+    if (st) stopSpeaking();
     setTalking(st);
     clearTimeout(speak.current);
     stateCb.current(st ? LIVE_MOOD[st] : null);
@@ -340,6 +355,7 @@ export default function PuffChat({
         {talking ? STATE_TEXT[talking] : ""}
       </p>
 
+      {open && cfg.puff && <span ref={quietOnLeave} hidden />}
       <form onSubmit={send} className="chat-form">
         <input
           ref={field}
