@@ -69,7 +69,8 @@ const liveLocks = new SharedCache<number>("live-lock", LIVE.maxSeconds() + 15, 2
 
 /** Takes the person's voice lock. False while an earlier session may still be open. */
 export async function takeLiveLock(who: Who, now = Date.now()): Promise<boolean> {
-  const until = await liveLocks.get(who.key);
+  // Read from the shared store: a Stop may have reached another server instance.
+  const until = await liveLocks.getFresh(who.key);
   if (typeof until === "number" && until > now) return false;
   await liveLocks.set(who.key, now + (LIVE.maxSeconds() + 15) * 1000);
   return true;

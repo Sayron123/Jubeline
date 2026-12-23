@@ -332,8 +332,10 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     };
   }, [goNext, started, captions, controls]);
 
+  // While Puff's voice chat ducks the music, a new volume stays ducked until the chat lets go.
+  const ducked = useRef(false);
   useEffect(() => {
-    if (ready) playerRef.current?.setVolume(vol);
+    if (ready) playerRef.current?.setVolume(duckedVolume(vol, ducked.current));
   }, [ready, vol]);
 
   useEffect(() => {
@@ -912,7 +914,10 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                     return r.made.name;
                   }}
                   open={tab === "puff" && !small}
-                  duck={(on) => playerRef.current?.setVolume(duckedVolume(live.current.volume, on))}
+                  duck={(on) => {
+                    ducked.current = on;
+                    playerRef.current?.setVolume(duckedVolume(live.current.volume, on));
+                  }}
                 />
               </div>
 

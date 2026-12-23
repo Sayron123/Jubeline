@@ -55,7 +55,9 @@ class FakeSock implements Sock {
   }
 }
 
-function setup(o: { token?: TokenReply | (() => Promise<TokenReply>); mic?: "refuse"; search?: SearchResult[] } = {}) {
+function setup(
+  o: { token?: TokenReply | (() => Promise<TokenReply>); mic?: "refuse" | Promise<void>; search?: SearchResult[] } = {},
+) {
   const log = {
     states: [] as [LiveState, string | undefined][],
     texts: [] as [string, string][],
@@ -98,6 +100,7 @@ function setup(o: { token?: TokenReply | (() => Promise<TokenReply>); mic?: "ref
     },
     mic: async (onChunk) => {
       if (o.mic === "refuse") throw new Error("NotAllowedError");
+      if (o.mic) await o.mic; // the browser's permission question, still open
       chunk = onChunk;
       return { stop: () => log.micStopped++ };
     },
@@ -374,6 +377,21 @@ test("Stop while the token is on its way opens no socket and frees the lock", as
   assert.equal(t.socks.length, 0);
   assert.equal(t.log.released, 1);
   assert.equal(t.log.micStopped, 1);
+});
+
+test("Stop while the browser asks for the mic closes the mic once it is granted", async () => {
+  let allow: () => void = () => {};
+  const t = setup({ mic: new Promise<void>((r) => (allow = r)) });
+  const started = t.s.start();
+  await tick();
+  t.s.stop();
+  assert.equal(t.log.micStopped, 0);
+  allow();
+  await started;
+  assert.equal(t.log.micStopped, 1);
+  assert.equal(t.log.tokenAsked, 0);
+  assert.equal(t.log.released, 0);
+  assert.equal(t.socks.length, 0);
 });
 
 test("ducking never changes the chosen volume: it only lowers what plays", () => {

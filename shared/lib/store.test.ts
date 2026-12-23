@@ -88,3 +88,36 @@ test("cache reads memory first, then Supabase, and writes both", async () => {
   assert.equal(calls.length, before);
   assert.equal(await other.get("missing"), undefined);
 });
+
+test("a lock read fresh sees what another instance wrote; plain get keeps its memory", async () => {
+  const rows = new Map<string, unknown>();
+  fakeSupabase((fn, args) => {
+    const k = `${args.p_kind}/${args.p_key}`;
+    if (fn === "cache_put") {
+      rows.set(k, args.p_value);
+      return null;
+    }
+    if (fn === "cache_get") return rows.has(k) ? rows.get(k) : null;
+    return null;
+  });
+  const a = new SharedCache<number>("lock", 60);
+  const b = new SharedCache<number>("lock", 60);
+  await a.set("me", 1000); // a chat starts on instance a
+  assert.equal(await b.getFresh("me"), 1000); // b sees it
+  await b.set("me", 0); // Stop reaches instance b
+  assert.equal(await a.getFresh("me"), 0); // a is free at once
+  assert.equal(await a.get("me"), 0);
+  await a.set("me", 2000); // a new chat starts on a
+  assert.equal(await b.getFresh("me"), 2000); // b does not let a second one start
+  // Caches keep reading memory first, as before.
+  await b.set("song", 1);
+  await a.set("song", 2);
+  assert.equal(await b.get("song"), 1);
+});
+
+test("a fresh read falls back to this instance's memory when the store is down", async () => {
+  fakeSupabase(() => new Error("paused"));
+  const c = new SharedCache<number>("lock-down", 60);
+  await c.set("me", 5);
+  assert.equal(await c.getFresh("me"), 5);
+});

@@ -21,7 +21,7 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Record up to eight seconds of audio for Puff voice commands. The recording goes to Gemini through Jubeline.</string>
+	<string>Talk to Puff: voice commands of up to eight seconds, which go to Gemini through Jubeline, or a live voice chat while you have Talk on, which streams to Google Gemini until you stop it.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

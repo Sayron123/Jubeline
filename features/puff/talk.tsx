@@ -73,8 +73,14 @@ export default function Talk(props: Props) {
 
   const start = () => {
     if (active || disabled) return;
+    const away = "Voice chat ended: the app went to the background.";
     const hide = () => {
-      if (document.hidden) s.stop("Voice chat ended: the app went to the background.");
+      if (document.hidden) s.stop(away);
+    };
+    // The desktop app says when its window is minimized, which may not set document.hidden.
+    // It repeats on every resize and focus change; stop() runs once, so repeats do nothing.
+    const minimized = (e: Event) => {
+      if ((e as CustomEvent<unknown>).detail === true) s.stop(away);
     };
     const s = new LiveSession({
       speaker: openSpeaker,
@@ -99,6 +105,7 @@ export default function Talk(props: Props) {
         if (st === "ended") {
           document.removeEventListener("visibilitychange", hide);
           window.removeEventListener("pagehide", hide);
+          window.removeEventListener("jubeline-hidden", minimized);
           voice.refresh();
         }
       },
@@ -108,6 +115,7 @@ export default function Talk(props: Props) {
     session.current = s;
     document.addEventListener("visibilitychange", hide);
     window.addEventListener("pagehide", hide);
+    window.addEventListener("jubeline-hidden", minimized);
     void s.start();
   };
 

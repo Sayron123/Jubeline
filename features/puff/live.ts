@@ -127,12 +127,15 @@ export class LiveSession {
       if (this.state === "talking") this.set("listening");
       this.refreshDuck();
     });
+    let mic: { stop(): void };
     try {
-      this.mic = await this.d.mic((b64, rms) => this.onChunk(b64, rms));
+      mic = await this.d.mic((b64, rms) => this.onChunk(b64, rms));
     } catch {
       return this.stop("I need microphone access to talk with you.");
     }
-    if (this.ended) return;
+    // Stopped while the browser was asking for the mic: stop() found no mic, so close it here.
+    if (this.ended) return mic.stop();
+    this.mic = mic;
     let t: TokenReply;
     try {
       t = await this.d.token();
