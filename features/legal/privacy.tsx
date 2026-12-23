@@ -69,6 +69,14 @@ export default function PrivacyBody() {
         for Gemini to interpret. The app does not save recordings to your library.
       </p>
       <p>
+        A voice chat with Puff starts only when you press Talk. While it runs, your device streams microphone sound
+        straight to Google Gemini, and Gemini streams Puff’s voice back, until you press Stop, close the chat, hide the
+        app, reach the time limit or hit an error. Jubeline’s server only hands out a short-lived, single-use pass for
+        that chat with the player context above; it never receives or keeps the sound. Gemini’s written version of what
+        you and Puff said shows in the chat on your device and is gone when you reload. Song searches during a voice
+        chat go through Jubeline’s server as usual.
+      </p>
+      <p>
         Google may use free-tier prompts, audio and replies to improve its products. Human reviewers may see them. Avoid
         sharing private information. Read the <a href="https://ai.google.dev/gemini-api/terms">Gemini API terms</a>.
         Turn off AI replies in Settings for basic typed commands.

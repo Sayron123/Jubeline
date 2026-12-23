@@ -1,8 +1,8 @@
 import { personal, badKey } from "@/features/auth/personal";
 import { NextResponse } from "next/server";
-import { GeminiError, readAudio, runGemini, transcribe, type GeminiResult } from "@/features/puff/ai";
+import { GeminiError, readAudio, readContext, runGemini, transcribe, type GeminiResult } from "@/features/puff/ai";
 import { HELP, parseBasic, type BasicIntent } from "@/features/puff/basic";
-import type { PuffAction, PuffContext, PuffResponse, RestReason } from "@/features/puff/types";
+import type { PuffAction, PuffResponse, RestReason } from "@/features/puff/types";
 import { searchTracks } from "@/features/player/lib/search";
 import { hashIp, whoIs, type Who } from "@/features/auth/identity";
 import { geminiRest, geminiRpm, leftToday, personCap, puffCap, puffPerIp } from "@/shared/lib/server";
@@ -61,21 +61,6 @@ async function callGemini(own: string | null, who: Who | null, body: Record<stri
   });
   if (!res.ok) throw new GeminiError(`Gemini ${res.status}`, res.status);
   return (await res.json()) as GeminiResult;
-}
-
-function readContext(raw: unknown): PuffContext {
-  const c = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
-  const s = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : "");
-  const num = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) ? v : d);
-  return {
-    playing: c.playing === true,
-    title: s(c.title, 120),
-    channel: s(c.channel, 80),
-    queueLength: Math.min(9999, Math.max(0, Math.floor(num(c.queueLength, 0)))),
-    volume: Math.min(100, Math.max(0, Math.round(num(c.volume, 70)))),
-    shuffle: c.shuffle === true,
-    repeat: c.repeat === "all" || c.repeat === "one" ? c.repeat : "off",
-  };
 }
 
 function simpleActions(i: Exclude<BasicIntent, { type: "song" }>): PuffAction[] {

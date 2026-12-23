@@ -27,6 +27,7 @@ const PER_PERSON = {
   search: { user: () => intEnv("SEARCH_USER_DAILY_CAP", 20, 100), guest: () => intEnv("SEARCH_GUEST_DAILY_CAP", 5, 100) },
   links: { user: () => intEnv("LINK_USER_DAILY_CAP", 400, 10_000), guest: () => intEnv("LINK_GUEST_DAILY_CAP", 100, 10_000) },
   puff: { user: () => intEnv("PUFF_USER_DAILY_CAP", 40, 5000), guest: () => intEnv("PUFF_GUEST_DAILY_CAP", 10, 5000) },
+  live: { user: () => intEnv("PUFF_LIVE_USER_DAILY_CAP", 5, 100), guest: () => intEnv("PUFF_LIVE_GUEST_DAILY_CAP", 2, 100) },
 } as const;
 
 const personCaps = new Map<string, SharedCap>();
@@ -42,7 +43,39 @@ export function personCap(kind: keyof typeof PER_PERSON, who: Who): SharedCap {
   return cap;
 }
 
-export async function leftToday(kind: "search" | "puff", who: Who | null): Promise<number> {
-  const global = await (kind === "search" ? searchCap : puffCap).remaining();
+export async function leftToday(kind: "search" | "puff" | "live", who: Who | null): Promise<number> {
+  const global = await (kind === "search" ? searchCap : kind === "puff" ? puffCap : liveCap).remaining();
   return who ? Math.min(global, await personCap(kind, who).remaining()) : global;
+}
+
+/**
+ * Live voice with Puff. Off unless PUFF_LIVE is "1", so merging this starts no costs.
+ * The server enforces the switch, the daily caps, one session at a time and the time limit (through the token's expiry).
+ * Releasing the microphone and ducking the music are up to the app.
+ */
+export const LIVE = {
+  on: () => process.env.PUFF_LIVE === "1",
+  model: () => (/^[\w.-]{3,60}$/.test(process.env.PUFF_LIVE_MODEL ?? "") ? (process.env.PUFF_LIVE_MODEL as string) : "gemini-live-1"),
+  /** Longest session, in seconds. Google allows 15 minutes for audio without compression. */
+  maxSeconds: () => intEnv("PUFF_LIVE_MAX_SECONDS", 180, 900),
+} as const;
+
+/** Voice sessions a day for everyone. 20 matches Google's free tier for gemini-live-1. */
+export const liveCap = new SharedCap("puff-live", intEnv("PUFF_LIVE_DAILY_CAP", 20, 1000));
+export const livePerIp = new RateLimiter(4, 60_000);
+
+// One session at a time per person: a lock that lasts as long as the longest session, freed early by DELETE.
+const liveLocks = new SharedCache<number>("live-lock", LIVE.maxSeconds() + 15, 2000);
+
+/** Takes the person's voice lock. False while an earlier session may still be open. */
+export async function takeLiveLock(who: Who, now = Date.now()): Promise<boolean> {
+  // Read from the shared store: a Stop may have reached another server instance.
+  const until = await liveLocks.getFresh(who.key);
+  if (typeof until === "number" && until > now) return false;
+  await liveLocks.set(who.key, now + (LIVE.maxSeconds() + 15) * 1000);
+  return true;
+}
+
+export async function releaseLiveLock(who: Who): Promise<void> {
+  await liveLocks.set(who.key, 0);
 }

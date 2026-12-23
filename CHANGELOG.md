@@ -21,6 +21,7 @@
 - Gemini keys that start with `AQ.` can be saved. Keys may now hold dots, in the settings form, on the server and in the desktop app.
 - Turning Puff off also turns off AI replies, tone, system voice and the speech URL, which show as off and cannot be changed until Puff is back on. Your choices are kept.
 - Ask Puff for a playlist, such as “make me a 90s rock playlist”. Puff shows it as a card: rename it, remove songs, then **Save** or **Cancel**. Nothing is saved until you press Save, an existing playlist is never changed, and a taken name gets a number. One request makes at most two real searches.
+- Talk with Puff out loud, back and forth, with the new Talk button next to the microphone. It is off until the site owner sets `PUFF_LIVE=1`. Puff can do the same things as in typed chat, and playlists still wait for your Save. Talk over Puff to cut it off. Music gets quieter while either of you talks and comes back to the same volume. **Stop** is always shown, and the microphone is released on Stop, when the chat closes, when the app is hidden, at the 3-minute limit and on errors.
 - The Puff chat has one rounded message bar with the microphone inside it. The round arrow button to send appears only once you have typed something. While Puff works on a reply, three moving dots show in the chat (they stand still with reduced motion).
 
 ### Mascot

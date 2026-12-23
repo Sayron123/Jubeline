@@ -31,6 +31,7 @@ import { useShortcuts } from "../hooks/shortcuts";
 import { useTaskbar } from "../hooks/taskbar";
 import Lists from "@/features/plist/lists";
 import { addNewList } from "@/features/plist/folder";
+import { duckedVolume } from "@/features/puff/live";
 import Picker from "@/features/plist/picker";
 import PrefPanel from "@/features/settings/panel";
 import { useCfg } from "@/features/settings/provider";
@@ -345,8 +346,10 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     };
   }, [goNext, started, captions, controls]);
 
+  // While Puff's voice chat ducks the music, a new volume stays ducked until the chat lets go.
+  const ducked = useRef(false);
   useEffect(() => {
-    if (ready) playerRef.current?.setVolume(vol);
+    if (ready) playerRef.current?.setVolume(duckedVolume(vol, ducked.current));
   }, [ready, vol]);
 
   useEffect(() => {
@@ -937,6 +940,11 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                     const r = addNewList(allPlaylists, d.name, d.tracks);
                     setPlaylists((all) => [...all, r.made]);
                     return r.made.name;
+                  }}
+                  open={tab === "puff" && !small}
+                  duck={(on) => {
+                    ducked.current = on;
+                    playerRef.current?.setVolume(duckedVolume(live.current.volume, on));
                   }}
                 />
               </div>

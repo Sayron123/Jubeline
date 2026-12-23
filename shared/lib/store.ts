@@ -108,6 +108,18 @@ export class SharedCache<T> {
     return undefined;
   }
 
+  /**
+   * Like get, but asks the shared store first, for values that other instances change
+   * (a lock). This instance's memory is used only when there is no store or it fails.
+   */
+  async getFresh(key: string): Promise<T | undefined> {
+    const remote = await rpc<T | null>("cache_get", { p_kind: this.kind, p_key: key.slice(0, 200) });
+    if (remote === undefined) return this.mem.get(key);
+    if (remote === null) return undefined;
+    this.mem.set(key, remote);
+    return remote;
+  }
+
   async set(key: string, value: T): Promise<void> {
     this.mem.set(key, value);
     await rpc("cache_put", { p_kind: this.kind, p_key: key.slice(0, 200), p_value: value, p_ttl_seconds: this.ttlSeconds });
