@@ -61,7 +61,7 @@ export function useRemoteHost({ userId, getState, onCmd }: Opts): Host {
         state: () => now.current.getState(),
         run: (cmd) => now.current.onCmd(cmd),
         code: shown.code,
-        onUsed: shown.joined,
+        onPhoneUsedCode: shown.phoneConnected,
       }),
     [owner, me],
   );

@@ -74,7 +74,7 @@ function newPc(ch: Channel, name: string, code = "") {
   const ran: RemoteCmd[] = [];
   const shown = codeOnScreen();
   if (code) shown.show({ code, expiresAt: 0, owner: "o" });
-  const desk = playerDesk(ch.open, { owner: "o", me: { dev: name.toLowerCase().padEnd(8, "0"), name }, state: () => playing(name), run: (c) => ran.push(c), code: shown.code, onUsed: shown.joined });
+  const desk = playerDesk(ch.open, { owner: "o", me: { dev: name.toLowerCase().padEnd(8, "0"), name }, state: () => playing(name), run: (c) => ran.push(c), code: shown.code, onPhoneUsedCode: shown.phoneConnected });
   const stop = desk.subscribe(() => {});
   return { ran, stop, desk, shown, step: () => shown.get()?.step };
 }
@@ -102,10 +102,10 @@ function oldPc(ch: Channel, name: string) {
 
 function phone(ch: Channel, opts: Partial<{ guest: boolean; want: Want; code: string; now: () => number }> = {}) {
   const kept: Want[] = [];
-  let shut = 0;
-  const room = phoneRoom(ch.open, { owner: "o", guest: false, want: null, code: "", keep: (w) => kept.push(w), shut: () => shut++, ...opts });
+  let timesClosed = 0;
+  const room = phoneRoom(ch.open, { owner: "o", guest: false, want: null, code: "", keep: (w) => kept.push(w), onChannelClosed: () => timesClosed++, ...opts });
   const stop = room.subscribe(() => {});
-  return { room, kept, stop, shut: () => shut, song: () => room.get().state?.track?.title };
+  return { room, kept, stop, timesClosed: () => timesClosed, song: () => room.get().state?.track?.title };
 }
 
 const later = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -261,12 +261,12 @@ test("broken messages are ignored", () => {
 test("the PC puts a code away when a phone used it, however many phones it had", () => {
   const ch = channel();
   const a = newPc(ch, "Alpha", "AAAA1111");
-  const back = phone(ch, { guest: true, want: { key: "pc-1", dev: "alpha000" } });
-  phone(ch); // one of the account's own phones joins, without a code
+  const paired = phone(ch, { guest: true, want: { key: "pc-1", dev: "alpha000" } });
+  phone(ch);
   assert.equal(a.step(), "open", "a phone that didn't use the code leaves it on screen");
-  back.stop();
-  phone(ch, { guest: true, code: "AAAA1111" }); // was connected, leaves and comes back with the code: the count is the same
-  assert.equal(a.step(), "joined");
+  paired.stop();
+  phone(ch, { guest: true, code: "AAAA1111" });
+  assert.equal(a.step(), "phoneConnected");
 });
 
 test("with two PCs open, only the one whose code was used puts it away", () => {
@@ -274,7 +274,7 @@ test("with two PCs open, only the one whose code was used puts it away", () => {
   const a = newPc(ch, "Alpha", "AAAA1111");
   const b = newPc(ch, "Beta", "BBBB2222");
   phone(ch, { guest: true, code: "BBBB2222" });
-  assert.deepEqual([a.step(), b.step()], ["open", "joined"]);
+  assert.deepEqual([a.step(), b.step()], ["open", "phoneConnected"]);
 });
 
 test("a message with a wrong or no code changes nothing on the PC", () => {
@@ -286,32 +286,32 @@ test("a message with a wrong or no code changes nothing on the PC", () => {
 });
 
 test("a used code never comes back on screen", () => {
-  const { show, close, claimed, joined, get } = codeOnScreen();
+  const { show, dismiss, usedInDatabase, phoneConnected, get } = codeOnScreen();
   const step = () => get()?.step;
   show({ code: "AAAA1111", expiresAt: 0, owner: "o" });
-  claimed("AAAA1111");
-  assert.equal(step(), "claimed", "used by a phone that hasn't reached this player");
-  joined("AAAA1111");
-  claimed("AAAA1111");
-  close("AAAA1111");
-  assert.equal(step(), "joined");
+  usedInDatabase("AAAA1111");
+  assert.equal(step(), "usedInDatabase", "used by a phone that hasn't reached this player");
+  phoneConnected("AAAA1111");
+  usedInDatabase("AAAA1111");
+  dismiss("AAAA1111");
+  assert.equal(step(), "phoneConnected");
   show({ code: "BBBB2222", expiresAt: 0, owner: "o" });
-  joined("AAAA1111");
-  claimed("AAAA1111");
+  phoneConnected("AAAA1111");
+  usedInDatabase("AAAA1111");
   assert.equal(step(), "open", "an older code says nothing about this one");
-  close("BBBB2222");
-  joined("BBBB2222");
-  assert.equal(step(), "joined", "a phone that scanned it just before Cancel still connects");
+  dismiss("BBBB2222");
+  phoneConnected("BBBB2222");
+  assert.equal(step(), "phoneConnected", "a phone that scanned it just before Cancel still connects");
 });
 
 test("the phone hears that its PC's channel is closed to it, but not while it can join", () => {
   const ch = channel();
   newPc(ch, "Alpha");
   const p = phone(ch);
-  assert.equal(p.shut(), 0);
+  assert.equal(p.timesClosed(), 0);
   p.stop();
   ch.banned.add("phone");
   const q = phone(ch);
-  assert.ok(q.shut() > 0);
+  assert.ok(q.timesClosed() > 0);
   assert.equal(q.room.get().choice.is, "none");
 });

@@ -11,10 +11,10 @@ import { Seg } from "@/shared/ui";
 import { pairLink } from "./code";
 import { CodeShown } from "./code-boxes";
 import type { Host } from "./host";
-import { codeWasUsed, pairedPhones, showPairCode, unpairAll } from "./pair";
+import { newPhonePairedWithCode, pairedPhones, showPairCode, unpairAll } from "./pair";
 import Qr from "./qr";
 import { shown, type Shown } from "./shown";
-import { CLAIMED, hostStatus, JOINED } from "./words";
+import { CODE_USED, hostStatus, PHONE_CONNECTED } from "./words";
 
 type Props = { auth: Auth; remote: Host };
 type Way = "qr" | "code";
@@ -26,13 +26,12 @@ export default function Phones({ auth, remote }: Props) {
   const [asking, setAsking] = useState(false);
   const [way, setWay] = useState<Way>("qr");
   const me = auth.ses?.user.id;
-  // What happened to a code before this panel opened is old news. One that still works is shown again.
-  const [old] = useState(() => {
+  const [finishedBeforeOpening] = useState(() => {
     const was = shown.get();
     return was?.step === "open" && was.expiresAt > Date.now() ? null : was;
   });
   const now = useSyncExternalStore(shown.subscribe, shown.get, () => null);
-  const pair = now && now !== old && now.owner === me ? now : null;
+  const pair = now && now !== finishedBeforeOpening && now.owner === me ? now : null;
 
   // A phone arriving or leaving can change the number of pairings, so it loads them again.
   const pairings = useMemo(
@@ -45,7 +44,7 @@ export default function Phones({ auth, remote }: Props) {
   );
   const paired = useSyncExternalStore(pairings.subscribe, pairings.get, () => undefined) ?? 0;
   const status = hostStatus(remote.linked, remote.phones, remote.waits);
-  const used = pair?.step === "joined" ? remote.phones > 0 && JOINED : pair?.step === "claimed" && CLAIMED;
+  const used = pair?.step === "phoneConnected" ? remote.phones > 0 && PHONE_CONNECTED : pair?.step === "usedInDatabase" && CODE_USED;
 
   const connect = async () => {
     const sb = getSupabase();
@@ -89,7 +88,7 @@ export default function Phones({ auth, remote }: Props) {
       )}
 
       {pair?.step === "open" ? (
-        <Code key={pair.code} pair={pair} way={way} onWay={setWay} account={!!auth.usr} busy={busy} onNew={connect} onClose={() => shown.close(pair.code)} />
+        <Code key={pair.code} pair={pair} way={way} onWay={setWay} account={!!auth.usr} busy={busy} onNew={connect} onClose={() => shown.dismiss(pair.code)} />
       ) : (
         <div className="row wrap">
           <button type="button" className="btn solid" onClick={connect} disabled={busy || !auth.ready}>
@@ -139,16 +138,15 @@ function show(el: HTMLElement | null) {
 function Code({ pair, way, onWay, account, busy, onNew, onClose }: CodeProps) {
   const left = pair.expiresAt - useNow(1000);
   const remote = siteUrl("/remote");
-  // The phone tells this player itself, in host.ts. This is for a phone that doesn't get that far.
-  const watch = useMemo(
+  const databaseWatch = useMemo(
     () =>
       live(async () => {
         const sb = getSupabase();
-        if (sb && (await codeWasUsed(sb, pair))) shown.claimed(pair.code);
+        if (sb && (await newPhonePairedWithCode(sb, pair))) shown.usedInDatabase(pair.code);
       }, 5000),
     [pair],
   );
-  useSyncExternalStore(watch.subscribe, watch.get, () => undefined);
+  useSyncExternalStore(databaseWatch.subscribe, databaseWatch.get, () => undefined);
 
   if (left <= 0)
     return (

@@ -24,13 +24,10 @@ async function session(sb: SupabaseClient): Promise<{ id: string; guest: boolean
 
 const first = (data: unknown) => (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | undefined;
 
-/** How long create_pair_code() lets a code live. */
-const CODE_MS = 5 * 60_000;
+const SERVER_CODE_LIFETIME_MS = 5 * 60_000;
 
 /**
  * Puts a new one-time code on this PC's screen. Without an account the PC becomes a guest first.
- *
- * @returns what went wrong, or null
  */
 export async function showPairCode(sb: SupabaseClient): Promise<string | null> {
   try {
@@ -44,7 +41,7 @@ export async function showPairCode(sb: SupabaseClient): Promise<string | null> {
     check(res);
     const row = first(res.data);
     if (!row?.pair_code) return PAIR_TEXT.failed;
-    const expiresAt = Date.parse(String(row.pair_expires_at)) || Date.now() + CODE_MS;
+    const expiresAt = Date.parse(String(row.pair_expires_at)) || Date.now() + SERVER_CODE_LIFETIME_MS;
     shown.show({ code: String(row.pair_code), expiresAt, owner: me.id });
     return null;
   } catch (err) {
@@ -52,19 +49,14 @@ export async function showPairCode(sb: SupabaseClient): Promise<string | null> {
   }
 }
 
-/**
- * Whether a phone was paired after this code was made. Making a code ends the older ones, so then it was used.
- * This also catches a phone that never gets through to the player, and very old phones that don't say which code they used,
- * but not a phone that was already paired: its row stays as it was.
- */
-export async function codeWasUsed(sb: SupabaseClient, { owner, expiresAt }: { owner: string; expiresAt: number }): Promise<boolean> {
+export async function newPhonePairedWithCode(sb: SupabaseClient, { owner, expiresAt }: { owner: string; expiresAt: number }): Promise<boolean> {
   try {
-    const made = new Date(expiresAt - CODE_MS).toISOString(); // both times are the database's own
+    const made = new Date(expiresAt - SERVER_CODE_LIFETIME_MS).toISOString();
     const res = await sb.from("remote_links").select("guest").eq("owner", owner).gt("created_at", made).limit(1);
     check(res);
     return !!res.data?.length;
   } catch {
-    return false; // the phone itself still tells this player
+    return false;
   }
 }
 

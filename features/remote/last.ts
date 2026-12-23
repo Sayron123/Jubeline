@@ -9,8 +9,7 @@ export type Last = {
   want: Want | null;
   /** The code that was just used, until the PC that made it is known. */
   code: string;
-  /** The code that led to this PC, or "". It works once, so it is worthless now: it only tells a second scan from a new code. */
-  used: string;
+  spentCode: string;
   /** Chosen since the app started. */
   fresh: boolean;
   /** Counts choices, so choosing again starts the remote over. */
@@ -23,12 +22,11 @@ const CODE = /^[0-9A-F]{8}$/;
 
 function read(store: Store): Last | null {
   try {
-    const { me, owner, want, used: raw } = JSON.parse(store.getItem(KEY) ?? "null") ?? {};
-    const used = typeof raw === "string" && CODE.test(raw) ? raw : "";
+    const { me, owner, want, spentCode: raw } = JSON.parse(store.getItem(KEY) ?? "null") ?? {};
+    const spentCode = typeof raw === "string" && CODE.test(raw) ? raw : "";
     const known = typeof want?.key === "string" && typeof want.dev === "string";
-    if (typeof me !== "string" || typeof owner !== "string" || (!known && !used)) return null;
-    // Without a known player the code is asked about again.
-    return { me, owner, want: known ? { key: want.key, dev: want.dev } : null, code: known ? "" : used, used, fresh: false, turn: 0 };
+    if (typeof me !== "string" || typeof owner !== "string" || (!known && !spentCode)) return null;
+    return { me, owner, want: known ? { key: want.key, dev: want.dev } : null, code: known ? "" : spentCode, spentCode, fresh: false, turn: 0 };
   } catch {
     return null;
   }
@@ -43,7 +41,7 @@ export function lastPc(store: () => Store) {
   function set(next: Last | null) {
     last = next;
     try {
-      if (next?.want || next?.used) store().setItem(KEY, JSON.stringify({ me: next.me, owner: next.owner, want: next.want, used: next.used }));
+      if (next?.want || next?.spentCode) store().setItem(KEY, JSON.stringify({ me: next.me, owner: next.owner, want: next.want, spentCode: next.spentCode }));
       else store().removeItem(KEY);
     } catch {}
     watchers.forEach((changed) => changed());
@@ -63,17 +61,16 @@ export function lastPc(store: () => Store) {
     get,
     /** A new choice by the person: a PC from a list (`want`) or by a code. */
     choose: (me: string, owner: string, { want = null, code = "" }: { want?: Want | null; code?: string }) =>
-      set({ me, owner, want, code, used: code, fresh: true, turn: ++turn }),
-    /** Opens the same PC again, as after a second scan of its code. */
-    again() {
+      set({ me, owner, want, code, spentCode: code, fresh: true, turn: ++turn }),
+    reopen() {
       const now = get();
-      if (now) set({ ...now, code: now.want ? "" : now.used, fresh: true, turn: ++turn });
+      if (now) set({ ...now, code: now.want ? "" : now.spentCode, fresh: true, turn: ++turn });
     },
     /** Notes which player the remote ended up with. */
     keep(me: string, owner: string, want: Want) {
       const now = get();
       const same = now?.me === me && now.owner === owner;
-      set({ me, owner, want, code: "", used: same ? now.used : "", fresh: !!same && now.fresh, turn: now?.turn ?? 0 });
+      set({ me, owner, want, code: "", spentCode: same ? now.spentCode : "", fresh: !!same && now.fresh, turn: now?.turn ?? 0 });
     },
     clear: () => set(null),
     subscribe(changed: () => void) {

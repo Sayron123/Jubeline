@@ -26,15 +26,12 @@ export const CLAIM_TEXT: Record<string, string> = {
   locked: "Too many wrong codes. Wait 10 minutes, then try again.",
 };
 
-/** On the PC, about the code that was on screen. */
-export const JOINED = "Phone connected. It remembers this PC, so it needs no code next time.";
-export const CLAIMED = "That code has been used. If your phone isn't connected, get a new one.";
+export const PHONE_CONNECTED = "Phone connected. It remembers this PC, so it needs no code next time.";
+export const CODE_USED = "That code has been used. If your phone isn't connected, get a new one.";
 
-/** On the phone, when its pairing was ended on the PC. */
-export const LOST = "This phone and your PC aren't connected anymore. Get a new code on your PC to connect again.";
+export const PAIRING_ENDED = "This phone and your PC aren't connected anymore. Get a new code on your PC to connect again.";
 
-/** `retry`: it stays like this until the person tries again. */
-export type Status = { ok: boolean; label: string; help?: string; retry?: boolean };
+export type Status = { ok: boolean; label: string; help?: string; needsManualRetry?: boolean };
 
 /** Why the phone controls nothing, for each choice that is not a player. */
 const NO_PLAYER: Record<Exclude<Choice["is"], "player">, Status> = {
@@ -53,9 +50,9 @@ const NO_PLAYER: Record<Exclude<Choice["is"], "player">, Status> = {
 /** What the phone says about its connection. `fresh` is whether the PC was heard from in the last few seconds. */
 export function phoneStatus({ link, met }: Pick<Seen, "link" | "met">, is: Choice["is"], fresh: boolean, online: boolean): Status {
   if (!online) return { ok: false, label: "No internet", help: "This phone is offline. The remote comes back when it reconnects." };
-  // Refused with the pairing still there is a passing problem: a phone that just woke up may not have its session yet.
+  // Supabase sends the public key while no session is loaded, and Realtime refuses that until the session is back.
   if (link === "refused" || link === "error") return { ok: false, label: "Not connected", help: "Can't connect right now. Trying again…" };
-  if (link === "off") return { ok: false, label: "Not connected", help: "The connection closed.", retry: true };
+  if (link === "off") return { ok: false, label: "Not connected", help: "The connection closed.", needsManualRetry: true };
   if (link === "connecting" || !met) return { ok: false, label: "Connecting…" };
   if (is !== "player") return NO_PLAYER[is];
   return fresh ? { ok: true, label: "Connected" } : { ok: false, label: "Connecting…" };

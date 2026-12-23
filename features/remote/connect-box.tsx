@@ -7,20 +7,13 @@ import { parseCode } from "./code";
 import { connect } from "./connect";
 import { useScanner } from "./control";
 
-/**
- * Connecting with a scanned or typed code. Its state lives above the form, because the first code makes a guest
- * session, and the page loads again for that.
- *
- * @param scanned - the code from the link that opened this page, or ""
- * @param done - called when the code worked
- */
-export function useConnecting(scanned: string, done: () => void) {
+export function useConnecting(scannedCode: string, onConnected: () => void) {
   const [typed, setTyped] = useState({ over: "", text: "" });
   const [msg, setMsg] = useState("");
   const [sending, setSending] = useState(false);
-  const scanner = useScanner(done);
+  const scanner = useScanner(onConnected);
   // What was typed counts until another code is scanned.
-  const text = typed.over === scanned ? typed.text : scanned;
+  const text = typed.over === scannedCode ? typed.text : scannedCode;
   const code = parseCode(text);
   const busy = sending || scanner.busy;
 
@@ -33,16 +26,16 @@ export function useConnecting(scanned: string, done: () => void) {
     if (err) setMsg(err);
     else {
       setTyped({ over: "", text: "" });
-      done();
+      onConnected();
     }
     setSending(false);
   };
 
   return {
     text,
-    type: (next: string) => setTyped({ over: scanned, text: next }),
+    type: (next: string) => setTyped({ over: scannedCode, text: next }),
     ready: !!code,
-    filled: !!scanned && scanned === code,
+    filled: !!scannedCode && scannedCode === code,
     msg,
     busy,
     sending,
@@ -53,14 +46,11 @@ export function useConnecting(scanned: string, done: () => void) {
 
 type Props = {
   title: string;
-  /** Why the person is here again, if they were connected before. */
   note?: string;
   form: ReturnType<typeof useConnecting>;
-  /** Other ways on, below the form. */
   children?: ReactNode;
 };
 
-/** The phone's way in: scan the PC's QR code or type its code. */
 export default function ConnectBox({ title, note, form, children }: Props) {
   const { scanner } = form;
   return (

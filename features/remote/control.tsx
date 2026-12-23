@@ -55,9 +55,8 @@ export default function Control({ auth, pcs, playing }: Props) {
   const paired = !!me && saved?.me === me && (saved.owner !== me || !auth.usr);
   const scans = canScan();
   const has = paired || pcs.length > 0;
-  /** The PC this phone was last connected to. */
-  const known = (pc: Player) => saved?.me === me && saved?.owner === me && saved?.want?.dev === pc.dev;
-  const back = paired || pcs.some(known); // then the way back stands out, not the other PCs
+  const isLastPc = (pc: Player) => saved?.me === me && saved?.owner === me && saved?.want?.dev === pc.dev;
+  const canReopen = paired || pcs.some(isLastPc);
 
   return (
     <section aria-label="Control your PC" className="panel">
@@ -80,8 +79,8 @@ export default function Control({ auth, pcs, playing }: Props) {
             {pc.name}
             <small>Open now</small>
           </span>
-          <button type="button" className={known(pc) || !back ? "btn solid" : "btn"} aria-label={known(pc) ? `Open the remote for ${pc.name}` : `Control ${pc.name}`} onClick={() => control(pc)}>
-            {known(pc) ? "Open the remote" : "Control"}
+          <button type="button" className={isLastPc(pc) || !canReopen ? "btn solid" : "btn"} aria-label={isLastPc(pc) ? `Open the remote for ${pc.name}` : `Control ${pc.name}`} onClick={() => control(pc)}>
+            {isLastPc(pc) ? "Open the remote" : "Control"}
           </button>
         </div>
       ))}
