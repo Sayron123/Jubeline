@@ -11,6 +11,7 @@ type Opts = {
   run: (cmd: RemoteCmd) => void;
   /** The last pairing code this player showed, or "". */
   code: () => string;
+  onPhoneUsedCode: (code: string) => void;
 };
 
 /** The phones that control this player. An old phone talks to every player, so it only counts when this is the only one. */
@@ -23,7 +24,7 @@ export function phonesOf({ players, phones, key }: Seen): Phone[] {
 export const oldPhoneWaits = ({ players, phones, key }: Seen) => !alone(players, key) && phones.some((p) => p.old);
 
 /** A player's side of the remote: tells its phones what is playing and obeys only what is meant for it. */
-export function playerDesk(open: OpenWire, { owner, me, state, run, code }: Opts): Pick<Wire, "get" | "subscribe"> {
+export function playerDesk(open: OpenWire, { owner, me, state, run, code, onPhoneUsedCode }: Opts): Pick<Wire, "get" | "subscribe"> {
   function tell() {
     const seen = wire.get();
     const mine = phonesOf(seen);
@@ -39,7 +40,9 @@ export function playerDesk(open: OpenWire, { owner, me, state, run, code }: Opts
     const msg = payload as Record<string, unknown>;
     if (event === "who") {
       const used = typeof msg.code === "string" ? parseCode(msg.code) : null;
-      if (key && used && used === code()) wire.send("mine", { from: key, code: used });
+      if (!key || !used || used !== code()) return;
+      wire.send("mine", { from: key, code: used });
+      onPhoneUsedCode(used);
       return;
     }
     if (event === "do" ? !key || msg.to !== key : !alone(players, key)) return;

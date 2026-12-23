@@ -7,8 +7,9 @@ export type Last = {
   /** Whose channel the PC is on. */
   owner: string;
   want: Want | null;
-  /** The code that was just used, until the PC that made it is known. Never stored. */
+  /** The code that was just used, until the PC that made it is known. */
   code: string;
+  spentCode: string;
   /** Chosen since the app started. */
   fresh: boolean;
   /** Counts choices, so choosing again starts the remote over. */
@@ -17,12 +18,15 @@ export type Last = {
 
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 const KEY = "jubeline:remote";
+const CODE = /^[0-9A-F]{8}$/;
 
 function read(store: Store): Last | null {
   try {
-    const { me, owner, want } = JSON.parse(store.getItem(KEY) ?? "null") ?? {};
-    if (typeof me !== "string" || typeof owner !== "string" || typeof want?.key !== "string" || typeof want.dev !== "string") return null;
-    return { me, owner, want: { key: want.key, dev: want.dev }, code: "", fresh: false, turn: 0 };
+    const { me, owner, want, spentCode: raw } = JSON.parse(store.getItem(KEY) ?? "null") ?? {};
+    const spentCode = typeof raw === "string" && CODE.test(raw) ? raw : "";
+    const known = typeof want?.key === "string" && typeof want.dev === "string";
+    if (typeof me !== "string" || typeof owner !== "string" || (!known && !spentCode)) return null;
+    return { me, owner, want: known ? { key: want.key, dev: want.dev } : null, code: known ? "" : spentCode, spentCode, fresh: false, turn: 0 };
   } catch {
     return null;
   }
@@ -37,7 +41,7 @@ export function lastPc(store: () => Store) {
   function set(next: Last | null) {
     last = next;
     try {
-      if (next?.want) store().setItem(KEY, JSON.stringify({ me: next.me, owner: next.owner, want: next.want }));
+      if (next?.want || next?.spentCode) store().setItem(KEY, JSON.stringify({ me: next.me, owner: next.owner, want: next.want, spentCode: next.spentCode }));
       else store().removeItem(KEY);
     } catch {}
     watchers.forEach((changed) => changed());
@@ -57,12 +61,16 @@ export function lastPc(store: () => Store) {
     get,
     /** A new choice by the person: a PC from a list (`want`) or by a code. */
     choose: (me: string, owner: string, { want = null, code = "" }: { want?: Want | null; code?: string }) =>
-      set({ me, owner, want, code, fresh: true, turn: ++turn }),
+      set({ me, owner, want, code, spentCode: code, fresh: true, turn: ++turn }),
+    reopen() {
+      const now = get();
+      if (now) set({ ...now, code: now.want ? "" : now.spentCode, fresh: true, turn: ++turn });
+    },
     /** Notes which player the remote ended up with. */
     keep(me: string, owner: string, want: Want) {
       const now = get();
       const same = now?.me === me && now.owner === owner;
-      set({ me, owner, want, code: "", fresh: !!same && now.fresh, turn: now?.turn ?? 0 });
+      set({ me, owner, want, code: "", spentCode: same ? now.spentCode : "", fresh: !!same && now.fresh, turn: now?.turn ?? 0 });
     },
     clear: () => set(null),
     subscribe(changed: () => void) {

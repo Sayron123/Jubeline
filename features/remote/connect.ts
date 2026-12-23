@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { getSupabase } from "@/features/auth/supabase";
+import { codeClaimer } from "./claim";
 import { lastPc } from "./last";
 import { claimPairCode } from "./pair";
 import { PAIR_TEXT } from "./words";
@@ -7,12 +8,12 @@ import { PAIR_TEXT } from "./words";
 export const last = lastPc(() => localStorage);
 export const useLast = () => useSyncExternalStore(last.subscribe, last.get, () => null);
 
-/** Uses a pairing code and makes its PC the one the remote opens. Returns what went wrong, or null. */
-export async function connect(code: string): Promise<string | null> {
-  const sb = getSupabase();
-  if (!sb) return PAIR_TEXT.refused;
-  const res = await claimPairCode(sb, code);
-  if ("error" in res) return res.error;
-  last.choose(res.me, res.owner, { code });
-  return null;
-}
+/** `connect` uses a pairing code and returns what went wrong, or null. */
+export const { use: connect, forgetEndedPairing } = codeClaimer({
+  last,
+  sessionUserId: async () => (await getSupabase()?.auth.getSession())?.data.session?.user.id,
+  claimOnServer: async (code) => {
+    const sb = getSupabase();
+    return sb ? claimPairCode(sb, code) : { error: PAIR_TEXT.refused };
+  },
+});
