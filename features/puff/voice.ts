@@ -1,5 +1,5 @@
 import { SPEAKER_RATE, toBase64, type Speaker } from "./audio.ts";
-import { clip, isNatural, naturalVoice, rankVoices } from "./voices.ts";
+import { clip, isNatural, isOnDevice, naturalVoice, onDeviceSpeaks, onDeviceVoice, rankVoices } from "./voices.ts";
 
 export type Line = {
   text: string;
@@ -13,6 +13,9 @@ export type Heard = "natural" | "device" | "service" | "none" | "stopped";
 
 export type VoiceDeps = {
   natural: (o: { text: string; voice: string; tone: string }, signal: AbortSignal) => Promise<Response>;
+  onDevice: (o: { text: string; voice: string }, signal: AbortSignal) => Promise<Response>;
+  /** Starts loading the on-device model ahead of the reply. */
+  warmOnDevice: () => void;
   ownServiceUrl: (o: { text: string; lang: string; url: string }, signal: AbortSignal) => Promise<string>;
   speaker: (onIdle: () => void) => Speaker;
   synth: () => SpeechSynthesis | undefined;
@@ -22,9 +25,12 @@ export type VoiceDeps = {
   lang: () => string;
   now?: () => number;
   firstSoundMs?: number;
+  onDeviceFirstSoundMs?: number;
 };
 
 const FIRST_SOUND_MS = 5_000;
+/** A cold start loads 90 MB first, and a long sentence alone takes several seconds. */
+const ON_DEVICE_FIRST_SOUND_MS = 15_000;
 const REST_AFTER_FAILURE_MS = 60_000;
 const BYTES_PER_SAMPLE = 2;
 const MIN_PIECE_SECONDS = 0.2;
@@ -72,17 +78,24 @@ export function makeVoice(deps: VoiceDeps) {
     current = null;
   }
 
-  async function wasHeardNaturally(line: Line, out: Out, signal: AbortSignal): Promise<boolean> {
+  const speaksOnDevice = (line: Pick<Line, "voice" | "lang">) => !!onDeviceVoice(line.voice) && onDeviceSpeaks(line.lang);
+
+  async function wasStreamed(
+    ask: (signal: AbortSignal) => Promise<Response>,
+    patienceMs: number,
+    out: Out,
+    signal: AbortSignal,
+  ): Promise<boolean> {
     const req = new AbortController();
     const end = () => {
       req.abort();
       out.close();
     };
     signal.addEventListener("abort", end, { once: true });
-    const late = setTimeout(() => req.abort(), deps.firstSoundMs ?? FIRST_SOUND_MS);
+    const late = setTimeout(() => req.abort(), patienceMs);
     let heard = false;
     try {
-      const res = await deps.natural({ text: clip(line.text), voice: line.voice, tone: line.tone }, req.signal);
+      const res = await ask(req.signal);
       if (!res.ok || !res.body) return false;
       const reader = res.body.getReader();
       let held: Uint8Array = new Uint8Array(0);
@@ -107,7 +120,6 @@ export function makeVoice(deps: VoiceDeps) {
       }
     } catch {} finally {
       clearTimeout(late);
-      if (!heard && !signal.aborted) naturalRestsUntil = now() + REST_AFTER_FAILURE_MS;
       if (heard && !signal.aborted) await out.untilSilent();
       signal.removeEventListener("abort", end);
       out.close();
@@ -115,11 +127,23 @@ export function makeVoice(deps: VoiceDeps) {
     return heard;
   }
 
+  async function wasHeardNaturally(line: Line, out: Out, signal: AbortSignal): Promise<boolean> {
+    const o = { text: clip(line.text), voice: line.voice, tone: line.tone };
+    const heard = await wasStreamed((req) => deps.natural(o, req), deps.firstSoundMs ?? FIRST_SOUND_MS, out, signal);
+    if (!heard && !signal.aborted) naturalRestsUntil = now() + REST_AFTER_FAILURE_MS;
+    return heard;
+  }
+
+  function wasHeardOnDevice(line: Line, out: Out, signal: AbortSignal): Promise<boolean> {
+    const o = { text: clip(line.text), voice: onDeviceVoice(line.voice)!.file };
+    return wasStreamed((req) => deps.onDevice(o, req), deps.onDeviceFirstSoundMs ?? ON_DEVICE_FIRST_SOUND_MS, out, signal);
+  }
+
   function sayDevice(line: Line, signal: AbortSignal): boolean {
     const synth = deps.synth();
     if (!synth) return false;
     const voices = synth.getVoices();
-    const voice = isNatural(line.voice)
+    const voice = isNatural(line.voice) || isOnDevice(line.voice)
       ? rankVoices(voices, line.lang || deps.lang())[0]
       : voices.find((v) => v.voiceURI === line.voice);
     if (!voice) return false;
@@ -148,11 +172,13 @@ export function makeVoice(deps: VoiceDeps) {
   }
 
   return {
-    prepare(line: Pick<Line, "voice" | "ownService">) {
+    prepare(line: Pick<Line, "voice" | "ownService" | "lang">) {
       dropReady();
       if (line.ownService || !line.voice) return;
       deps.synth()?.getVoices();
-      if (naturalVoice(line.voice) && now() >= naturalRestsUntil) ready = open();
+      const onDevice = speaksOnDevice(line);
+      if (onDevice) deps.warmOnDevice();
+      if (onDevice || (naturalVoice(line.voice) && now() >= naturalRestsUntil)) ready = open();
     },
 
     async speak(line: Line, { evenIfResting = false } = {}): Promise<Heard> {
@@ -167,9 +193,11 @@ export function makeVoice(deps: VoiceDeps) {
           await sayOwnService(line, signal);
           return signal.aborted ? "stopped" : "service";
         }
-        if (naturalVoice(line.voice) && (evenIfResting || now() >= naturalRestsUntil)) {
+        const onDevice = speaksOnDevice(line);
+        if (onDevice || (naturalVoice(line.voice) && (evenIfResting || now() >= naturalRestsUntil))) {
           const use = out ?? open();
-          if (use && (await wasHeardNaturally(line, use, signal))) return signal.aborted ? "stopped" : "natural";
+          const streamed = onDevice ? wasHeardOnDevice : wasHeardNaturally;
+          if (use && (await streamed(line, use, signal))) return signal.aborted ? "stopped" : "natural";
           if (signal.aborted) return "stopped";
         } else out?.close();
         return line.voice && sayDevice(line, signal) ? "device" : "none";

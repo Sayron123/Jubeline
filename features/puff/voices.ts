@@ -14,6 +14,22 @@ export const isNatural = (voice: string) => voice.startsWith(NATURAL_ID_PREFIX);
 
 export const naturalVoice = (voice: unknown) => NATURAL.find((v) => v.id === voice);
 
+const ON_DEVICE_PREFIX = "kokoro:";
+
+/** Kokoro voices that are made on this PC after a download. All three speak American English. */
+export const ON_DEVICE = [
+  { id: "kokoro:af_heart", file: "af_heart", label: "Heart" },
+  { id: "kokoro:af_bella", file: "af_bella", label: "Bella" },
+  { id: "kokoro:am_michael", file: "am_michael", label: "Michael" },
+] as const;
+
+export const isOnDevice = (voice: string) => voice.startsWith(ON_DEVICE_PREFIX);
+
+export const onDeviceVoice = (voice: unknown) => ON_DEVICE.find((v) => v.id === voice);
+
+/** An empty language means "detect it", which can't be known ahead of the reply. */
+export const onDeviceSpeaks = (lang: string) => !lang || base(lang) === "en";
+
 export type DeviceVoice = Pick<SpeechSynthesisVoice, "name" | "lang" | "voiceURI">;
 
 const SOUNDS_HUMAN = /\b(natural|online|neural|google|siri|premium|enhanced)\b/i;

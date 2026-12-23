@@ -92,6 +92,12 @@ export default function PrivacyBody() {
         or the sound. If the natural voice can’t answer, your device’s own voice reads that reply.
       </p>
       <p>
+        On a PC you can also download voices that run on the device itself. With one of them, no text is sent anywhere to
+        read a reply aloud. Nothing is downloaded until you press Download. The files then come from Hugging Face, which sees the
+        request, including your network address, but none of your messages. They stay in the browser’s or app’s storage
+        until you delete the download.
+      </p>
+      <p>
         Google may use free-tier prompts, audio and replies to improve its products. Human reviewers may see them. Avoid
         sharing private information. Read the <a href="https://ai.google.dev/gemini-api/terms">Gemini API terms</a>.
         Turn off AI replies in Settings for basic typed commands.
