@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { AUDIO_MAX_B64, readAudio, runGemini, transcribe, type Deps, type GeminiResult } from "./ai.ts";
+import { AUDIO_MAX_B64, CUT_OFF, readAudio, REPLY_TOKENS, runGemini, transcribe, type Deps, type GeminiResult } from "./ai.ts";
 
 const ctx = { playing: false, title: "", channel: "", queueLength: 0, volume: 70, shuffle: false, repeat: "off" as const };
 const tracks = [1, 2, 3].map((n) => ({ id: `vid${n}`, title: `Song ${n}`, channel: "Chan", thumb: "" }));
@@ -139,4 +139,29 @@ test("transcribe returns only the spoken words", async () => {
   );
   assert.equal(words, "play some jazz");
   assert.ok(!("tools" in sent));
+});
+
+test("a reply cut off at the token limit is said plainly and its calls are not run", async () => {
+  const cut: GeminiResult = { candidates: [{ content: { parts: [call("play", { video_id: "vid1" }), { text: "Here is" }] as never }, finishReason: "MAX_TOKENS" }] };
+  const d = deps([cut]);
+  const out = await runGemini("play something", ctx, d);
+  assert.deepEqual(out.actions, []);
+  assert.equal(out.reply, CUT_OFF);
+  assert.equal((d.bodies[0].generationConfig as { maxOutputTokens: number }).maxOutputTokens, REPLY_TOKENS);
+});
+
+test("a cut-off final turn keeps what earlier turns did", async () => {
+  const cut: GeminiResult = { candidates: [{ content: { parts: [] }, finishReason: "MAX_TOKENS" }] };
+  const d = deps([turn(call("control", { command: "next" })), cut]);
+  const out = await runGemini("skip", ctx, d);
+  assert.deepEqual(out.actions, [{ type: "control", command: "next" }]);
+  assert.equal(out.reply, "Done.");
+});
+
+test("the output limit fits a 25-song playlist call with room to think", () => {
+  const ids = Array.from({ length: 25 }, (_, i) => `"abcdefghi${String(i).padStart(2, "0")}"`).join(",");
+  const call = `{"name":"create_playlist","args":{"name":"${"x".repeat(60)}","video_ids":[${ids}]}}`;
+  // Worst case of 1 token per 2 characters for random ids, plus a full 280-character reply at 4 per token.
+  const need = Math.ceil(call.length / 2) + 70;
+  assert.ok(REPLY_TOKENS - need >= 600, `only ${REPLY_TOKENS - need} left for thinking`);
 });
