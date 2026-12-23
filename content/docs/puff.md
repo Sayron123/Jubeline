@@ -18,6 +18,8 @@ Choose your microphone in **Settings → General**. With AI on, press the microp
 
 Jubeline sends the recording and player context to the server for Google Gemini. Free-tier submissions may be reviewed or used to improve Google products. Keep private information out of chat and recordings. See [Privacy](/privacy).
 
+If you use your own OpenAI or Groq key, the recording goes straight from your device to that service. With Anthropic, Google Gemini turns the recording into text and Claude answers. With OpenRouter, Ollama and other services, the microphone is off. See [Get your API keys](/docs/keys).
+
 ## Have a voice chat
 
 If the site owner turned it on, a Talk button sits next to the microphone. Press it, allow the microphone, and talk with Puff out loud, back and forth. Puff can do the same things as in typed chat: play, queue, change the volume and suggest a playlist card that you save yourself. Talk over Puff to cut it off. The music gets quieter while either of you talks and comes back to the same volume.

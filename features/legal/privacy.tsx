@@ -73,7 +73,8 @@ export default function PrivacyBody() {
         Showing microphones in General settings briefly checks permission without uploading audio. Pressing the
         microphone button in Puff chat with permission starts a recording. It stops after 60 seconds or when you stop
         it. The browser sends the actual encoded sound clip, including any background speech, through Jubeline’s server
-        for Gemini to interpret. The app does not save recordings to your library.
+        for Gemini to interpret. With your own OpenAI or Groq service, the clip goes straight from your device to that
+        service instead. The app does not save recordings to your library.
       </p>
       <p>
         A voice chat with Puff starts only when you press Talk. While it runs, your device streams microphone sound
@@ -96,10 +97,13 @@ export default function PrivacyBody() {
         Turn off AI replies in Settings for basic typed commands.
       </p>
       <p>
-        In local model mode, the configured server receives text requests, player context, tone and language directly
-        from your device when a model is needed. Song searches still use Jubeline and YouTube. The connection test sends
-        a short test prompt. Voice input is disabled in local mode. A custom text-to-speech service receives Puff’s
-        replies and language. Your device’s voices may use a network service from the maker of your browser or system.
+        With your own AI service, such as Anthropic, OpenAI, Groq or a local model, that service receives your requests,
+        player context, tone and language directly from your device when a model is needed. It also receives the search
+        results it asks for: video IDs, titles and channels. Song searches still use Jubeline and YouTube. The connection
+        test sends a short test prompt. Anthropic can’t read sound, so with it, voice recordings go through Jubeline’s
+        server to Gemini, and only the words go to Anthropic after you send them. Voice input is off with OpenRouter,
+        Ollama and other services. Each service has its own rules for the data it gets. A custom text-to-speech service
+        receives Puff’s replies and language. Your device’s voices may use a network service from the maker of your browser or system.
         Only choose services you trust.
       </p>
 
@@ -107,8 +111,9 @@ export default function PrivacyBody() {
       <p>
         Personal YouTube and Gemini keys are stored in web localStorage or the desktop operating system’s secure store.
         Jubeline sends them in HTTPS request headers to its server for the relevant provider call. The app excludes
-        these keys from settings sync, server storage and application logs. On a shared device, remove them before
-        giving someone else access.
+        these keys from settings sync, server storage and application logs. Keys for other AI services are stored the same
+        way, and go only from your device to the service you chose, never to Jubeline’s server. On a shared device,
+        remove them before giving someone else access.
       </p>
       <p>
         Daily counters use account IDs for signed-in listeners and a hash of the network IP address for guests. Guest

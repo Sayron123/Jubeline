@@ -1028,7 +1028,7 @@ html:has(.cut) .dlg::backdrop {
   background: transparent;
   color: var(--text);
 }
-.chat-btn:hover:enabled {
+.chat-btn:hover:enabled:not([aria-disabled="true"]) {
   background: var(--fill);
 }
 .chat-btn.send {
@@ -1054,7 +1054,8 @@ html:has(.cut) .dlg::backdrop {
   box-shadow: inset 0 0 0 2px var(--on-accent);
   animation: rec-pulse 1.2s ease-in-out infinite;
 }
-.chat-btn:disabled {
+.chat-btn:disabled,
+.chat-btn[aria-disabled="true"] {
   opacity: 0.45;
 }
 /* Live voice: the Talk button turns into a Stop pill with a word, so stopping is always plain to see. */

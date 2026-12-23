@@ -4,7 +4,8 @@ import { Link } from "@/shared/nav";
 import { KEY_HELP, validKey } from "@/features/auth/key-format";
 import { readKey, writeKey, type Kind } from "@/features/auth/keys";
 import { desktop } from "@/features/dev/bridge";
-import { localOk, testModel } from "@/features/puff/local";
+import { localOk, shownError, testModel } from "@/features/puff/local";
+import { PRESETS, serviceOf, voiceOff } from "@/features/puff/services";
 import { api } from "@/shared/lib/site";
 import { Choice, Field } from "./field";
 import { keyNote, keyStatus, type Found } from "./key-status";
@@ -102,13 +103,6 @@ function YouTubeGuide() {
   );
 }
 
-const PRESETS = [
-  { name: "OpenAI", url: "https://api.openai.com/v1", model: "" },
-  { name: "Groq", url: "https://api.groq.com/openai/v1", model: "" },
-  { name: "OpenRouter", url: "https://openrouter.ai/api/v1", model: "" },
-  { name: "Ollama (this computer)", url: "http://localhost:11434/v1", model: "llama3.2" },
-];
-
 function Endpoint({ local = false }: { local?: boolean }) {
   const { cfg, setCfg } = useCfg();
   const [url, setUrl] = useState(local ? cfg.url : cfg.tts);
@@ -116,6 +110,9 @@ function Endpoint({ local = false }: { local?: boolean }) {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const preset = PRESETS.find((p) => p.url === url.trim());
+  const typed = { ...cfg, prov: "compat" as const, url, model };
+  const service = serviceOf(typed);
+  const voiceNote = voiceOff(typed) || "Voice recordings go there too, and come back as text.";
 
   async function submit(ev: FormEvent<HTMLFormElement>) {
     ev.preventDefault();
@@ -134,8 +131,8 @@ function Endpoint({ local = false }: { local?: boolean }) {
       setMsg("Testing connection…");
       try {
         setMsg(await testModel({ ...cfg, ...patch }));
-      } catch {
-        setMsg("Couldn’t connect. Check the server address, model and CORS settings.");
+      } catch (err) {
+        setMsg(shownError(err, "Couldn’t connect. Check the server address and model."));
       } finally {
         setBusy(false);
       }
@@ -160,7 +157,7 @@ function Endpoint({ local = false }: { local?: boolean }) {
           }}
           options={[
             ...(preset ? [] : [{ id: "", name: "Other", disabled: true }]),
-            ...PRESETS.map((p) => ({ id: p.url, name: p.name })),
+            ...PRESETS.map((p) => ({ id: p.url, name: p.label })),
           ]}
         />
       )}
@@ -193,11 +190,22 @@ function Endpoint({ local = false }: { local?: boolean }) {
           />
         </label>
       )}
-      <small>
-        {local
-          ? "Puff sends text to this service and turns off voice input. Type the model name from your provider. Testing sends “Reply with OK”."
-          : "Puff sends text and language as JSON and receives audio. Leave blank to use Puff’s voice from the list above."}
-      </small>
+      {local ? (
+        <>
+          <small>
+            Type the model name from your provider. Playlists need a model that can use tools. The test sends “Reply with
+            OK”.
+          </small>
+          <small>
+            Puff sends your messages and player details straight to {service.name}. {voiceNote}
+          </small>
+          <small>One AI key is saved for all of these services. Replace it when you change the service.</small>
+        </>
+      ) : (
+        <small>
+          Puff sends text and language as JSON and receives audio. Leave blank to use Puff’s voice from the list above.
+        </small>
+      )}
       <div className="pref-actions">
         <Btn type="submit" disabled={busy}>
           Save {local ? "service" : "speech URL"}
@@ -232,7 +240,7 @@ function Model() {
       try {
         setMsg(await testModel({ ...cfg, amodel: name }));
       } catch (err) {
-        setMsg(err instanceof Error && err.message.startsWith("Add your") ? err.message : "Couldn’t connect. Check the key and model name.");
+        setMsg(shownError(err, "Couldn’t connect. Check the key and model name."));
       } finally {
         setBusy(false);
       }
@@ -256,7 +264,11 @@ function Model() {
           }}
         />
       </label>
-      <small>Puff sends text and player context to Anthropic. Voice input is off with this provider.</small>
+      <small>
+        Puff sends your messages and player details straight to Anthropic. Claude can’t listen to audio, so voice
+        recordings go to Google Gemini, which turns them into text. Each recording counts toward your daily Gemini limit,
+        or uses your own Gemini key if you saved one.
+      </small>
       <div className="pref-actions">
         <Btn type="submit" disabled={busy}>
           Save model
