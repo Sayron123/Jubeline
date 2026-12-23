@@ -1,33 +1,27 @@
+import { SPEAKER_RATE } from "./audio.ts";
 import { MAX_SPOKEN } from "./voices.ts";
 
 /** Google's sound: 16-bit little-endian PCM, one channel, 24,000 samples a second. */
 export const SOUND_TYPE = "audio/l16;rate=24000;channels=1";
 
-/**
- * Most sound Google may make for one reply. It counts 25 tokens per second, so this is 40 seconds:
- * room for 280 characters in a slow language, and a firm top on the cost of one reply.
- */
-export const MAX_SOUND_TOKENS = 1000;
-/** The same top in bytes, with some slack, in case Google sends more than it was asked for. */
-const MAX_BYTES = (MAX_SOUND_TOKENS / 25 + 5) * 24_000 * 2;
+const GOOGLE_TOKENS_PER_SECOND = 25;
+const MAX_SECONDS = 40;
+const SLACK_SECONDS = 5;
+export const MAX_SOUND_TOKENS = MAX_SECONDS * GOOGLE_TOKENS_PER_SECOND;
+const BYTES_PER_SAMPLE = 2;
+const MAX_BYTES = (MAX_SECONDS + SLACK_SECONDS) * SPEAKER_RATE * BYTES_PER_SAMPLE;
 
-/** How Puff's tone sounds. Fixed texts: nothing the app sends reaches Google as an instruction. */
-const STYLES: Record<string, string> = {
+const ALLOWED_STYLES: Record<string, string> = {
   friendly: "warm and friendly",
   short: "calm and clear",
   playful: "cheerful and playful",
   plain: "neutral and clear",
 };
 
-/**
- * Checks the text to read aloud.
- *
- * @returns the text, "long" when it is over the limit, or null when there is nothing to say.
- *   Angle brackets are dropped: Google reads `<laugh>` and the like as directions, and song titles can hold them.
- */
 export function readText(raw: unknown): string | "long" | null {
   if (typeof raw !== "string") return null;
   if (raw.length > MAX_SPOKEN) return "long";
+  // Google reads `<laugh>` and the like as directions, and song titles can hold them.
   const text = raw
     .replace(/[<>\p{Cc}]/gu, " ")
     .replace(/\s+/g, " ")
@@ -35,14 +29,8 @@ export function readText(raw: unknown): string | "long" | null {
   return /[\p{L}\p{N}]/u.test(text) ? text : null;
 }
 
-/**
- * The body for Google's `POST v1beta/interactions`, as its speech guide describes it.
- *
- * @param o.text - already checked by readText
- * @param o.voice - Google's name for the voice, from the list in voices.ts
- */
-export function speechRequest(o: { model: string; text: string; voice: string; tone: unknown }) {
-  const style = (typeof o.tone === "string" && Object.hasOwn(STYLES, o.tone) && STYLES[o.tone]) || STYLES.friendly;
+export function speechRequest(o: { model: string; text: string; googleVoice: string; tone: unknown }) {
+  const style = (typeof o.tone === "string" && Object.hasOwn(ALLOWED_STYLES, o.tone) && ALLOWED_STYLES[o.tone]) || ALLOWED_STYLES.friendly;
   return {
     model: o.model,
     input: [
@@ -51,15 +39,14 @@ export function speechRequest(o: { model: string; text: string; voice: string; t
         content: [{ type: "text", text: o.text, annotations: [{ type: "speech_metadata", style }] }],
       },
     ],
-    response_format: { type: "audio", mime_type: "audio/l16", sample_rate: 24_000 },
-    generation_config: { speech_config: [{ voice: o.voice }], max_output_tokens: MAX_SOUND_TOKENS },
+    response_format: { type: "audio", mime_type: "audio/l16", sample_rate: SPEAKER_RATE },
+    generation_config: { speech_config: [{ voice: o.googleVoice }], max_output_tokens: MAX_SOUND_TOKENS },
     stream: true,
     // Google keeps requests for 1 to 55 days unless this is off.
     store: false,
   };
 }
 
-/** The sound in one `data:` line of Google's event stream, or null for every other line. Throws on an error event. */
 function soundIn(line: string): Uint8Array<ArrayBuffer> | null {
   if (!line.startsWith("data:")) return null;
   let event: { event_type?: unknown; delta?: { type?: unknown; data?: unknown } } | null;
@@ -75,11 +62,6 @@ function soundIn(line: string): Uint8Array<ArrayBuffer> | null {
   return bytes.length ? new Uint8Array(bytes) : null;
 }
 
-/**
- * Turns Google's event stream into plain sound, piece by piece as it arrives.
- *
- * @throws when Google reports an error or the connection drops
- */
 export async function* readSpeech(body: ReadableStream<Uint8Array>): AsyncGenerator<Uint8Array<ArrayBuffer>> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
@@ -101,7 +83,6 @@ export async function* readSpeech(body: ReadableStream<Uint8Array>): AsyncGenera
       if (done) return;
     }
   } finally {
-    // Also runs when the listener stops early, so Google can stop making sound nobody hears.
     void reader.cancel().catch(() => {});
   }
 }

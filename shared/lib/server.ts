@@ -81,20 +81,14 @@ export async function releaseLiveLock(who: Who): Promise<void> {
   await liveLocks.set(who.key, 0);
 }
 
-/**
- * Natural voices that read Puff's replies aloud. Off unless PUFF_VOICE is "1", so merging this starts no costs.
- * A person's own Gemini key works either way, because it costs the site owner nothing.
- */
 export const VOICE = {
-  on: () => process.env.PUFF_VOICE === "1",
+  onForEveryone: () => process.env.PUFF_VOICE === "1",
   model: () =>
     /^[\w.-]{3,60}$/.test(process.env.PUFF_VOICE_MODEL ?? "")
       ? (process.env.PUFF_VOICE_MODEL as string)
       : "gemini-3.8-flash-lite-tts",
 } as const;
 
-/** Replies read aloud a day for everyone. */
 export const voiceCap = new SharedCap("puff-speak", intEnv("PUFF_VOICE_DAILY_CAP", 100, 5000));
 export const voicePerIp = new RateLimiter(12, 60_000);
-/** Set when Google says the speech model is over its limit. Apart from `geminiRest`, so typed chat keeps answering. */
 export const voiceRest = { until: 0 };

@@ -12,6 +12,7 @@ import { useCfg } from "./provider";
 import { safeUrl } from "./safe";
 import { Voice } from "./voice";
 
+const NATURAL_VOICE_KEY: Kind = "gemini";
 const KEY_NAMES: Record<Kind, string> = { gemini: "Gemini", youtube: "YouTube", ai: "AI", anthropic: "Anthropic" };
 
 /** @param stored - whether this device has a key, undefined while checking, null when storage can't be read */
@@ -319,8 +320,7 @@ export default function Ai() {
   /** Runs again when the provider changes. Reads only the keys in use, as a desktop system may ask before each one. */
   const checkDevice = useCallback(() => {
     let live = true;
-    // The Gemini key also brings the natural voices, whichever provider answers.
-    for (const kind of new Set<Kind>(["youtube", "gemini", aiKey]))
+    for (const kind of new Set<Kind>(["youtube", NATURAL_VOICE_KEY, aiKey]))
       readKey(kind).then(
         (key) => live && setOwn((prev) => ({ ...prev, [kind]: !!key })),
         () => live && setOwn((prev) => ({ ...prev, [kind]: null })),
@@ -350,7 +350,7 @@ export default function Ai() {
           <Sw checked={cfg.puff && cfg.ai} onChange={(ev) => setCfg({ ai: ev.target.checked })} />
         </Field>
         <Choice name="Tone" value={cfg.tone} onChange={(tone) => setCfg({ tone })} options={[...TONES]} />
-        <Voice voices={voices} ownKey={own.gemini === true} />
+        <Voice voices={voices} ownGeminiKey={own.gemini === true} />
         <Endpoint />
       </fieldset>
       <h3 ref={checkServer}>API keys</h3>

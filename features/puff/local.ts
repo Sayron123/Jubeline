@@ -114,7 +114,7 @@ const speaking = makeVoice({
       body: JSON.stringify(body),
       signal,
     }),
-  service: async ({ text, lang, url }, signal) => {
+  ownServiceUrl: async ({ text, lang, url }, signal) => {
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -130,37 +130,31 @@ const speaking = makeVoice({
   synth: () => window.speechSynthesis,
   utterance: (text) => new SpeechSynthesisUtterance(text),
   audio: (url) => new Audio(url),
-  free: (url) => URL.revokeObjectURL(url),
+  freeUrl: (url) => URL.revokeObjectURL(url),
   lang: () => navigator.language,
 });
 
 const line = (cfg: Cfg, text: string) => ({
   text,
   voice: cfg.voice,
-  tts: cfg.tts && safeUrl(cfg.tts) ? cfg.tts : "",
+  ownService: cfg.tts && safeUrl(cfg.tts) ? cfg.tts : "",
   tone: cfg.tone,
   lang: cfg.lang,
 });
 
-/** Gets the sound ready for a reply that is still to come. Call it in the press that asks for it, before any await. */
+/** Call it in the press that asks for a reply, before any await: browsers only let sound start from a press. */
 export function readyVoice(cfg: Cfg) {
   if (cfg.puff) speaking.prepare(line(cfg, ""));
 }
 
-/**
- * Says a reply in the voice from Settings, and stops the reply before it.
- *
- * @throws only when the person's own speech URL fails
- */
 export async function speakReply(cfg: Cfg, text: string) {
-  if (!cfg.puff) return; // Puff off means silent, whatever voice or speech URL is saved
+  if (!cfg.puff) return;
   await speaking.speak(line(cfg, text));
 }
 
-/** Plays a short sample of the voice from Settings, and says which kind of voice was heard. */
 export function tryVoice(cfg: Cfg) {
   readyVoice(cfg);
-  return speaking.speak(line(cfg, "Hi, I’m Puff. What should we listen to?"), true);
+  return speaking.speak(line(cfg, "Hi, I’m Puff. What should we listen to?"), { evenIfResting: true });
 }
 
 export const stopSpeaking = speaking.stop;

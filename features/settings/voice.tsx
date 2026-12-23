@@ -7,7 +7,6 @@ import { Btn } from "@/shared/ui";
 import { Choice } from "./field";
 import { useCfg } from "./provider";
 
-/** Whether the site offers natural voices to everyone. Asked when this setting first shows. */
 const offered = live(async () => {
   try {
     const res = await api("/api/puff/speak", { signal: AbortSignal.timeout(8000) });
@@ -17,8 +16,7 @@ const offered = live(async () => {
   }
 });
 
-/** What to say after a sample, when it did not go as chosen. */
-function note(heard: Awaited<ReturnType<typeof tryVoice>>, natural: boolean) {
+function sampleMessage(heard: Awaited<ReturnType<typeof tryVoice>>, natural: boolean) {
   if (heard === "device" && natural) return "The natural voice isn’t available right now, so you heard your device’s voice.";
   if (heard !== "none") return "";
   return natural
@@ -26,13 +24,7 @@ function note(heard: Awaited<ReturnType<typeof tryVoice>>, natural: boolean) {
     : "This voice isn’t on this device. Choose another one.";
 }
 
-/**
- * Puff's voice: off, a natural one, or one of the device's, with a sample to listen to.
- *
- * @param voices - the device's voices, each `voiceURI` once
- * @param ownKey - whether this device has a personal Gemini key, which brings the natural voices on any site
- */
-export function Voice({ voices, ownKey }: { voices: SpeechSynthesisVoice[]; ownKey: boolean }) {
+export function Voice({ voices, ownGeminiKey }: { voices: SpeechSynthesisVoice[]; ownGeminiKey: boolean }) {
   const { cfg, setCfg } = useCfg();
   const site = useSyncExternalStore(offered.subscribe, offered.get, () => undefined);
   const [msg, setMsg] = useState("");
@@ -41,10 +33,9 @@ export function Voice({ voices, ownKey }: { voices: SpeechSynthesisVoice[]; ownK
 
   const value = cfg.puff ? cfg.voice : "";
   const natural = isNatural(value);
-  const naturals = site || ownKey ? NATURAL : [];
+  const naturals = site || ownGeminiKey ? NATURAL : [];
   const known = [...naturals.map((v) => v.id as string), ...voices.map((v) => v.voiceURI)].includes(value);
-  // The saved choice stays on show when it can't be used here: it may work on another device or later.
-  const missing = naturalVoice(value) ? `${naturalVoice(value)?.name} (natural)` : "Unavailable voice";
+  const unlistedName = naturalVoice(value) ? `${naturalVoice(value)?.label} (natural)` : "Unavailable voice";
 
   const about =
     cfg.puff && cfg.tts
@@ -59,7 +50,7 @@ export function Voice({ voices, ownKey }: { voices: SpeechSynthesisVoice[]; ownK
     setMsg("Playing a sample…");
     try {
       const heard = await tryVoice(cfg);
-      if (heard !== "stopped") setMsg(note(heard, natural));
+      if (heard !== "stopped") setMsg(sampleMessage(heard, natural));
     } catch {
       setMsg("Your speech URL didn’t answer. Check it below.");
     }
@@ -78,8 +69,8 @@ export function Voice({ voices, ownKey }: { voices: SpeechSynthesisVoice[]; ownK
         }}
         options={[
           { id: "", name: "Off" },
-          ...(value && !known ? [{ id: value, name: missing, disabled: true }] : []),
-          ...naturals.map((v) => ({ id: v.id as string, name: `${v.name} (natural)` })),
+          ...(value && !known ? [{ id: value, name: unlistedName, disabled: true }] : []),
+          ...naturals.map((v) => ({ id: v.id as string, name: `${v.label} (natural)` })),
           ...rankVoices(voices, cfg.lang || navigator.language).map((v) => ({
             id: v.voiceURI,
             name: `${v.name} · ${v.lang}`,

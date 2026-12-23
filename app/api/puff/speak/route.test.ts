@@ -10,7 +10,6 @@ const ON = { PUFF_VOICE: "1", GEMINI_API_KEY: KEY, PUFF_VOICE_MODEL: undefined }
 let ipN = 0;
 const freshIp = () => `10.1.0.${++ipN}`;
 
-/** Sets env for one test and puts it back after. */
 function env(ctx: TestContext, vars: Record<string, string | undefined>) {
   const set = (k: string, v: string | undefined) => (v === undefined ? delete process.env[k] : (process.env[k] = v));
   const prev = Object.keys(vars).map((k) => [k, process.env[k]] as const);
@@ -23,7 +22,6 @@ const audio = (bytes: Uint8Array) =>
   event({ event_type: "step.delta", index: 0, delta: { type: "audio", data: Buffer.from(bytes).toString("base64") } });
 const SOUND = event({ event_type: "interaction.created" }) + audio(Uint8Array.of(1, 2, 3, 4)) + audio(Uint8Array.of(5, 6));
 
-/** A fake Google. `reply` decides each answer. */
 function google(ctx: TestContext, reply: () => Response = () => new Response(SOUND + event({ event_type: "interaction.completed" }) + "data: [DONE]\n\n")) {
   const calls: { url: string; key: string | null; body: any; signal: AbortSignal }[] = [];
   ctx.mock.method(globalThis, "fetch", async (input: RequestInfo | URL, opts: RequestInit) => {
@@ -120,7 +118,7 @@ test("a guest gets 10 a day, and 12 quick ones a minute are slowed down", async 
   assert.deepEqual(await code(await ask({ ip })), [429, "user_cap"]);
   assert.deepEqual(await code(await ask({ ip })), [429, "rate"]);
   assert.equal(calls.length, 10);
-  assert.equal((await ask()).status, 200); // someone else is not affected
+  assert.equal((await ask()).status, 200);
 });
 
 test("a personal key works with voices off, needs HTTPS, and leaves the shared limits alone", async (ctx) => {
@@ -192,7 +190,7 @@ test("a 429 from Google rests shared voices for a minute, but not typed chat or 
   assert.ok(voiceRest.until > Date.now());
   assert.equal(geminiRest.until, 0);
   assert.deepEqual(await code(await ask()), [429, "limit"]);
-  assert.equal(calls.length, 2); // the third never reached Google
+  assert.equal(calls.length, 2);
 });
 
 test("everyone together gets 100 a day", async (ctx) => {

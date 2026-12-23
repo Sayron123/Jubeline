@@ -130,7 +130,6 @@ export default function PuffChat({
     typing.current = setTimeout(() => stateCb.current(null), 2500);
   };
 
-  /** Set while the chat is in sight. Puff goes quiet when it closes or Puff is turned off, also for a reply on its way. */
   const inSight = useRef(false);
   const quietOnLeave = useCallback(() => {
     inSight.current = true;
@@ -248,7 +247,7 @@ export default function PuffChat({
       say("puff", "I need microphone access to hear you.");
       return;
     }
-    stopSpeaking(); // or the recording would hear Puff
+    stopSpeaking();
     const type = VOICE_TYPES.find((t) => MediaRecorder.isTypeSupported(t));
     const gate = 0.06 * Math.pow(0.1, cfg.sens / 60);
     let talked = false;
@@ -303,7 +302,7 @@ export default function PuffChat({
   };
 
   const onLive = (st: Exclude<LiveState, "ended"> | null, note?: string) => {
-    if (st) stopSpeaking(); // The live chat has a voice of its own.
+    if (st) stopSpeaking();
     setTalking(st);
     clearTimeout(speak.current);
     stateCb.current(st ? LIVE_MOOD[st] : null);

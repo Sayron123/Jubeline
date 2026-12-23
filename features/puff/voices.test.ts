@@ -26,14 +26,13 @@ test("the best voices in the app's language come first, and none is lost", () =>
 test("a natural voice is saved in the existing voice setting, and older choices stay as they are", () => {
   for (const { id } of NATURAL) {
     assert.equal(clean({ voice: id }).voice, id);
-    assert.equal(portable({ voice: id }).voice, id); // synced like any other voice, so no database change
+    assert.equal(portable({ voice: id }).voice, id);
     assert.ok(isNatural(id));
   }
   const old = "Microsoft David - English (United States)";
   assert.equal(clean({ voice: old }).voice, old);
   assert.ok(!isNatural(old));
   assert.equal(clean({}).voice, "");
-  // One from a newer app: still natural, so Puff falls back and is not silent.
   assert.ok(isNatural("natural:Someone"));
   assert.equal(naturalVoice("natural:Someone"), undefined);
 });
