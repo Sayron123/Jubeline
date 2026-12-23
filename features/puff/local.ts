@@ -7,6 +7,8 @@ import { parseBasic } from "./basic";
 import { authHeaders } from "@/features/auth/headers";
 import { readKey } from "@/features/auth/keys";
 import { api } from "@/shared/lib/site";
+import { openSpeaker } from "./audio";
+import { makeVoice } from "./voice";
 
 export function localOk() {
   return (
@@ -104,35 +106,55 @@ export async function askLocal(cfg: Cfg, msg: string, ctx: PuffContext): Promise
   };
 }
 
-export async function speakReply(cfg: Cfg, text: string) {
-  if (!cfg.puff) return; // Puff off means silent, whatever voice or speech URL is saved
-  const lang = cfg.lang || navigator.language;
-  if (cfg.tts && safeUrl(cfg.tts)) {
-    const res = await fetch(cfg.tts, {
+const speaking = makeVoice({
+  natural: async (body, signal) =>
+    api("/api/puff/speak", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(await authHeaders(true)) },
+      body: JSON.stringify(body),
+      signal,
+    }),
+  ownServiceUrl: async ({ text, lang, url }, signal) => {
+    const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text, lang }),
       credentials: "omit",
       redirect: "error",
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.any?.([signal, AbortSignal.timeout(15000)]) ?? signal,
     });
     if (!res.ok || !res.headers.get("content-type")?.startsWith("audio/")) throw new Error("No audio");
-    const url = URL.createObjectURL(await res.blob());
-    const audio = new Audio(url);
-    audio.onended = audio.onerror = () => URL.revokeObjectURL(url);
-    try {
-      await audio.play();
-    } catch (err) {
-      URL.revokeObjectURL(url);
-      throw err;
-    }
-  } else if (cfg.voice && window.speechSynthesis) {
-    const voice = speechSynthesis.getVoices().find((v) => v.voiceURI === cfg.voice);
-    if (!voice) return;
-    const line = new SpeechSynthesisUtterance(text);
-    line.voice = voice;
-    line.lang = cfg.lang || voice.lang;
-    speechSynthesis.cancel();
-    speechSynthesis.speak(line);
-  }
+    return URL.createObjectURL(await res.blob());
+  },
+  speaker: openSpeaker,
+  synth: () => window.speechSynthesis,
+  utterance: (text) => new SpeechSynthesisUtterance(text),
+  audio: (url) => new Audio(url),
+  freeUrl: (url) => URL.revokeObjectURL(url),
+  lang: () => navigator.language,
+});
+
+const line = (cfg: Cfg, text: string) => ({
+  text,
+  voice: cfg.voice,
+  ownService: cfg.tts && safeUrl(cfg.tts) ? cfg.tts : "",
+  tone: cfg.tone,
+  lang: cfg.lang,
+});
+
+/** Call it in the press that asks for a reply, before any await: browsers only let sound start from a press. */
+export function readyVoice(cfg: Cfg) {
+  if (cfg.puff) speaking.prepare(line(cfg, ""));
 }
+
+export async function speakReply(cfg: Cfg, text: string) {
+  if (!cfg.puff) return;
+  await speaking.speak(line(cfg, text));
+}
+
+export function tryVoice(cfg: Cfg) {
+  readyVoice(cfg);
+  return speaking.speak(line(cfg, "Hi, I’m Puff. What should we listen to?"), { evenIfResting: true });
+}
+
+export const stopSpeaking = speaking.stop;

@@ -10,7 +10,9 @@ import { Choice, Field } from "./field";
 import { keyNote, keyStatus, type Found } from "./key-status";
 import { useCfg } from "./provider";
 import { safeUrl } from "./safe";
+import { Voice } from "./voice";
 
+const NATURAL_VOICE_KEY: Kind = "gemini";
 const KEY_NAMES: Record<Kind, string> = { gemini: "Gemini", youtube: "YouTube", ai: "AI", anthropic: "Anthropic" };
 
 /** @param stored - whether this device has a key, undefined while checking, null when storage can't be read */
@@ -140,7 +142,7 @@ function Endpoint({ local = false }: { local?: boolean }) {
       return;
     }
     setCfg(patch);
-    setMsg(link ? "Saved on this device." : "Using your system voice selection.");
+    setMsg(link ? "Saved on this device." : "Using Puff’s voice from the list above.");
   }
 
   return (
@@ -194,7 +196,7 @@ function Endpoint({ local = false }: { local?: boolean }) {
       <small>
         {local
           ? "Puff sends text to this service and turns off voice input. Type the model name from your provider. Testing sends “Reply with OK”."
-          : "Puff sends text and language as JSON and receives audio. Leave blank to use your voice selection."}
+          : "Puff sends text and language as JSON and receives audio. Leave blank to use Puff’s voice from the list above."}
       </small>
       <div className="pref-actions">
         <Btn type="submit" disabled={busy}>
@@ -318,7 +320,7 @@ export default function Ai() {
   /** Runs again when the provider changes. Reads only the keys in use, as a desktop system may ask before each one. */
   const checkDevice = useCallback(() => {
     let live = true;
-    for (const kind of ["youtube", aiKey] as const)
+    for (const kind of new Set<Kind>(["youtube", NATURAL_VOICE_KEY, aiKey]))
       readKey(kind).then(
         (key) => live && setOwn((prev) => ({ ...prev, [kind]: !!key })),
         () => live && setOwn((prev) => ({ ...prev, [kind]: null })),
@@ -348,18 +350,7 @@ export default function Ai() {
           <Sw checked={cfg.puff && cfg.ai} onChange={(ev) => setCfg({ ai: ev.target.checked })} />
         </Field>
         <Choice name="Tone" value={cfg.tone} onChange={(tone) => setCfg({ tone })} options={[...TONES]} />
-        <Choice
-          name="System voice"
-          value={cfg.puff ? cfg.voice : ""}
-          onChange={(voice) => setCfg({ voice })}
-          options={[
-            { id: "", name: "Off" },
-            ...(cfg.puff && cfg.voice && !voices.some((v) => v.voiceURI === cfg.voice)
-              ? [{ id: cfg.voice, name: "Unavailable voice", disabled: true }]
-              : []),
-            ...voices.map((v) => ({ id: v.voiceURI, name: `${v.name} · ${v.lang}` })),
-          ]}
-        />
+        <Voice voices={voices} ownGeminiKey={own.gemini === true} />
         <Endpoint />
       </fieldset>
       <h3 ref={checkServer}>API keys</h3>
