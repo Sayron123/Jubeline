@@ -4,6 +4,7 @@ import "@/app/globals.css";
 import "@/styles/tokens.css";
 import "@/styles/glass.css";
 import LoginScreen from "@/features/auth/login";
+import { signInNow } from "@/features/auth/flow";
 import { listenForSignIn } from "@/features/auth/native";
 import NativeBar from "@/features/dev/bar";
 import Player from "@/features/player/ui/player";
@@ -12,6 +13,7 @@ import Settings from "@/features/settings/panel";
 import { Prefs } from "@/features/settings/provider";
 import { usePath } from "@/shared/nav";
 import Sky from "@/shared/ui/sky";
+import { playIntro } from "./intro";
 import { bringOldData } from "./moved";
 
 /** Same shell as app/layout.tsx, without the website's install prompt and service worker. */
@@ -36,7 +38,12 @@ function App() {
   );
 }
 
+const root = document.getElementById("root")!;
+const endIntro = playIntro(root);
+
 void bringOldData().then(() => {
   listenForSignIn();
-  createRoot(document.getElementById("root")!).render(<App />);
+  // Someone back from a sign-in in their browser is waiting for the result, not for a logo.
+  if (signInNow().step !== "idle") endIntro();
+  createRoot(root).render(<App />);
 });
