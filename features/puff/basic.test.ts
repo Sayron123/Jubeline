@@ -44,3 +44,45 @@ test("anything else is not a basic command", () => {
   assert.equal(parseBasic(""), null);
   assert.equal(parseBasic("x".repeat(300)), null);
 });
+
+const now = (query: string) => ({ type: "song", query, mode: "now" });
+const later = (query: string) => ({ type: "song", query, mode: "queue" });
+
+test("polite song requests", () => {
+  assert.deepEqual(parseBasic("Hello, can you play um End of the World by Doomsday?"), now("end of the world by doomsday"));
+  assert.deepEqual(parseBasic("please play Levitating"), now("levitating"));
+  assert.deepEqual(parseBasic("can you please play Levitating"), now("levitating"));
+  assert.deepEqual(parseBasic("could you put on Levitating, please?"), now("levitating"));
+  assert.deepEqual(parseBasic("Hey Puff, um, would you play uh... Levitating for me"), now("levitating"));
+  assert.deepEqual(parseBasic("queue Levitating please"), later("levitating"));
+  assert.deepEqual(parseBasic("ok can you add Levitating to the queue please"), later("levitating"));
+});
+
+test("titles stay whole", () => {
+  assert.deepEqual(parseBasic("play Please Please Please"), now("please please please"));
+  assert.deepEqual(parseBasic("can you play Please Please Please?"), now("please please please"));
+  assert.deepEqual(parseBasic("play Can You Feel the Love Tonight"), now("can you feel the love tonight"));
+  assert.deepEqual(parseBasic("could you play Can You Feel the Love Tonight please"), now("can you feel the love tonight"));
+  assert.deepEqual(parseBasic("play Just the Way You Are"), now("just the way you are"));
+  assert.deepEqual(parseBasic("play Like a Prayer"), now("like a prayer"));
+  assert.deepEqual(parseBasic("play Hey Jude"), now("hey jude"));
+});
+
+test("questions and anything else the AI handles today stay with the AI", () => {
+  for (const t of [
+    "what song is playing?",
+    "do you play music?",
+    "why did you play that",
+    "hello, how are you",
+    "Please Please Please",
+    "Can You Feel the Love Tonight",
+    "Hey Jude",
+    "hello, can you pause",
+    "so, skip this song",
+    "hi, can you play the next song",
+    "can you put on shuffle",
+    "put on the next song please",
+  ]) {
+    assert.equal(parseBasic(t), null, t);
+  }
+});

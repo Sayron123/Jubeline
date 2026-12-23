@@ -34,10 +34,34 @@ const CONTROL_RULES: [RegExp, Control, string][] = [
   [/^(clear|empty)( the)? queue$/, "clear_queue", "Queue cleared."],
 ];
 
-export function parseBasic(text: string): BasicIntent | null {
-  const t = clean(text);
-  if (!t || t.length > 200) return null;
+/** Words in front of the verb that only make a request polite. */
+const OPENER =
+  /^(?:(?:hello|hey|hi|okay|ok|so|um+|uh+|erm|hmm+|puff|please|pls|(?:can|could|would|will) (?:you|u))(?![\w'])[\s,.:!…-]*)+(?=(?:play|queue|add|put on)\b)/;
 
+/**
+ * The request as "play X", "queue X" or "add X" with polite words and hesitations taken off its two
+ * ends only. The middle is left alone, so a title like "Can You Feel the Love Tonight" stays whole.
+ * @returns the lower-case request; unchanged words when it does not start like a song request
+ */
+function songText(text: string): string {
+  let t = text
+    .toLowerCase()
+    .replace(/[“”"]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(OPENER, "")
+    .replace(/[\s.!?]+$/, "")
+    .replace(/^(play|queue|add|put on) (?:(?:um+|uh+|erm|hmm+)(?![\w'])[\s,.…-]*)+/, "$1 ");
+  for (;;) {
+    const tail = t.match(/^(.*?[^\s,])[\s,]+(?:please|pls|for me|um+|uh+|erm)$/);
+    // "Please Please Please" is a title: a "please" after a "please" stays.
+    if (!tail || tail[1].endsWith("please")) return t;
+    t = tail[1];
+  }
+}
+
+/** A playback or volume command that needs no AI and no search, or null. */
+function directCommand(t: string): BasicIntent | null {
   for (const [re, command, reply] of CONTROL_RULES) {
     if (re.test(t)) return { type: "control", command, reply };
   }
@@ -57,9 +81,30 @@ export function parseBasic(text: string): BasicIntent | null {
     return { type: "volume", set: n, reply: `Volume at ${n}.` };
   }
 
-  const q = t.match(/^(?:queue|add)(?: up)? (.{2,100}?)(?: to (?:the )?queue)?$/);
+  return null;
+}
+
+/**
+ * Reads a request without AI. Commands must be said plainly; song requests may be polite.
+ * @param text - what the person typed or said
+ * @returns the command or song search it asks for, or null when only the AI can tell
+ */
+export function parseBasic(text: string): BasicIntent | null {
+  const t = clean(text);
+  if (!t || t.length > 200) return null;
+  const direct = directCommand(t);
+  if (direct) return direct;
+
+  let s = songText(text);
+  const put = s.match(/^put on (.+)$/);
+  // "hello, can you pause" or "put on shuffle" is not a song: leave it to the AI.
+  if (put && directCommand(put[1])) return null;
+  if (put) s = `play ${put[1]}`;
+  if (directCommand(s)) return null;
+
+  const q = s.match(/^(?:queue|add)(?: up)? (.{2,100}?)(?: to (?:the )?queue)?$/);
   if (q) return { type: "song", query: q[1], mode: "queue" };
-  const p = t.match(/^play (.{2,100})$/);
+  const p = s.match(/^play (.{2,100})$/);
   if (p) return { type: "song", query: p[1], mode: "now" };
 
   return null;
