@@ -84,6 +84,13 @@ export default function PrivacyBody() {
         chat go through Jubeline’s server as usual.
       </p>
       <p>
+        Puff reads replies aloud only if you choose a voice or a speech service in Settings. With a natural voice,
+        Jubeline’s server sends the text of each reply, up to 280 characters, and its tone to Google Gemini, which sends
+        the sound back. This includes replies to simple commands, also with AI replies off, replies from a local model,
+        and the short sample from Try it. The request asks Google not to store it, and Jubeline does not keep the text
+        or the sound. If the natural voice can’t answer, your device’s own voice reads that reply.
+      </p>
+      <p>
         Google may use free-tier prompts, audio and replies to improve its products. Human reviewers may see them. Avoid
         sharing private information. Read the <a href="https://ai.google.dev/gemini-api/terms">Gemini API terms</a>.
         Turn off AI replies in Settings for basic typed commands.
@@ -92,8 +99,8 @@ export default function PrivacyBody() {
         In local model mode, the configured server receives text requests, player context, tone and language directly
         from your device when a model is needed. Song searches still use Jubeline and YouTube. The connection test sends
         a short test prompt. Voice input is disabled in local mode. A custom text-to-speech service receives Puff’s
-        replies and language. System voices may use a network service depending on your device. Only choose services you
-        trust.
+        replies and language. Your device’s voices may use a network service from the maker of your browser or system.
+        Only choose services you trust.
       </p>
 
       <h2>Keys and usage limits</h2>
