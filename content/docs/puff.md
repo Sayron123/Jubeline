@@ -18,6 +18,14 @@ Choose your microphone in **Settings → General**. With AI on, press the microp
 
 Jubeline sends the recording and player context to the server for Google Gemini. Free-tier submissions may be reviewed or used to improve Google products. Keep private information out of chat and recordings. See [Privacy](/privacy).
 
+## Have a voice chat
+
+If the site owner turned it on, a Talk button sits next to the microphone. Press it, allow the microphone, and talk with Puff out loud, back and forth. Puff can do the same things as in typed chat: play, queue, change the volume and suggest a playlist card that you save yourself. Talk over Puff to cut it off. The music gets quieter while either of you talks and comes back to the same volume.
+
+Press **Stop** at any time. The chat also ends when you close Puff's chat, switch to the mini player, hide the window or tab, after 3 minutes, or on an error. The microphone is released each time. What you and Puff said shows in the chat as text and is gone when you reload.
+
+Live audio goes straight from your device to Google Gemini. See [Privacy](/privacy).
+
 ## Change the voice
 
 Choose a tone and system voice in **Settings → AI**. If you configure a custom speech service, use an endpoint you trust with Puff’s replies. Use HTTPS or a local loopback address without credentials or query parameters. The endpoint receives a JSON POST containing `text` and `lang` and must return audio. Clear both voice choices to keep Puff silent. Turn Puff off in **Settings → AI** to switch off its chat, AI replies and voice together. Your tone and voice choices wait for you. If a song you ask for is already in the queue, Puff says so and does not add it twice.

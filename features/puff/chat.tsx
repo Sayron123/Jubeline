@@ -10,6 +10,8 @@ import { authHeaders } from "@/features/auth/headers";
 import { api } from "@/shared/lib/site";
 import type { MascotState } from "@/features/mas/prefs";
 import PlaylistCard from "./card";
+import Talk from "./talk";
+import { STATE_TEXT, type LiveState } from "./live";
 import { readDraft } from "./tools";
 import type { Draft, PuffAction, PuffContext, PuffResponse } from "./types";
 
@@ -35,9 +37,28 @@ type Props = {
   onStarted?: (started: boolean) => void;
   /** Saves a playlist Puff suggested, under a free name, and returns that name. */
   savePlaylist?: (draft: Draft) => string;
+  /** False while the chat is out of sight. A voice chat ends then, and its Talk button goes away. */
+  open?: boolean;
+  /** Makes the music quieter during a voice chat, or puts back the volume it had. */
+  duck?: (on: boolean) => void;
 };
 
-export default function PuffChat({ getContext, onActions, mood, onState, onStarted, savePlaylist }: Props) {
+const LIVE_MOOD: Record<Exclude<LiveState, "ended">, MascotState> = {
+  connecting: "thinking",
+  listening: "listening",
+  talking: "speaking",
+};
+
+export default function PuffChat({
+  getContext,
+  onActions,
+  mood,
+  onState,
+  onStarted,
+  savePlaylist,
+  open = true,
+  duck,
+}: Props) {
   const { cfg } = useCfg();
   // Puff is the parent switch: with it off, AI replies are off too, whatever the saved choice is.
   const aiOn = cfg.puff && cfg.ai;
@@ -51,6 +72,9 @@ export default function PuffChat({ getContext, onActions, mood, onState, onStart
   const [replying, setReplying] = useState(false);
   const [resting, setResting] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [talking, setTalking] = useState<Exclude<LiveState, "ended"> | null>(null);
+  // Anything past the greeting makes room for the log: a typed message, or a voice chat and what it left.
+  const started = log.length > 1 || talking !== null;
   const recorder = useRef<MediaRecorder | null>(null);
   const stopTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const idRef = useRef(1);
@@ -58,7 +82,7 @@ export default function PuffChat({ getContext, onActions, mood, onState, onStart
   const speak = useRef<ReturnType<typeof setTimeout>>(undefined);
   const end = useRef<HTMLLIElement>(null);
   const field = useRef<HTMLInputElement>(null);
-  const started = log.some((m) => m.from === "you");
+
   const startedCb = useRef(onStarted);
   startedCb.current = onStarted;
   const stateCb = useRef(onState);
@@ -263,6 +287,13 @@ export default function PuffChat({ getContext, onActions, mood, onState, onStart
     stopTimer.current = setTimeout(stopVoice, MAX_VOICE_MS);
   };
 
+  const onLive = (st: Exclude<LiveState, "ended"> | null, note?: string) => {
+    setTalking(st);
+    clearTimeout(speak.current);
+    stateCb.current(st ? LIVE_MOOD[st] : null);
+    if (!st) say("puff", note ?? "Voice chat ended.");
+  };
+
   const warn =
     local && aiOn
       ? ""
@@ -304,6 +335,10 @@ export default function PuffChat({ getContext, onActions, mood, onState, onStart
           {warn}
         </p>
       )}
+      {/* Each change of state is read out once. How it ended goes into the log. */}
+      <p className={talking ? "hint talk-status" : "sr-only"} role="status">
+        {talking ? STATE_TEXT[talking] : ""}
+      </p>
 
       <form onSubmit={send} className="chat-form">
         <input
@@ -328,13 +363,24 @@ export default function PuffChat({ getContext, onActions, mood, onState, onStart
             type="button"
             className={recording ? "chat-btn rec" : "chat-btn"}
             onClick={recording ? stopVoice : startVoice}
-            disabled={busy || local}
+            disabled={busy || local || Boolean(talking)}
             aria-pressed={recording}
             aria-label={recording ? "Stop recording" : "Speak to Puff"}
             title={recording ? "Stop recording" : "Speak to Puff"}
           >
             <Icn icon={recording ? Square : Mic} fill={recording ? "currentColor" : "none"} />
           </button>
+          {open && aiOn && !local && duck && (
+            <Talk
+              getContext={getContext}
+              onActions={onActions}
+              onDraft={(d) => savePlaylist && say("puff", "", d)}
+              onText={(from, text) => say(from, text)}
+              onLive={onLive}
+              duck={duck}
+              disabled={recording || busy}
+            />
+          )}
           {input.trim() && !recording && (
             <button type="submit" className="chat-btn send" disabled={busy} aria-label="Send" title="Send">
               <Icn icon={ArrowUp} />

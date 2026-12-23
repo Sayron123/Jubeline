@@ -25,6 +25,21 @@ Copy `.env.example` to `.env.local` for local development or `.env` for Docker. 
 | `PUFF_USER_DAILY_CAP`    | 40 per account                 |
 | `PUFF_GUEST_DAILY_CAP`   | 10 per guest network           |
 
+## Live voice
+
+Talking with Puff out loud is off unless `PUFF_LIVE` is `1`. It uses `GEMINI_API_KEY`, or a person's own key.
+
+| Variable                    | Default                                   |
+| --------------------------- | ----------------------------------------- |
+| `PUFF_LIVE`                 | Off. Set `1` to turn it on                |
+| `PUFF_LIVE_MODEL`           | `gemini-live-1`                           |
+| `PUFF_LIVE_MAX_SECONDS`     | 180 seconds per voice chat, maximum 900   |
+| `PUFF_LIVE_DAILY_CAP`       | 20 voice chats for everyone, maximum 1000 |
+| `PUFF_LIVE_USER_DAILY_CAP`  | 5 per account, maximum 100                |
+| `PUFF_LIVE_GUEST_DAILY_CAP` | 2 per guest network, maximum 100          |
+
+Each person can have one voice chat open at a time. A voice chat with a personal key skips the shared daily limits.
+
 Daily counters reset at midnight Pacific time. Per-person limits require the Supabase service role configuration.
 
 ## Supabase

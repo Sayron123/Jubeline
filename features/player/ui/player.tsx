@@ -30,6 +30,7 @@ import { useShortcuts } from "../hooks/shortcuts";
 import { useTaskbar } from "../hooks/taskbar";
 import Lists from "@/features/plist/lists";
 import { addNewList } from "@/features/plist/folder";
+import { duckedVolume } from "@/features/puff/live";
 import Picker from "@/features/plist/picker";
 import PrefPanel from "@/features/settings/panel";
 import { useCfg } from "@/features/settings/provider";
@@ -910,6 +911,8 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                     setPlaylists((all) => [...all, r.made]);
                     return r.made.name;
                   }}
+                  open={tab === "puff" && !small}
+                  duck={(on) => playerRef.current?.setVolume(duckedVolume(live.current.volume, on))}
                 />
               </div>
 

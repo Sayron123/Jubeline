@@ -110,6 +110,7 @@ const SEARCH_REFUSED: Record<string, string> = {
   cap: "Search is used up for today for everyone. Say so plainly.",
   user_cap: "This user's searches are used up for today. Say so plainly; they come back at midnight Pacific time.",
   no_key: "Search is not set up. Say so plainly.",
+  session: "No more searches in this voice chat. Use the songs you found, and say so plainly.",
 };
 
 /**
