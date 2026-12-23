@@ -25,60 +25,60 @@ type Props = {
 export default function AccountPanel({ auth, sync, onSyncNow, onSignOut, remote, pcs, playing, mini }: Props) {
   const native = useDesktop();
   const { phone } = thisDevice();
-  const link = phone ? <Control auth={auth} pcs={pcs} playing={playing} /> : <Phones auth={auth} remote={remote} />;
+  const who = auth.usr ? "in" : "out";
+  const syncFailed = canRetry(sync) || sync === "expired";
   return (
     <div className="panel">
       {auth.recovering && <NewPasswordForm auth={auth} />}
-      {!auth.configured ? (
-        <p className="notice">Signing in isn&apos;t available here. Your music is saved on this device.</p>
-      ) : auth.usr ? (
-        <>
-          <p>
-            Signed in as <strong>{auth.usr.email}</strong>
-          </p>
-          <p className="hint">{SYNC_PURPOSE}</p>
-          <p className="hint" role="status">
-            {SYNC_TEXT[sync]}
-          </p>
-          <div className="row wrap">
+      {phone ? <Control key={who} auth={auth} pcs={pcs} playing={playing} /> : <Phones key={who} auth={auth} remote={remote} />}
+
+      <section className="card" aria-label="Your account">
+        <h3>Your account</h3>
+        {!auth.configured ? (
+          <p className="notice">Signing in isn&apos;t available here. Your music is saved on this device.</p>
+        ) : auth.usr ? (
+          <>
+            <p className="card-state">
+              <small>Signed in as</small> <strong>{auth.usr.email}</strong>
+            </p>
+            <p className={syncFailed ? "card-warn" : "hint"} role="status">
+              {SYNC_TEXT[sync]}
+            </p>
             {canRetry(sync) && (
-              <button type="button" className="btn" onClick={onSyncNow}>
+              <button type="button" className="btn solid" onClick={onSyncNow}>
                 Try again
               </button>
             )}
-            <button type="button" className="btn" onClick={onSignOut}>
+            <button type="button" className={sync === "expired" ? "btn solid" : "link-btn"} onClick={onSignOut}>
               Sign out
             </button>
-          </div>
-        </>
-      ) : (
-        <>
-          {link}
-          <h3 className="r-h">Your account</h3>
-          <p className="hint">Sign in to keep your playlists, likes and history the same on every device. Only you can see them.</p>
-          <SignInForm auth={auth} />
-        </>
-      )}
-
-      {auth.usr && link}
+          </>
+        ) : (
+          <>
+            <p className="card-state">Not signed in</p>
+            <p className="hint">{SYNC_PURPOSE} Only you can see them.</p>
+            <SignInForm auth={auth} />
+          </>
+        )}
+      </section>
 
       {!phone && (
-        <section aria-label="Mini player" className="panel">
-          <h3 className="r-h">Mini player</h3>
+        <section aria-label="Mini player" className="card">
+          <h3>Mini player</h3>
           {mini.supported ? (
-            <div className="row wrap">
-              <button type="button" className="btn solid" onClick={mini.open ? mini.onClose : mini.onOpen}>
+            <>
+              <button type="button" className="btn" onClick={mini.open ? mini.onClose : mini.onOpen}>
                 {native ? "Shrink to mini player" : mini.open ? "Close mini player" : "Pop out mini player"}
               </button>
-            </div>
+              <p className="hint">
+                {native
+                  ? "A small player that stays on top. The song keeps playing."
+                  : "A small window that stays on top. Keep this tab open, because the music plays here."}
+              </p>
+            </>
           ) : (
             <p className="hint">This browser can&apos;t pop out the player. Use Chrome, Edge or Brave on a PC.</p>
           )}
-          <p className="hint">
-            {native
-              ? "Shrinks this window to a small player that stays on top. The song keeps playing."
-              : "A small always-on-top window with the song and buttons. Keep this tab open: the music plays here."}
-          </p>
           {mini.error && <p className="notice">{mini.error}</p>}
         </section>
       )}

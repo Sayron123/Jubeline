@@ -350,9 +350,105 @@ a.tool:hover,
 .update-note progress {
   width: 100%;
 }
+/* The Account tab: one card per subject, read as title, current state, action, then help. */
+.card {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+.card > * {
+  max-width: 100%;
+}
+.card > .panel,
+.card > .pc,
+.card > .pair,
+.card > .notice,
+.card > .row {
+  justify-self: stretch;
+}
+.card h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.card p {
+  margin: 0;
+}
+.card-state {
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.card-state strong {
+  font-weight: inherit;
+}
+.card-state small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.card-dot::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 8px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+}
+.card-dot[data-on]::before {
+  border-color: #2e9e6b;
+  background: #2e9e6b;
+}
+.card-warn {
+  font-size: 13px;
+  font-weight: 600;
+}
+.card .row.wrap {
+  margin: 0;
+}
+.stack .card .btn,
+.stack .install .btn,
+.card .link-btn,
+.card .seg > button {
+  min-height: 44px;
+  white-space: normal;
+}
+.card .link-btn {
+  text-align: left;
+}
+.card .pw input {
+  padding-right: 52px !important;
+}
+.card .pw-eye {
+  right: 0;
+  width: 44px;
+  height: 44px;
+}
+.stack .card .notice {
+  position: static;
+  margin: 0;
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+.card .pair {
+  padding: 0;
+  background: none;
+}
 /* The phone's remote: open PCs in the Account tab, and the pop-up about one. */
 .pc {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -361,9 +457,9 @@ a.tool:hover,
   border-radius: 11px;
 }
 .pc span {
+  flex: 1 1 8em;
   overflow-wrap: anywhere;
 }
-.pc small,
 .ask-pc small {
   display: block;
   color: var(--muted);
