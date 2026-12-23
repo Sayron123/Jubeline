@@ -126,6 +126,13 @@
 .pref-note .btn {
   flex-shrink: 0;
 }
+.prefs progress {
+  width: 100%;
+}
+:is(.prefs, .update-note) progress {
+  height: 6px;
+  accent-color: var(--tint);
+}
 .pref-group {
   display: grid;
   gap: 10px;

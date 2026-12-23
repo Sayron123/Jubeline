@@ -101,6 +101,17 @@ export default function PrivacyBody() {
         counters do not store the raw IP address. Hosting and network providers still receive it when serving requests.
       </p>
 
+      <h2>App updates</h2>
+      <p>
+        The Windows, macOS and Android apps ask GitHub for the newest version when they start and when you check in
+        Settings. An update is downloaded from GitHub only when you press Update. GitHub receives your IP address, as
+        with any download, but nothing about your account or library. See the{" "}
+        <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
+          GitHub Privacy Statement
+        </a>
+        .
+      </p>
+
       <h2 id="delete">Delete your data</h2>
       <p>
         Open <Link href="/settings">Settings</Link> → Account → Delete account and type DELETE to confirm. This

@@ -29,3 +29,36 @@ jobs:
       - run: npm run build:app
         env:
           APP_URL: https://jubeline.vercel.app
+
+  # The Android app has native code of its own. This only compiles it: nothing is signed or published.
+  android:
+    runs-on: ubuntu-latest
+    env:
+      APP_URL: https://jubeline.vercel.app
+      CAPACITOR_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            mobile/package-lock.json
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm --prefix mobile ci
+      - run: npm --prefix mobile run sync:android
+      - name: Compile the release app
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          yes | sdkmanager --licenses > /dev/null || true
+          platform=$(sdkmanager --list | awk '$1 ~ /^platforms;android-37(\.0)?$/ { sdk=$1 } END { print sdk }')
+          test -n "$platform"
+          sdkmanager --install "$platform" "build-tools;37.0.0"
+          sh mobile/android/gradlew --no-daemon -p mobile/android :app:assembleRelease

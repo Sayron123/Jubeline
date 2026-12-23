@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { latest } from "../shared/lib/dl.ts";
 
 const conf = JSON.parse(readFileSync(new URL("./src-tauri/tauri.conf.json", import.meta.url), "utf8"));
 
@@ -26,9 +27,17 @@ test("the player window gets exactly these commands", () => {
   const toml = readFileSync(new URL("./src-tauri/permissions/player.toml", import.meta.url), "utf8");
   const allowed = JSON.parse(toml.match(/commands\.allow = (\[[^\]]*\])/)[1].replace(/,\s*\]/, "]"));
   assert.deepEqual(allowed.sort(), [
-    "choose_folder", "close", "drag", "folder", "minimize", "old_data", "pin", "read_key", "resize_top",
-    "shape", "shrink", "take_link", "taskbar", "toggle_maximize", "window_state", "write_key",
+    "app_version", "check_update", "choose_folder", "close", "drag", "folder", "install_update", "minimize",
+    "old_data", "pin", "read_key", "resize_top", "shape", "shrink", "take_link", "taskbar", "toggle_maximize",
+    "window_state", "write_key",
   ]);
+});
+
+test("updates come from one fixed HTTPS address and are never accepted unsigned", () => {
+  const { pubkey, ...rest } = conf.plugins.updater;
+  assert.equal(typeof pubkey, "string");
+  // Exactly these: no "dangerous..." option and no downgrades.
+  assert.deepEqual(rest, { endpoints: [latest + "/download/latest.json"], requireSignedVersion: true });
 });
 
 test("the Windows origin stays the one the API allows and local data is stored under", () => {
