@@ -1,6 +1,32 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-12-24)
+
+### Puff
+
+- Free natural voices that run on your own PC: Heart, Bella and Michael. Press **Download** in **Settings > AI > Puff's voice** (94 MB in the desktop app, 128 MB in a browser), then pick one. Nothing downloads until you do. The voices speak English, have no daily limit and send your text nowhere. **Delete download** frees the space. Phones don't have them.
+- Make playlists with your own Claude, OpenAI, Groq, OpenRouter or Ollama model, if it can use tools. **Test connection** tells you. With your own key, Puff now follows the same music-only rules as with Gemini.
+- Voice input also works with your own OpenAI or Groq key, straight from your device. With Claude, Google Gemini turns the recording into text. With OpenRouter, Ollama and other services the microphone is off and says why.
+- One AI key is saved for OpenAI, Groq, OpenRouter and Ollama together. Replace it when you change the service.
+- When the AI has a short problem, Puff tries once more and keeps the songs it already chose. Requests like "can you play…" also work while the AI is down.
+- With your own key, messages name the service and the reason, such as a key that was not accepted. Empty replies from Claude are fixed.
+- Puff's voice has one list with your device's best voices first, and **Try it** plays a sample.
+- Puff can also read replies in a natural Google voice. This is off until the site owner sets `PUFF_VOICE=1`, or you add your own Gemini key.
+
+### Phone remote
+
+- A phone connects with one scan. The PC closes the code by itself and says **Phone connected**, and scanning the same code again opens the remote instead of showing an error.
+- Once connected, the phone shows **Connected** and the controls, and no longer asks to pair.
+- The code is eight boxes with the dash already there. You can still paste it.
+- Each screen of the remote starts at the top, so the logo is no longer cut off.
+
+### Look
+
+- The Account tab is easier to read: a card for each subject, with its state in bold and one main button.
+- The desktop and phone apps open with a short logo animation. Press anywhere to skip it. With reduced motion the logo stands still.
+- In a narrow Settings window, a dropdown moves below its label instead of squeezing it.
+
+## 0.3.0 and earlier (2026-12-23)
 
 ### Phone remote and sync
 
