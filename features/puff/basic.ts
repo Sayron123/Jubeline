@@ -34,10 +34,27 @@ const CONTROL_RULES: [RegExp, Control, string][] = [
   [/^(clear|empty)( the)? queue$/, "clear_queue", "Queue cleared."],
 ];
 
-export function parseBasic(text: string): BasicIntent | null {
-  const t = clean(text);
-  if (!t || t.length > 200) return null;
+const POLITE_WORDS_BEFORE_VERB =
+  /^(?:(?:hello|hey|hi|okay|ok|so|um+|uh+|erm|hmm+|puff|please|pls|(?:can|could|would|will) (?:you|u))(?![\w'])[\s,.:!…-]*)+(?=(?:play|queue|add|put on)\b)/;
 
+function trimPolitenessFromSongRequest(text: string): string {
+  let t = text
+    .toLowerCase()
+    .replace(/[“”"]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(POLITE_WORDS_BEFORE_VERB, "")
+    .replace(/[\s.!?]+$/, "")
+    .replace(/^(play|queue|add|put on) (?:(?:um+|uh+|erm|hmm+)(?![\w'])[\s,.…-]*)+/, "$1 ");
+  for (;;) {
+    const tail = t.match(/^(.*?[^\s,])[\s,]+(?:please|pls|for me|um+|uh+|erm)$/);
+    const pleaseBelongsToTitle = tail?.[1].endsWith("please");
+    if (!tail || pleaseBelongsToTitle) return t;
+    t = tail[1];
+  }
+}
+
+function directCommand(t: string): BasicIntent | null {
   for (const [re, command, reply] of CONTROL_RULES) {
     if (re.test(t)) return { type: "control", command, reply };
   }
@@ -57,9 +74,29 @@ export function parseBasic(text: string): BasicIntent | null {
     return { type: "volume", set: n, reply: `Volume at ${n}.` };
   }
 
-  const q = t.match(/^(?:queue|add)(?: up)? (.{2,100}?)(?: to (?:the )?queue)?$/);
+  return null;
+}
+
+/**
+ * Reads a request without AI.
+ * @param text - what the person typed or said
+ * @returns the command or song search it asks for, or null when only the AI can tell
+ */
+export function parseBasic(text: string): BasicIntent | null {
+  const t = clean(text);
+  if (!t || t.length > 200) return null;
+  const direct = directCommand(t);
+  if (direct) return direct;
+
+  let s = trimPolitenessFromSongRequest(text);
+  const putOnMatch = s.match(/^put on (.+)$/);
+  if (putOnMatch && directCommand(putOnMatch[1])) return null;
+  if (putOnMatch) s = `play ${putOnMatch[1]}`;
+  if (directCommand(s)) return null;
+
+  const q = s.match(/^(?:queue|add)(?: up)? (.{2,100}?)(?: to (?:the )?queue)?$/);
   if (q) return { type: "song", query: q[1], mode: "queue" };
-  const p = t.match(/^play (.{2,100})$/);
+  const p = s.match(/^play (.{2,100})$/);
   if (p) return { type: "song", query: p[1], mode: "now" };
 
   return null;

@@ -146,17 +146,25 @@ export async function runGemini(
   let cutOff = false;
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const last = round === MAX_ROUNDS - 1;
-    const res = await deps.call({
-      systemInstruction: {
-        parts: [
-          { text: style ? SYSTEM + " Use a " + style.tone + " tone. Reply language: " + style.lang + "." : SYSTEM },
-        ],
-      },
-      contents,
-      tools: TOOLS,
-      toolConfig: { functionCallingConfig: { mode: last ? "NONE" : "AUTO" } },
-      generationConfig: { temperature: 0.4, maxOutputTokens: REPLY_TOKENS },
-    });
+    let res: GeminiResult;
+    try {
+      res = await deps.call({
+        systemInstruction: {
+          parts: [
+            { text: style ? SYSTEM + " Use a " + style.tone + " tone. Reply language: " + style.lang + "." : SYSTEM },
+          ],
+        },
+        contents,
+        tools: TOOLS,
+        toolConfig: { functionCallingConfig: { mode: last ? "NONE" : "AUTO" } },
+        generationConfig: { temperature: 0.4, maxOutputTokens: REPLY_TOKENS },
+      });
+    } catch (e) {
+      const done = tools.result();
+      const somethingChosen = done.actions.length > 0 || done.playlist !== undefined;
+      if (e instanceof GeminiError && somethingChosen) break;
+      throw e;
+    }
     const parts = res.candidates?.[0]?.content?.parts ?? [];
     if (res.candidates?.[0]?.finishReason === "MAX_TOKENS") {
       // A cut-off turn may hold half a sentence or a call with half its arguments: use none of it.
