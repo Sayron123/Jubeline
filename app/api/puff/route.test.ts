@@ -1,7 +1,6 @@
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 
-// Read when the limiter is built, so it is set before the route is loaded.
 process.env.PUFF_RPM = "60";
 const { POST } = await import("./route.ts");
 const { geminiRest, geminiRpm } = await import("../../../shared/lib/server.ts");
@@ -18,11 +17,7 @@ const throws = (name: string) => () => {
 };
 const call = (name: string, args: object) => ({ functionCall: { name, args } });
 
-/**
- * Stands in for Gemini, YouTube and the shared store. Gemini answers from `script`, one step per
- * attempt. Daily units are counted by cap name; log lines are collected instead of printed.
- */
-function world(ctx: TestContext, script: (() => Response)[]) {
+function fakeGeminiYouTubeAndStore(ctx: TestContext, script: (() => Response)[]) {
   const before = { ...process.env };
   process.env.GEMINI_API_KEY = KEY;
   process.env.YOUTUBE_API_KEY = "test-youtube-key-0000";
@@ -71,36 +66,35 @@ async function ask(message: string, headers: Record<string, string> = {}) {
   return res.json();
 }
 
-/** Units taken from the shared cap and from this person's cap. */
-function taken(units: Map<string, number>) {
+function sharedAndPersonUnitsTaken(units: Map<string, number>) {
   const person = [...units].filter(([name]) => name.startsWith("puff:")).reduce((n, [, used]) => n + used, 0);
   return { shared: units.get("puff-gemini") ?? 0, person };
 }
 
 test("503 then OK answers, and the retry costs no second unit", async (ctx) => {
-  const w = world(ctx, [fails(503), ok({ text: "Hi there." })]);
+  const w = fakeGeminiYouTubeAndStore(ctx, [fails(503), ok({ text: "Hi there." })]);
   const body = await ask("hello puff");
   assert.equal(body.reply, "Hi there.");
   assert.equal(body.mode, "ai");
   assert.equal(w.gemini, 2);
-  assert.deepEqual(taken(w.units), { shared: 1, person: 1 });
+  assert.deepEqual(sharedAndPersonUnitsTaken(w.units), { shared: 1, person: 1 });
   assert.equal(w.logs.length, 1);
   assert.match(w.logs[0], /^\[puff\] gemini failed kind=503 model=[\w.-]+ round=1 ms=\d+$/);
 });
 
 test("503 twice stops there, says it is a short problem, and logs nothing personal", async (ctx) => {
-  const w = world(ctx, [fails(503), fails(503)]);
+  const w = fakeGeminiYouTubeAndStore(ctx, [fails(503), fails(503)]);
   const body = await ask("what is my secret song");
   assert.equal(w.gemini, 2);
   assert.equal(body.rest, "error");
   assert.match(body.reply, /^Puff had a short problem\. Please try again\. Try: /);
-  assert.deepEqual(taken(w.units), { shared: 1, person: 1 });
+  assert.deepEqual(sharedAndPersonUnitsTaken(w.units), { shared: 1, person: 1 });
   assert.equal(w.logs.length, 2);
   for (const line of w.logs) assert.doesNotMatch(line, /secret|10\.1\.|test-shared-key/);
 });
 
 test("a timeout and a network error are each retried once", async (ctx) => {
-  const w = world(ctx, [throws("TimeoutError"), ok({ text: "Back." }), throws("TypeError"), ok({ text: "Back." })]);
+  const w = fakeGeminiYouTubeAndStore(ctx, [throws("TimeoutError"), ok({ text: "Back." }), throws("TypeError"), ok({ text: "Back." })]);
   assert.equal((await ask("hello puff")).reply, "Back.");
   assert.equal((await ask("hello puff")).reply, "Back.");
   assert.equal(w.gemini, 4);
@@ -109,7 +103,7 @@ test("a timeout and a network error are each retried once", async (ctx) => {
 });
 
 test("429 and other 4xx are not retried", async (ctx) => {
-  const w = world(ctx, [fails(400), fails(429)]);
+  const w = fakeGeminiYouTubeAndStore(ctx, [fails(400), fails(429)]);
   assert.equal((await ask("hello puff")).rest, "error");
   assert.equal((await ask("hello puff")).rest, "limit");
   assert.equal(w.gemini, 2);
@@ -117,7 +111,7 @@ test("429 and other 4xx are not retried", async (ctx) => {
 });
 
 test("the per-minute limit can refuse the retry, and the first error is what gets reported", async (ctx) => {
-  const w = world(ctx, [fails(503)]);
+  const w = fakeGeminiYouTubeAndStore(ctx, [fails(503)]);
   let takes = 0;
   ctx.mock.method(geminiRpm, "take", () => ++takes === 1);
   assert.equal((await ask("hello puff")).rest, "error");
@@ -128,7 +122,7 @@ test("the per-minute limit can refuse the retry, and the first error is what get
 test("no retry once the time budget is nearly spent", async (ctx) => {
   let now = Date.now();
   ctx.mock.method(Date, "now", () => now);
-  const w = world(ctx, [
+  const w = fakeGeminiYouTubeAndStore(ctx, [
     () => {
       now += 29_000;
       throw new DOMException("slow", "TimeoutError");
@@ -139,7 +133,7 @@ test("no retry once the time budget is nearly spent", async (ctx) => {
 });
 
 test("a failure in a later round keeps the song already set to play", async (ctx) => {
-  const w = world(ctx, [
+  const w = fakeGeminiYouTubeAndStore(ctx, [
     ok(call("search_song", { query: "later round song" })),
     ok(call("play", { video_id: "vid00000001" })),
     fails(503),
@@ -154,22 +148,22 @@ test("a failure in a later round keeps the song already set to play", async (ctx
 });
 
 test("a 429 in a later round still rests the shared key", async (ctx) => {
-  world(ctx, [ok(call("control", { command: "next" })), fails(429)]);
+  fakeGeminiYouTubeAndStore(ctx, [ok(call("control", { command: "next" })), fails(429)]);
   const body = await ask("something else now");
   assert.deepEqual(body.actions, [{ type: "control", command: "next" }]);
   assert.ok(geminiRest.until > Date.now());
 });
 
 test("the person's own key is retried without touching any limit", async (ctx) => {
-  const w = world(ctx, [fails(500), ok({ text: "Hi." })]);
+  const w = fakeGeminiYouTubeAndStore(ctx, [fails(500), ok({ text: "Hi." })]);
   ctx.mock.method(geminiRpm, "take", () => false);
   const body = await ask("hello puff", { "x-gemini-key": "AIza" + "x".repeat(35) });
   assert.equal(body.reply, "Hi.");
-  assert.deepEqual(taken(w.units), { shared: 0, person: 0 });
+  assert.deepEqual(sharedAndPersonUnitsTaken(w.units), { shared: 0, person: 0 });
 });
 
 test("with the AI down, the user's sentence still plays the song", async (ctx) => {
-  world(ctx, [fails(503), fails(503)]);
+  fakeGeminiYouTubeAndStore(ctx, [fails(503), fails(503)]);
   const body = await ask(SENTENCE);
   assert.equal(body.reply, "Playing The End of the World.");
   assert.equal(body.actions[0].track.id, "vid00000001");

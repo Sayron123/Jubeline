@@ -161,8 +161,8 @@ export async function runGemini(
       });
     } catch (e) {
       const done = tools.result();
-      // Songs or controls are already chosen: hand them over with a plain summary instead of losing them.
-      if (e instanceof GeminiError && (done.actions.length > 0 || done.playlist)) break;
+      const somethingChosen = done.actions.length > 0 || done.playlist !== undefined;
+      if (e instanceof GeminiError && somethingChosen) break;
       throw e;
     }
     const parts = res.candidates?.[0]?.content?.parts ?? [];

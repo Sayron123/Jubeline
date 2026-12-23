@@ -11,16 +11,11 @@ const MODEL = /^[\w.-]{3,60}$/.test(process.env.GEMINI_MODEL ?? "")
   ? (process.env.GEMINI_MODEL as string)
   : "gemini-3.1-flash-lite";
 
-/** Longest one Gemini attempt may take. */
-const ATTEMPT_MS = 15_000;
-/** Time all the Gemini work of one request shares: every round, retry and search in between. */
-const BUDGET_MS = 30_000;
-/** With less than this left, no new attempt starts. */
-const MIN_ATTEMPT_MS = 2_000;
-/** Google's side failed and may work a moment later. Never 4xx: a retry cannot fix the request or a limit. */
-const RETRY_STATUS = new Set([500, 502, 503, 504]);
+const GEMINI_ATTEMPT_TIMEOUT_MS = 15_000;
+const GEMINI_REQUEST_BUDGET_MS = 30_000;
+const MIN_TIME_TO_START_ATTEMPT_MS = 2_000;
+const TRANSIENT_GEMINI_STATUS = new Set([500, 502, 503, 504]);
 
-/** Room for BUDGET_MS plus the YouTube searches. Vercel's Hobby plan allows more than this. */
 export const maxDuration = 60;
 
 const REST_TEXT: Record<RestReason, string> = {
@@ -32,10 +27,17 @@ const REST_TEXT: Record<RestReason, string> = {
   error: "Puff had a short problem. Please try again.",
 };
 
+function logErrorClassOnly(e: unknown): void {
+  console.error(`[puff] failed kind=${e instanceof Error ? e.name : "unknown"}`);
+}
+
+function restSharedKeyAfter429(e: GeminiError, own: boolean): void {
+  if (!own && e.status === 429) geminiRest.until = Date.now() + 60_000;
+}
+
 function restOf(e: unknown): RestReason {
   if (!(e instanceof GeminiError)) {
-    // A bug on our side. Only the error's class is logged: its message could hold what the person typed.
-    console.error(`[puff] failed kind=${e instanceof Error ? e.name : "unknown"}`);
+    logErrorClassOnly(e);
     return "error";
   }
   if (e.local)
@@ -56,11 +58,6 @@ async function respond(own: boolean, who: Who | null, body: Omit<PuffResponse, "
   });
 }
 
-/**
- * One HTTP attempt at Gemini.
- * @param ms - time this attempt may take, the reading of the answer included
- * @throws GeminiError with the HTTP status, or status 0 and "timeout", "network" or "bad_response"
- */
 async function fetchGemini(key: string, body: Record<string, unknown>, ms: number): Promise<GeminiResult> {
   try {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
@@ -81,13 +78,6 @@ async function fetchGemini(key: string, body: Record<string, unknown>, ms: numbe
   }
 }
 
-/**
- * Gemini for one request. Each call is one round: it takes one unit of the daily limits, however
- * many attempts it needs. A server error, timeout or network error is tried once more when there is
- * time and the per-minute limit allows it. Every failed attempt is logged without any personal data.
- * @param own - the person's own Gemini key, or null to use the shared key and its limits
- * @throws GeminiError; `local` is true when one of our own limits refused the call
- */
 function geminiCaller(own: string | null, who: Who | null) {
   let round = 0;
   let deadline = 0;
@@ -97,9 +87,9 @@ function geminiCaller(own: string | null, who: Who | null) {
   return async (body: Record<string, unknown>): Promise<GeminiResult> => {
     const key = own ?? process.env.GEMINI_API_KEY;
     if (!key) throw new GeminiError("no key", 503, true);
-    deadline ||= Date.now() + BUDGET_MS;
+    deadline ||= Date.now() + GEMINI_REQUEST_BUDGET_MS;
     round += 1;
-    if (deadline - Date.now() < MIN_ATTEMPT_MS) {
+    if (deadline - Date.now() < MIN_TIME_TO_START_ATTEMPT_MS) {
       const late = new GeminiError("timeout", 0);
       fail(late, 0);
       throw late;
@@ -111,23 +101,21 @@ function geminiCaller(own: string | null, who: Who | null) {
     for (let retried = false; ; retried = true) {
       const started = Date.now();
       try {
-        return await fetchGemini(key, body, Math.max(1, Math.min(ATTEMPT_MS, deadline - started)));
+        return await fetchGemini(key, body, Math.max(1, Math.min(GEMINI_ATTEMPT_TIMEOUT_MS, deadline - started)));
       } catch (e) {
         const err = e as GeminiError;
         fail(err, Date.now() - started);
-        // Jitter, so requests that failed together do not all come back together.
-        const wait = 500 + Math.random() * 500;
+        const jitteredRetryDelayMs = 500 + Math.random() * 500;
         const again =
           !retried &&
-          (RETRY_STATUS.has(err.status) || err.message === "timeout" || err.message === "network") &&
-          deadline - Date.now() - wait >= MIN_ATTEMPT_MS &&
+          (TRANSIENT_GEMINI_STATUS.has(err.status) || err.message === "timeout" || err.message === "network") &&
+          deadline - Date.now() - jitteredRetryDelayMs >= MIN_TIME_TO_START_ATTEMPT_MS &&
           (Boolean(own) || geminiRpm.take());
         if (!again) {
-          // Set here, not by the caller: a later round's error may be swallowed once songs are chosen.
-          if (!own && err.status === 429) geminiRest.until = Date.now() + 60_000;
+          restSharedKeyAfter429(err, Boolean(own));
           throw err;
         }
-        await new Promise((done) => setTimeout(done, wait));
+        await new Promise((done) => setTimeout(done, jitteredRetryDelayMs));
       }
     }
   };
