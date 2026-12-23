@@ -54,37 +54,47 @@ export default function Control({ auth, pcs, playing }: Props) {
   // A PC paired by code is on someone else's channel, so this phone can't see from here whether it is open.
   const paired = !!me && saved?.me === me && (saved.owner !== me || !auth.usr);
   const scans = canScan();
+  const has = paired || pcs.length > 0;
+  /** The PC this phone was last connected to. */
+  const known = (pc: Player) => saved?.me === me && saved?.owner === me && saved?.want?.dev === pc.dev;
+  const back = paired || pcs.some(known); // then the way back stands out, not the other PCs
 
   return (
     <section aria-label="Control your PC" className="panel">
       <h3 className="r-h">Control your PC</h3>
       <p className="hint">Use this phone as a remote. The music plays on your PC.</p>
+      {paired && (
+        <div className="pc">
+          <span>
+            Your PC
+            <small>Paired with this phone</small>
+          </span>
+          <Link href="/remote" className="btn solid" onClick={closeCodeForm}>
+            Open the remote
+          </Link>
+        </div>
+      )}
       {pcs.map((pc) => (
         <div className="pc" key={pc.key}>
           <span>
             {pc.name}
             <small>Open now</small>
           </span>
-          <button type="button" className="btn solid" aria-label={`Control ${pc.name}`} onClick={() => control(pc)}>
-            Control
+          <button type="button" className={known(pc) || !back ? "btn solid" : "btn"} aria-label={known(pc) ? `Open the remote for ${pc.name}` : `Control ${pc.name}`} onClick={() => control(pc)}>
+            {known(pc) ? "Open the remote" : "Control"}
           </button>
         </div>
       ))}
-      {paired && (
-        <div className="row wrap">
-          <Link href="/remote" className="btn" onClick={closeCodeForm}>
-            Open the remote
-          </Link>
-        </div>
-      )}
       <p className="hint">
-        {auth.usr
-          ? "PCs that use your account show up here while Jubeline is open on them. For another PC, use a code: on that PC choose Account, then Connect a phone."
-          : "On your PC choose Account, then Connect a phone. Or sign in below with your PC's account. Then you don't need a code."}
+        {has
+          ? "To connect another PC, choose Account on that PC, then Connect a phone."
+          : auth.usr
+            ? "PCs that use your account show up here while Jubeline is open on them. For another PC, use a code: on that PC choose Account, then Connect a phone."
+            : "On your PC choose Account, then Connect a phone. Or sign in below with your PC's account. Then you don't need a code."}
       </p>
       <div className="row wrap">
         {scans && (
-          <button type="button" className="btn solid" onClick={scanner.scan} disabled={scanner.busy || !auth.ready}>
+          <button type="button" className={has ? "btn" : "btn solid"} onClick={scanner.scan} disabled={scanner.busy || !auth.ready}>
             {scanner.busy ? "Connecting…" : "Scan QR"}
           </button>
         )}

@@ -16,27 +16,31 @@ import type { Track } from "@/shared/lib/types";
 import { Link } from "@/shared/nav";
 import { Icn } from "@/shared/ui";
 import Brand from "@/shared/ui/brand";
-import { canScan } from "./camera";
-import { parseCode } from "./code";
-import { connect, last, useLast } from "./connect";
-import { useScanner } from "./control";
+import { drop, last, useLast } from "./connect";
+import ConnectBox, { useConnecting } from "./connect-box";
 import { ownerOf, type Last } from "./last";
 import { remoteLink } from "./link";
 import { leavePc, pairedOwner } from "./pair";
 import { pcOffline } from "./protocol";
 import { NO_ROOM, phoneRoom } from "./room";
 import { closeCodeForm, openCodeForm, useCodeForm } from "./scan";
-import { phoneStatus, type Status } from "./words";
+import { visit } from "./visit";
+import { LOST, phoneStatus, type Status } from "./words";
 
 export default function RemoteApp() {
   const auth = useAuth();
-  const { code: scanned, open: form } = useCodeForm();
-  const [typed, setTyped] = useState({ over: "", text: "" });
+  const { code: scanned, open } = useCodeForm();
   const [msg, setMsg] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
+  const [lost, setLost] = useState(false); // the PC ended this phone's pairing
+  const [tries, setTries] = useState(0);
   const chosen = useLast();
-  const scanner = useScanner(closeCodeForm);
+  const form = useConnecting(scanned, () => {
+    setLost(false);
+    closeCodeForm();
+  });
+  const busy = leaving || form.busy;
 
   // The form shows how a sign-in is going, so it must not stay folded then.
   const news = !!auth.problem || !!auth.browser.problem || auth.browser.step !== "idle";
@@ -53,25 +57,7 @@ export default function RemoteApp() {
   );
   const found = useSyncExternalStore(saved.subscribe, saved.get, () => undefined);
 
-  // What was typed counts until another code is scanned.
-  const text = typed.over === scanned ? typed.text : scanned;
-  const code = parseCode(text);
-
-  const pair = async (e: FormEvent) => {
-    e.preventDefault();
-    if (busy || scanner.busy || !code) return;
-    setBusy(true);
-    setMsg("");
-    const err = await connect(code);
-    if (err) setMsg(err);
-    else {
-      setTyped({ over: "", text: "" });
-      closeCodeForm();
-    }
-    setBusy(false);
-  };
-
-  if (!auth.ready || (!found && !busy && !scanner.busy)) return <Shell><p className="hint" role="status">Loading…</p></Shell>;
+  if (!auth.ready || (!found && !busy)) return <Shell><p className="hint" role="status">Loading…</p></Shell>;
 
   if (!auth.configured)
     return (
@@ -82,11 +68,12 @@ export default function RemoteApp() {
 
   const owner = ownerOf(chosen, { me, guest: anon, paired: found && "owner" in found ? found.owner : null });
   const byCode = anon || owner !== me;
+  const mine = me && chosen?.me === me && chosen.owner === owner ? chosen : null;
 
   const disconnect = async () => {
     const sb = getSupabase();
     if (!sb || !me || busy) return;
-    setBusy(true);
+    setLeaving(true);
     setMsg("");
     const left = byCode && (await leavePc(sb, me));
     if (!byCode || anon) await auth.signOut();
@@ -95,7 +82,20 @@ export default function RemoteApp() {
       last.clear();
       saved.set({ owner: null });
     }
-    setBusy(false);
+    setLeaving(false);
+  };
+
+  /** The channel shut this phone out. If its pairing is gone too, only a new code helps. */
+  const check = async () => {
+    const sb = getSupabase();
+    if (!sb || !me || !byCode) return; // an account may always use its own channel
+    const before = last.get();
+    const res = await pairedOwner(sb, me);
+    if ("error" in res || res.owner === owner || last.get() !== before) return;
+    drop();
+    closeCodeForm(); // with it goes the used code from the link
+    saved.set(res);
+    setLost(true);
   };
 
   if (!owner && !busy && found && "error" in found)
@@ -110,14 +110,26 @@ export default function RemoteApp() {
       </Shell>
     );
 
-  if (me && owner && !form) {
-    const mine = chosen?.me === me && chosen.owner === owner ? chosen : null;
+  // Scanning again the code this phone just used opens its PC, without asking for a code.
+  const again = !!scanned && mine?.used === scanned;
+  if (me && owner && !lost && (!open || again))
     return (
-      <Controller key={`${owner}-${mine?.turn ?? 0}`} me={me} owner={owner} guest={byCode} chosen={mine}>
+      <Controller
+        key={`${owner}-${mine?.turn ?? 0}-${tries}`}
+        me={me}
+        owner={owner}
+        guest={byCode}
+        chosen={mine}
+        onShut={() => void check()}
+        onRetry={() => setTries(tries + 1)}
+        connectBox={(note) => <ConnectBox title="Connect to your PC" note={note} form={form} />}
+        another={
+          <button type="button" className="link-btn" onClick={openCodeForm} disabled={busy}>
+            Connect another PC
+          </button>
+        }
+      >
         {msg && <p className="notice" role="status">{msg}</p>}
-        <button type="button" className="link-btn" onClick={openCodeForm} disabled={busy}>
-          Connect with a code
-        </button>
         {/* In the app, signing out belongs in Settings: it signs out the whole app. */}
         {(byCode || !inApp) && (
           <button type="button" className="link-btn" onClick={disconnect} disabled={busy}>
@@ -126,46 +138,22 @@ export default function RemoteApp() {
         )}
       </Controller>
     );
-  }
+
+  const back = () => {
+    setLost(false);
+    closeCodeForm();
+  };
 
   return (
     <Shell>
-      <section className="side panel r-connect" aria-label="Connect to your PC">
-        <h2 className="r-h">Connect to your PC</h2>
-        {auth.recovering && <NewPasswordForm auth={auth} />}
-        {canScan() && (
-          <button type="button" className="btn solid block" onClick={scanner.scan} disabled={busy || scanner.busy}>
-            {scanner.busy ? "Connecting…" : "Scan QR"}
-          </button>
-        )}
-        {scanner.msg && <p className="notice" role="status">{scanner.msg}</p>}
-        <form onSubmit={pair} className="panel">
-          <label htmlFor="code">Code from your PC</label>
-          <input
-            id="code"
-            className="r-code"
-            value={text}
-            onChange={(e) => setTyped({ over: scanned, text: e.target.value })}
-            placeholder="XXXX XXXX"
-            aria-describedby="code-help"
-            autoComplete="off"
-            autoCapitalize="characters"
-            autoCorrect="off"
-            spellCheck={false}
-            maxLength={200} // room for a pasted link
-          />
-          <button type="submit" className="btn primary block" disabled={busy || scanner.busy || !code}>
-            {busy ? "Connecting…" : "Connect"}
-          </button>
-          {msg && <p className="notice" role="status">{msg}</p>}
-          <p id="code-help" className="hint">
-            {scanned && scanned === code
-              ? "The code is filled in. Tap Connect to control that PC."
-              : "On your PC, open the player, choose Account, then Connect a phone and Code. Type the 8 characters here."}
-          </p>
-        </form>
+      {auth.recovering && (
+        <section className="side panel r-connect">
+          <NewPasswordForm auth={auth} />
+        </section>
+      )}
+      <ConnectBox title={owner && !lost ? "Connect another PC" : "Connect to your PC"} note={lost ? LOST : undefined} form={form}>
         {owner ? (
-          <button type="button" className="link-btn" onClick={closeCodeForm}>
+          <button type="button" className="link-btn" onClick={back}>
             Not now
           </button>
         ) : (
@@ -177,15 +165,21 @@ export default function RemoteApp() {
             </details>
           </>
         )}
-      </section>
+      </ConnectBox>
     </Shell>
   );
+}
+
+/** Each screen starts at its top. The page keeps its scroll position otherwise, which cut off the logo. */
+function toTop() {
+  window.scrollTo(0, 0);
+  return () => {}; // without a cleanup React calls this again on unmount
 }
 
 function Shell({ status, children }: { status?: Status; children: ReactNode }) {
   const native = useDesktop(); // the desktop app has its own way back in the window's bar
   return (
-    <main className="app remote">
+    <main className="app remote" ref={toTop}>
       <header className="top">
         {!native && (
           <Link href="/player" className="r-back">
@@ -210,9 +204,23 @@ function Shell({ status, children }: { status?: Status; children: ReactNode }) {
 const NEXT_REPEAT = { off: "all", all: "one", one: "off" } as const;
 const REPEAT_NAME = { off: "Repeat is off", all: "Repeating the queue", one: "Repeating this song" };
 
-type ControllerProps = { me: string; owner: string; guest: boolean; chosen: Last | null; children: ReactNode };
+type ControllerProps = {
+  me: string;
+  owner: string;
+  guest: boolean;
+  chosen: Last | null;
+  /** The channel is closed to this phone. */
+  onShut: () => void;
+  /** Starts this screen over. */
+  onRetry: () => void;
+  /** Takes the place of the controls when only a new code helps. */
+  connectBox: (note?: string) => ReactNode;
+  /** The way to the code form, for the footer below the controls. */
+  another: ReactNode;
+  children: ReactNode;
+};
 
-function Controller({ me, owner, guest, chosen, children }: ControllerProps) {
+function Controller({ me, owner, guest, chosen, onShut, onRetry, connectBox, another, children }: ControllerProps) {
   const [seeking, setSeeking] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [found, setFound] = useState<Track[]>([]);
@@ -229,8 +237,13 @@ function Controller({ me, owner, guest, chosen, children }: ControllerProps) {
         guest,
         want: start?.want ?? null,
         code: start?.code ?? "",
-        keep: (want) => last.keep(me, owner, want),
+        keep: (want) => {
+          last.keep(me, owner, want);
+          visit.answer([want]); // the player's pop-up has nothing left to ask about this PC
+        },
+        shut: onShut,
       }),
+    // onShut only changes along with these.
     [me, owner, guest, start],
   );
   const { seen, choice, offers, state } = useSyncExternalStore(room.subscribe, room.get, () => NO_ROOM);
@@ -239,6 +252,15 @@ function Controller({ me, owner, guest, chosen, children }: ControllerProps) {
   const now = useNow(500);
   const status = phoneStatus(seen, choice.is, !pcOffline(state?.at ?? null, now), isOnline());
   const off = !status.ok;
+
+  // The pairing works, but this phone can't tell which of the open PCs it is for.
+  if (choice.is === "code")
+    return (
+      <Shell status={{ ...status, help: undefined }}>
+        {connectBox(status.help)}
+        <footer className="r-foot">{children}</footer>
+      </Shell>
+    );
 
   const search = async (e: FormEvent) => {
     e.preventDefault();
@@ -272,6 +294,11 @@ function Controller({ me, owner, guest, chosen, children }: ControllerProps) {
 
   return (
     <Shell status={status}>
+      {status.retry && (
+        <button type="button" className="btn solid block r-retry" onClick={onRetry}>
+          Try again
+        </button>
+      )}
       {offers.length > 0 && (
         <section className="r-pcs panel" aria-label="Choose a PC">
           <h2 className="r-h">Choose a PC</h2>
@@ -414,7 +441,10 @@ function Controller({ me, owner, guest, chosen, children }: ControllerProps) {
           )}
         </div>
       </div>
-      <footer className="r-foot">{children}</footer>
+      <footer className="r-foot">
+        {another}
+        {children}
+      </footer>
     </Shell>
   );
 }

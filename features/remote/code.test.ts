@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { encode } from "uqr";
-import { isPairHash, pairLink, parseCode, showCode } from "./code.ts";
+import { isPairHash, pairLink, parseCode, typedCode } from "./code.ts";
 
 test("only a full code counts", () => {
   assert.equal(parseCode("ED5480CF"), "ED5480CF");
@@ -11,7 +11,17 @@ test("only a full code counts", () => {
 test("takes codes as people type and paste them", () => {
   for (const text of ["ed5480cf", " ED54 80CF ", "ED54-80CF", "E D 5 4 8 0 C F", "ED54\u00a080CF\n", "ED548OCF"]) assert.equal(parseCode(text), "ED5480CF", text);
   assert.equal(parseCode("AIL00000"), "A1100000");
-  assert.equal(parseCode(showCode("ED5480CF")), "ED5480CF");
+});
+
+test("the boxes hold only what a code can have, and never more than eight", () => {
+  assert.equal(typedCode("ed54", ""), "ED54");
+  assert.equal(typedCode("ED54-", "ED54"), "ED54", "nobody has to type the dash");
+  assert.equal(typedCode("ED54 8", "ED54"), "ED548", "nor a space");
+  assert.equal(typedCode("EDG", "ED"), "ED", "no code has a G");
+  assert.equal(typedCode("oil", ""), "011");
+  assert.equal(typedCode("ED5480C", "ED5480CF"), "ED5480C", "backspace");
+  assert.equal(typedCode("ED5480CF1", "ED5480CF"), "ED5480CF", "a ninth is ignored");
+  assert.equal(typedCode("https://example.test/remote", "ED"), "ED", "a link without a code doesn't fill the boxes");
 });
 
 test("reads the code back from the link", () => {

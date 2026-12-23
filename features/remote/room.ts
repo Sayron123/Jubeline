@@ -12,6 +12,8 @@ type Opts = {
   code: string;
   /** Called when a player is chosen that can be recognised next time. */
   keep: (want: Want) => void;
+  /** Called each time the channel is closed to this phone. Its pairing may have ended, or only the connection. */
+  shut: () => void;
   now?: () => number;
 };
 
@@ -24,7 +26,7 @@ const PICK: Choice = { is: "pick" };
 export const ASK_MS = 3000;
 
 /** A phone's side of the remote, for useSyncExternalStore: finds its player, follows it and talks to it alone. */
-export function phoneRoom(open: OpenWire, { owner, guest, want: first, code, keep, now = Date.now }: Opts) {
+export function phoneRoom(open: OpenWire, { owner, guest, want: first, code, keep, shut, now = Date.now }: Opts) {
   const watchers = new Set<() => void>();
   const wire = open({ owner, side: "phone", about: { role: "phone", to: "" }, hear, tick, every: HEARTBEAT_MS });
   let room = { ...NO_ROOM, seen: wire.get() };
@@ -49,6 +51,7 @@ export function phoneRoom(open: OpenWire, { owner, guest, want: first, code, kee
   /** Works out the choice again after the channel, the answer or the person changed something. */
   function settle() {
     const seen = wire.get();
+    if (seen.link === "refused" || seen.link === "off") shut();
     // Until we know who is there, the choice and the last song stay as they were.
     if (!seen.met) return show({ seen });
     if (asked) {

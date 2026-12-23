@@ -8,24 +8,31 @@ import { fmtTime } from "@/shared/lib/format";
 import { live } from "@/shared/lib/live";
 import { siteUrl } from "@/shared/lib/site";
 import { Seg } from "@/shared/ui";
-import { pairLink, showCode } from "./code";
+import { pairLink } from "./code";
+import { CodeShown } from "./code-boxes";
 import type { Host } from "./host";
-import { createPairCode, pairedPhones, unpairAll } from "./pair";
+import { codeWasUsed, pairedPhones, showPairCode, unpairAll } from "./pair";
 import Qr from "./qr";
-import { hostStatus } from "./words";
+import { shown, type Shown } from "./shown";
+import { CLAIMED, hostStatus, JOINED } from "./words";
 
 type Props = { auth: Auth; remote: Host };
 type Way = "qr" | "code";
-type Pair = { code: string; expiresAt: number; phones: number };
 
 /** The PC side of the phone remote: shows a QR code or a code to type, and removes paired phones. */
 export default function Phones({ auth, remote }: Props) {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
-  const [pair, setPair] = useState<Pair | null>(null);
   const [asking, setAsking] = useState(false);
   const [way, setWay] = useState<Way>("qr");
   const me = auth.ses?.user.id;
+  // What happened to a code before this panel opened is old news. One that still works is shown again.
+  const [old] = useState(() => {
+    const was = shown.get();
+    return was?.step === "open" && was.expiresAt > Date.now() ? null : was;
+  });
+  const now = useSyncExternalStore(shown.subscribe, shown.get, () => null);
+  const pair = now && now !== old && now.owner === me ? now : null;
 
   // A phone arriving or leaving can change the number of pairings, so it loads them again.
   const pairings = useMemo(
@@ -38,7 +45,7 @@ export default function Phones({ auth, remote }: Props) {
   );
   const paired = useSyncExternalStore(pairings.subscribe, pairings.get, () => undefined) ?? 0;
   const status = hostStatus(remote.linked, remote.phones, remote.waits);
-  const joined = !!pair && remote.phones > pair.phones;
+  const used = pair?.step === "joined" ? remote.phones > 0 && JOINED : pair?.step === "claimed" && CLAIMED;
 
   const connect = async () => {
     const sb = getSupabase();
@@ -46,9 +53,7 @@ export default function Phones({ auth, remote }: Props) {
     setBusy(true);
     setMsg("");
     setAsking(false);
-    const res = await createPairCode(sb);
-    if ("error" in res) setMsg(res.error);
-    else setPair({ ...res, phones: remote.phones });
+    setMsg((await showPairCode(sb)) ?? "");
     setBusy(false);
   };
 
@@ -77,8 +82,14 @@ export default function Phones({ auth, remote }: Props) {
         </p>
       )}
 
-      {pair && !joined ? (
-        <Code key={pair.code} pair={pair} way={way} onWay={setWay} account={!!auth.usr} busy={busy} onNew={connect} onClose={() => setPair(null)} />
+      {used && (
+        <p className="notice" role="status">
+          {used}
+        </p>
+      )}
+
+      {pair?.step === "open" ? (
+        <Code key={pair.code} pair={pair} way={way} onWay={setWay} account={!!auth.usr} busy={busy} onNew={connect} onClose={() => shown.close(pair.code)} />
       ) : (
         <div className="row wrap">
           <button type="button" className="btn solid" onClick={connect} disabled={busy || !auth.ready}>
@@ -117,7 +128,7 @@ export default function Phones({ auth, remote }: Props) {
   );
 }
 
-type CodeProps = { pair: Pair; way: Way; onWay: (way: Way) => void; account: boolean; busy: boolean; onNew: () => void; onClose: () => void };
+type CodeProps = { pair: Shown; way: Way; onWay: (way: Way) => void; account: boolean; busy: boolean; onNew: () => void; onClose: () => void };
 
 /** The panel scrolls, and the code is of no use below its edge. */
 function show(el: HTMLElement | null) {
@@ -128,6 +139,16 @@ function show(el: HTMLElement | null) {
 function Code({ pair, way, onWay, account, busy, onNew, onClose }: CodeProps) {
   const left = pair.expiresAt - useNow(1000);
   const remote = siteUrl("/remote");
+  // The phone tells this player itself, in host.ts. This is for a phone that doesn't get that far.
+  const watch = useMemo(
+    () =>
+      live(async () => {
+        const sb = getSupabase();
+        if (sb && (await codeWasUsed(sb, pair))) shown.claimed(pair.code);
+      }, 5000),
+    [pair],
+  );
+  useSyncExternalStore(watch.subscribe, watch.get, () => undefined);
 
   if (left <= 0)
     return (
@@ -165,9 +186,7 @@ function Code({ pair, way, onWay, account, busy, onNew, onClose }: CodeProps) {
         </>
       ) : (
         <>
-          <p className="pair-code">
-            <span>{showCode(pair.code)}</span>
-          </p>
+          <CodeShown code={pair.code} />
           <p className="hint">
             In Jubeline on your phone, choose <strong>Account</strong>, then <strong>Type code</strong>. Without the app, open{" "}
             <strong>{remote.replace(/^https?:\/\//, "")}</strong>.

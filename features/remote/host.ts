@@ -5,9 +5,9 @@ import { getSupabase } from "@/features/auth/supabase";
 import { oldPhoneWaits, phonesOf, playerDesk } from "./desk";
 import { remoteLink } from "./link";
 import { thisDevice } from "./me";
-import { shownCode } from "./pair";
 import type { Player } from "./players";
 import type { RemoteCmd, RemoteState } from "./protocol";
+import { shown } from "./shown";
 import { NO_LINK, type Link } from "./wire";
 
 type Opts = {
@@ -60,7 +60,8 @@ export function useRemoteHost({ userId, getState, onCmd }: Opts): Host {
         me: { dev: me.dev, name: me.name },
         state: () => now.current.getState(),
         run: (cmd) => now.current.onCmd(cmd),
-        code: shownCode,
+        code: shown.code,
+        onUsed: shown.joined,
       }),
     [owner, me],
   );

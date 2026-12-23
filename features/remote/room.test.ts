@@ -4,6 +4,7 @@ import { playerDesk } from "./desk.ts";
 import { readRoom, type Want } from "./players.ts";
 import { buildState, parseCmd, type RemoteCmd } from "./protocol.ts";
 import { ASK_MS, phoneRoom } from "./room.ts";
+import { codeOnScreen } from "./shown.ts";
 import { HEARS, NO_LINK, type OpenWire, type Seen, type Side } from "./wire.ts";
 
 const track = (title: string) => ({ id: "dQw4w9WgXcQ", title, channel: "Chan", thumb: "" });
@@ -14,6 +15,7 @@ function channel() {
   type End = { key: string; side: Side; hear?: (event: string, payload: unknown) => void; sync: () => void; tick?: () => void };
   const ends = new Set<End>();
   const presence: Record<string, object[]> = {};
+  const banned = new Set<Side>();
   let n = 0;
   const sync = () => [...ends].forEach((end) => end.sync());
   const post = (from: string, event: string, payload: object) => {
@@ -47,6 +49,11 @@ function channel() {
             watchers.forEach((tell) => tell());
           },
         };
+        if (banned.has(side)) {
+          seen = { ...NO_LINK, link: "refused" };
+          changed();
+          return () => {};
+        }
         seen = { ...NO_LINK, link: "on", key: end.key };
         ends.add(end);
         show();
@@ -59,15 +66,17 @@ function channel() {
       },
     };
   };
-  return { open, post, presence, sync, tick: () => [...ends].forEach((end) => end.tick?.()), join: (end: End) => ends.add(end) };
+  return { open, banned, post, presence, sync, tick: () => [...ends].forEach((end) => end.tick?.()), join: (end: End) => ends.add(end) };
 }
 type Channel = ReturnType<typeof channel>;
 
 function newPc(ch: Channel, name: string, code = "") {
   const ran: RemoteCmd[] = [];
-  const desk = playerDesk(ch.open, { owner: "o", me: { dev: name.toLowerCase().padEnd(8, "0"), name }, state: () => playing(name), run: (c) => ran.push(c), code: () => code });
+  const shown = codeOnScreen();
+  if (code) shown.show({ code, expiresAt: 0, owner: "o" });
+  const desk = playerDesk(ch.open, { owner: "o", me: { dev: name.toLowerCase().padEnd(8, "0"), name }, state: () => playing(name), run: (c) => ran.push(c), code: shown.code, onUsed: shown.joined });
   const stop = desk.subscribe(() => {});
-  return { ran, stop, desk };
+  return { ran, stop, desk, shown, step: () => shown.get()?.step };
 }
 
 /** A v0.2.0 player: obeys every `cmd`, tells everyone `state`, and announces only its role. */
@@ -93,9 +102,10 @@ function oldPc(ch: Channel, name: string) {
 
 function phone(ch: Channel, opts: Partial<{ guest: boolean; want: Want; code: string; now: () => number }> = {}) {
   const kept: Want[] = [];
-  const room = phoneRoom(ch.open, { owner: "o", guest: false, want: null, code: "", keep: (w) => kept.push(w), ...opts });
+  let shut = 0;
+  const room = phoneRoom(ch.open, { owner: "o", guest: false, want: null, code: "", keep: (w) => kept.push(w), shut: () => shut++, ...opts });
   const stop = room.subscribe(() => {});
-  return { room, kept, stop, song: () => room.get().state?.track?.title };
+  return { room, kept, stop, shut: () => shut, song: () => room.get().state?.track?.title };
 }
 
 const later = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -246,4 +256,62 @@ test("broken messages are ignored", () => {
     for (const junk of [null, 1, "x", [], {}, { t: "toggle", to: 5 }, { from: {}, code: [] }]) ch.post("x", event, junk as object);
   assert.equal(a.ran.filter((c) => c.t !== "toggle").length, 0);
   assert.equal(p.song(), "Alpha");
+});
+
+test("the PC puts a code away when a phone used it, however many phones it had", () => {
+  const ch = channel();
+  const a = newPc(ch, "Alpha", "AAAA1111");
+  const back = phone(ch, { guest: true, want: { key: "pc-1", dev: "alpha000" } });
+  phone(ch); // one of the account's own phones joins, without a code
+  assert.equal(a.step(), "open", "a phone that didn't use the code leaves it on screen");
+  back.stop();
+  phone(ch, { guest: true, code: "AAAA1111" }); // was connected, leaves and comes back with the code: the count is the same
+  assert.equal(a.step(), "joined");
+});
+
+test("with two PCs open, only the one whose code was used puts it away", () => {
+  const ch = channel();
+  const a = newPc(ch, "Alpha", "AAAA1111");
+  const b = newPc(ch, "Beta", "BBBB2222");
+  phone(ch, { guest: true, code: "BBBB2222" });
+  assert.deepEqual([a.step(), b.step()], ["open", "joined"]);
+});
+
+test("a message with a wrong or no code changes nothing on the PC", () => {
+  const ch = channel();
+  const a = newPc(ch, "Alpha", "AAAA1111");
+  const b = newPc(ch, "Beta");
+  for (const code of ["", "BBBB2222", null, 5, {}, "AAAA111"]) ch.post("x", "who", { code });
+  assert.deepEqual([a.step(), b.step(), a.ran.length], ["open", undefined, 0]);
+});
+
+test("a used code never comes back on screen", () => {
+  const { show, close, claimed, joined, get } = codeOnScreen();
+  const step = () => get()?.step;
+  show({ code: "AAAA1111", expiresAt: 0, owner: "o" });
+  claimed("AAAA1111");
+  assert.equal(step(), "claimed", "used by a phone that hasn't reached this player");
+  joined("AAAA1111");
+  claimed("AAAA1111");
+  close("AAAA1111");
+  assert.equal(step(), "joined");
+  show({ code: "BBBB2222", expiresAt: 0, owner: "o" });
+  joined("AAAA1111");
+  claimed("AAAA1111");
+  assert.equal(step(), "open", "an older code says nothing about this one");
+  close("BBBB2222");
+  joined("BBBB2222");
+  assert.equal(step(), "joined", "a phone that scanned it just before Cancel still connects");
+});
+
+test("the phone hears that its PC's channel is closed to it, but not while it can join", () => {
+  const ch = channel();
+  newPc(ch, "Alpha");
+  const p = phone(ch);
+  assert.equal(p.shut(), 0);
+  p.stop();
+  ch.banned.add("phone");
+  const q = phone(ch);
+  assert.ok(q.shut() > 0);
+  assert.equal(q.room.get().choice.is, "none");
 });
