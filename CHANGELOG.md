@@ -20,6 +20,7 @@
 
 - Gemini keys that start with `AQ.` can be saved. Keys may now hold dots, in the settings form, on the server and in the desktop app.
 - Turning Puff off also turns off AI replies, tone, system voice and the speech URL, which show as off and cannot be changed until Puff is back on. Your choices are kept.
+- The Puff chat has one rounded message bar with the microphone inside it. The round arrow button to send appears only once you have typed something. While Puff works on a reply, three moving dots show in the chat (they stand still with reduced motion).
 
 ### Mascot
 

@@ -820,56 +820,156 @@ html:has(.cut) .dlg::backdrop {
     transform: translateY(8px) scale(0.94);
   }
 }
+/* One rounded bar: the field on the left, its buttons on the right (.chat-tools has room for more). */
 .chat-form {
   display: flex;
   align-items: center;
   flex: none;
-  gap: 6px;
+  gap: 4px;
+  min-height: 40px;
+  padding: 2px 2px 2px 14px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--panel);
+}
+.chat-form:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 0;
 }
 .chat-form input {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
-  padding: 6px 12px;
-  min-height: 38px;
-  border-radius: 19px;
+  min-height: 34px;
+  padding: 0;
+  font-size: 14px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+.chat-tools {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 2px;
 }
 .chat-btn {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   flex: none;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid var(--line);
-  background: var(--panel);
+  border: 0;
+  background: transparent;
   color: var(--text);
 }
 .chat-btn:hover:enabled {
   background: var(--fill);
 }
 .chat-btn.send {
+  background: var(--accent);
+  color: var(--on-accent);
+  animation: send-in 0.15s ease-out both;
+}
+:root[data-theme="light"] .chat-btn.send {
+  /* The light accent is too pale to stand out from a light bar, so use the darker tint. */
   background: var(--tint);
-  color: #17142b;
-  border-color: transparent;
+  color: var(--solid);
+}
+.chat-btn.send:hover:enabled {
+  background: color-mix(in srgb, var(--accent), var(--text) 14%);
+}
+:root[data-theme="light"] .chat-btn.send:hover:enabled {
+  background: color-mix(in srgb, var(--tint), var(--solid) 14%);
 }
 .chat-btn.rec {
-  background: #ff5d6c;
-  color: #fff;
-  border-color: transparent;
+  /* --on-accent is only promised to be readable on --accent. The ring and the filled square tell it from the microphone. */
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: inset 0 0 0 2px var(--on-accent);
   animation: rec-pulse 1.2s ease-in-out infinite;
 }
 .chat-btn:disabled {
   opacity: 0.45;
 }
-@keyframes rec-pulse {
-  50% {
-    box-shadow: 0 0 0 6px #ff5d6c40;
+@keyframes send-in {
+  from {
+    opacity: 0;
+    scale: 0.7;
   }
 }
-:root[data-theme="light"] .chat-btn.send {
-  color: #fff;
+@keyframes rec-pulse {
+  50% {
+    box-shadow:
+      inset 0 0 0 2px var(--on-accent),
+      0 0 0 6px color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+}
+/* Puff is working on a reply: three dots in a Puff bubble. They stand still with reduced motion. */
+.bubble.typing {
+  position: relative;
+  padding: 12px 14px;
+}
+.chat .dots {
+  display: flex;
+  gap: 5px;
+}
+.chat .dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  animation: dot-hop 1.1s ease-in-out infinite;
+}
+.chat .dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.chat .dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes dot-hop {
+  0%,
+  60%,
+  100% {
+    opacity: 0.45;
+    translate: 0 0;
+  }
+  30% {
+    opacity: 1;
+    translate: 0 -4px;
+  }
+}
+.chat .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat .dots i,
+  .chat-btn.send,
+  .chat-btn.rec {
+    animation: none;
+  }
+}
+@media (pointer: coarse) {
+  .chat-form {
+    min-height: 46px;
+    border-radius: 23px;
+  }
+  .chat-form input {
+    min-height: 40px;
+    font-size: 16px; /* a smaller size makes iPhones zoom in */
+  }
+  .chat-btn {
+    width: 40px;
+    height: 40px;
+  }
 }
 body.mini {
   margin: 0;
