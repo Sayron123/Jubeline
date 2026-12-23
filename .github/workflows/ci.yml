@@ -61,4 +61,4 @@ jobs:
           platform=$(sdkmanager --list | awk '$1 ~ /^platforms;android-37(\.0)?$/ { sdk=$1 } END { print sdk }')
           test -n "$platform"
           sdkmanager --install "$platform" "build-tools;37.0.0"
-          sh mobile/android/gradlew --no-daemon -p mobile/android :app:assembleRelease
+          sh mobile/android/gradlew --no-daemon :app:assembleRelease
