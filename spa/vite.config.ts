@@ -1,3 +1,4 @@
+import { rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv } from "vite";
 import { siteOrigin } from "../shared/lib/origin.ts";
@@ -41,6 +42,11 @@ export default defineConfig(({ mode }) => {
       ],
     },
     plugins: [
+      {
+        // Phones don't get the on-device voices, so their apps don't carry the engine.
+        name: "no-pc-voices-on-phones",
+        closeBundle: () => void (mode === "mobile" && rmSync(root + "spa/dist/vendor/kokoro", { recursive: true, force: true })),
+      },
       {
         name: "no-next",
         enforce: "pre",

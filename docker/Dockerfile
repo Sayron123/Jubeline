@@ -1,7 +1,8 @@
 FROM node:24-bookworm-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-COPY scripts/copy-rive-wasm.mjs scripts/
+COPY scripts/copy-vendor.mjs scripts/
+COPY features/puff/kokoro-engine.json features/puff/
 RUN npm ci --no-fund --no-audit
 
 FROM deps AS build

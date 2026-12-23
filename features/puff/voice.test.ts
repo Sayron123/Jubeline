@@ -27,6 +27,8 @@ function setup(o: Partial<VoiceDeps> = {}, voices = [{ name: "David", lang: "en-
       log.asked.push(body);
       return new Response(pcm(20_000));
     },
+    onDevice: async () => new Response(null, { status: 404 }),
+    warmOnDevice: () => {},
     ownServiceUrl: async () => "blob:sound",
     speaker: (onIdle) => {
       const s = { bytes: 0, closed: false, busy: false, finish: () => ((s.busy = false), onIdle()) };
@@ -209,4 +211,65 @@ test("the person's own speech service wins, stops on request, and its failure is
   const heard = slow.voice.speak(line({ ownService: "https://voice.test/say" }));
   slow.voice.stop();
   assert.equal(await heard, "stopped");
+});
+
+const HEART = "kokoro:af_heart";
+
+test("an on-device voice plays what this device makes, and never asks Google", async () => {
+  const made: { text: string; voice: string }[] = [];
+  let warmed = 0;
+  const { voice, log, speakers } = setup({
+    warmOnDevice: () => warmed++,
+    onDevice: async (body) => (made.push(body), new Response(pcm(20_000))),
+  });
+  voice.prepare(line({ voice: HEART }));
+  assert.equal(warmed, 1);
+  const heard = voice.speak(line({ voice: HEART, lang: "en" }));
+  await tick();
+  speakers[0].finish();
+  assert.equal(await heard, "natural");
+  assert.equal(speakers.length, 1);
+  assert.deepEqual(made, [{ text: "Hello there.", voice: "af_heart" }]);
+  assert.equal(log.asked.length, 0);
+  assert.deepEqual(log.spoken, []);
+});
+
+test("a choice synced to a device without the download, a failure and a slow start use the device voice", async () => {
+  let asked = 0;
+  const missing = setup({ onDevice: async () => (asked++, new Response(null, { status: 404 })) });
+  assert.equal(await missing.voice.speak(line({ voice: HEART })), "device");
+  assert.deepEqual(missing.log.spoken, ["aria: Hello there."]);
+  // No rest: the next reply must use the voices as soon as they are downloaded.
+  assert.equal(await missing.voice.speak(line({ voice: HEART })), "device");
+  assert.equal(asked, 2);
+  const broken = setup({ onDevice: async () => Promise.reject(new Error("out of memory")) });
+  assert.equal(await broken.voice.speak(line({ voice: HEART })), "device");
+  const slow = setup({ onDeviceFirstSoundMs: 10, onDevice: async (_, signal) => feed(signal).res });
+  assert.equal(await slow.voice.speak(line({ voice: HEART })), "device");
+  assert.ok([missing, broken, slow].every((s) => s.speakers.every((p) => p.closed) && s.log.asked.length === 0));
+});
+
+test("stopping an on-device reply ends it, and no other voice takes over", async () => {
+  let asked!: AbortSignal;
+  const { voice, log, speakers } = setup({ onDevice: async (_, signal) => feed((asked = signal)).res });
+  const heard = voice.speak(line({ voice: HEART }));
+  await tick();
+  voice.stop();
+  assert.equal(await heard, "stopped");
+  assert.equal(asked.aborted, true);
+  assert.deepEqual(log.spoken, []);
+  assert.ok(speakers.every((s) => s.closed));
+});
+
+test("a language the on-device voices can't speak goes to the device voice without loading them", async () => {
+  let used = 0;
+  const { voice, log, speakers } = setup(
+    { onDevice: async () => (used++, new Response(pcm(20_000))), warmOnDevice: () => used++ },
+    [{ name: "Angelo", lang: "fil-PH", voiceURI: "angelo" }, { name: "David", lang: "en-US", voiceURI: "david" }],
+  );
+  voice.prepare(line({ voice: HEART, lang: "fil" }));
+  assert.equal(await voice.speak(line({ voice: HEART, lang: "fil" })), "device");
+  assert.deepEqual(log.spoken, ["angelo: Hello there."]);
+  assert.equal(used, 0);
+  assert.equal(speakers.length, 0);
 });

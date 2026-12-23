@@ -9,6 +9,7 @@ import { api } from "@/shared/lib/site";
 import { openSpeaker, toBase64 } from "./audio";
 import { askOwn, hearOwn, readSearch, testOwn, type OwnDeps, type Recording } from "./own";
 import { PuffError } from "./own-call";
+import { kokoroSpeech, warmKokoro } from "./kokoro";
 import { makeVoice } from "./voice";
 
 const SEARCH_TIMEOUT_MS = 15_000;
@@ -62,6 +63,8 @@ const speaking = makeVoice({
       body: JSON.stringify(body),
       signal,
     }),
+  onDevice: kokoroSpeech,
+  warmOnDevice: warmKokoro,
   ownServiceUrl: async ({ text, lang, url }, signal) => {
     const res = await fetch(url, {
       method: "POST",

@@ -32,6 +32,12 @@ Live audio goes straight from your device to Google Gemini. See [Privacy](/priva
 
 Choose a tone and **Puff's voice** in **Settings → AI**, then press **Try it** to hear a sample. The voices marked “natural” sound most like a person. They show when the site owner turned them on, or when you add your own Gemini key. Google gets the text of each reply to read it aloud. When a natural voice can't answer, or its limit for the day is used up, Puff uses the best voice on your device for that reply. Below the natural voices are your device's own voices, with the best ones for your language first.
 
+### Free voices on your PC
+
+On a Windows, Mac or Linux computer you can download three natural English voices: Heart, Bella and Michael. Go to **Settings → AI**, press **Download** under **Puff's voice**, then choose one and press **Try it**. The download is about 94 MB in the desktop app and 128 MB in a browser, and it happens only when you press the button. After that the voices are free, work offline and send nothing anywhere to read a reply aloud. **Delete download** frees the space.
+
+While a voice is loaded it uses about 600 MB of memory, which is freed after a few quiet minutes. The first reply after a pause takes a few seconds longer to start. If a voice can't answer in time, or your language in **Settings → General** is not English, Puff uses the best voice on your device. With Auto-detect, replies in another language are read with an English accent, so choose your language there. Phones don't have these voices. The voices are [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M).
+
 Puff stops talking when a new reply comes, when you close the chat, turn Puff off or start a voice chat.
 
 If you configure a custom speech service, use an endpoint you trust with Puff’s replies. Use HTTPS or a local loopback address without credentials or query parameters. The endpoint receives a JSON POST containing `text` and `lang` and must return audio. It is used instead of Puff's voice. Clear the address and set **Puff's voice** to Off to keep Puff silent. Turn Puff off in **Settings → AI** to switch off its chat, AI replies and voice together. Your tone and voice choices wait for you. If a song you ask for is already in the queue, Puff says so and does not add it twice.

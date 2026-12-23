@@ -5,7 +5,7 @@
 !shared/**
 !content/**
 !public/**
-!scripts/copy-rive-wasm.mjs
+!scripts/copy-vendor.mjs
 !package.json
 !package-lock.json
 !next.config.ts

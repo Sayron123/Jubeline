@@ -54,6 +54,8 @@ Live voice chat with Puff is off unless you set `PUFF_LIVE=1`. The app then gets
 
 Google can also read Puff's replies aloud in a natural voice. This is off unless you set `PUFF_VOICE=1`, and people with their own Gemini key can use it either way. Defaults: 100 replies per day in all, 30 per account and 10 per guest network. See [environment variables](content/docs/env.md#natural-voices).
 
+On a PC, people can also download free Kokoro voices that run on their own device (WebAssembly, no server cost). The model comes from a fixed Hugging Face revision and is checked by size and hash. The engine files are copied to `public/vendor/` by `npm install`, so nothing is loaded from a CDN. See the [license page](app/%28site%29/license/page.tsx) for what they are made from.
+
 Puff supports basic playback commands without a model. With Gemini enabled, messages or up to 60 seconds of recorded audio and the player context may go to Google. Free-tier data may be reviewed. People can also use their own Anthropic key or an OpenAI-compatible service. The app calls it straight from the device, and playlists work when the model supports tools. Voice input goes straight to OpenAI or Groq. With Anthropic, Gemini writes down the recording. It is off with other services. The custom speech endpoint accepts a JSON POST with `text` and `lang` and returns audio. Both endpoints must allow the origin Jubeline runs on: the web address, or `https://tauri.localhost` (Windows) and `tauri://localhost` (macOS) in the desktop app. Read the [Puff guide](content/docs/puff.md), [settings guide](content/docs/settings.md) and [shortcuts](content/docs/shortcuts.md).
 
 ## Docker

@@ -1,0 +1,14 @@
+{
+  "version": "1.31.1-0.2.0",
+  "files": {
+    "ort.wasm.min.mjs": 53725,
+    "ort-wasm-simd-threaded.mjs": 24738,
+    "ort-wasm-simd-threaded.wasm": 14848852,
+    "g2p/spacy-tokenizer.json": 79986,
+    "g2p/tagger.json": 9585015,
+    "g2p/us_gold.json": 3000469,
+    "g2p/us_silver.json": 3099517,
+    "g2p/bart-us.json": 4710,
+    "g2p/bart-us.bin": 3006204
+  }
+}

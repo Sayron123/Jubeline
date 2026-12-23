@@ -13,10 +13,26 @@ self.addEventListener("activate", (ev) => {
   );
 });
 
+// The voice engine is saved by the Download button in Settings, so that it works offline. An update moves it to
+// a new path, and the new files join the download here.
+async function voiceEngine(req) {
+  const saved = await caches.match(req);
+  if (saved) return saved;
+  const res = await fetch(req);
+  const download = (await caches.keys()).find((k) => k.startsWith("jubeline-kokoro-"));
+  if (download && res.ok) {
+    const copy = res.clone();
+    caches.open(download).then((c) => c.put(req, copy)).catch(() => {});
+  }
+  return res;
+}
+
 self.addEventListener("fetch", (ev) => {
   const req = ev.request;
-  if (req.method !== "GET" || req.mode !== "navigate") return;
-  const { pathname } = new URL(req.url);
+  if (req.method !== "GET") return;
+  const { origin, pathname } = new URL(req.url);
+  if (origin === self.location.origin && pathname.startsWith("/vendor/kokoro/")) return ev.respondWith(voiceEngine(req));
+  if (req.mode !== "navigate") return;
   if (pathname.startsWith("/auth/")) return; // holds a sign-in code, so it must not open the player when offline
   const isHome = pathname === "/player";
   ev.respondWith(
