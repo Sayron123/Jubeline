@@ -152,7 +152,7 @@ export async function POST(req: Request) {
           call: (b) => callGemini(own, who, b),
           search: async (q) => {
             const r = await searchTracks(q, who, yt);
-            return r.ok ? { ok: true, results: r.results } : { ok: false, reason: r.reason };
+            return r.ok ? { ok: true, results: r.results, cached: r.cached } : { ok: false, reason: r.reason };
           },
         },
         audio ?? undefined,

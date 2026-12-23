@@ -908,6 +908,71 @@ html:has(.cut) .dlg::backdrop {
       0 0 0 6px color-mix(in srgb, var(--accent) 40%, transparent);
   }
 }
+/* A playlist Puff suggests: rename, remove songs, then Save or Cancel. */
+.bubble.card {
+  width: 100%;
+  max-width: 100%;
+  padding: 10px;
+}
+.plist-card {
+  display: grid;
+  gap: 8px;
+}
+.plist-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.plist-card-head .inp {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.plist-card-sub,
+.plist-card-end {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.plist-card-end {
+  font-size: inherit;
+  color: inherit;
+}
+.plist-card-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plist-card-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0 2px 4px;
+  border-radius: 8px;
+}
+.plist-card-list li:hover {
+  background: var(--fill);
+}
+.plist-card-song {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+.plist-card-song b,
+.plist-card-song small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.plist-card-song b {
+  font-weight: 500;
+}
+.plist-card-song small {
+  color: var(--muted);
+}
 /* Puff is working on a reply: three dots in a Puff bubble. They stand still with reduced motion. */
 .bubble.typing {
   position: relative;

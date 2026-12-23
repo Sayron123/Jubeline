@@ -6,6 +6,12 @@ Select the mascot above the player to chat. Try **next**, **pause**, **resume**,
 
 Make sure **AI replies** is on in **Settings → AI** and try “Find some quiet piano for reading.” Puff can search YouTube and act on the results. A single request may take several Gemini calls. If Puff rests, use the simple commands or paste a link into search.
 
+## Ask for a playlist
+
+With AI on, ask “Make me a 90s rock playlist” or “A playlist for a rainy evening.” Puff shows the playlist as a card in the chat. Rename it, remove songs you don't want, then press **Save**. Nothing is saved until you do, and **Cancel** drops it. Puff never changes a playlist you already have: if the name is taken, it saves as “90s Rock (2)”. The saved playlist works like any other, offline, synced and as a folder.
+
+Searches are scarce, so one request makes at most two real searches and uses up to 10 songs from each. A cached search costs nothing. When searches are used up, or few songs turn up, Puff says so and offers what it found.
+
 ## Talk to Puff
 
 Choose your microphone in **Settings → General**. With AI on, press the microphone, allow access and speak. Your words land in the chat box so you can edit them before you send them. The round arrow button appears once there is text, and Enter sends too. Press Stop to finish early. Recording stops after 60 seconds or when you go quiet.

@@ -20,6 +20,27 @@ export function makeList(name: string, tracks: Track[] = [], now = Date.now()): 
 }
 
 /**
+ * A name no live playlist uses, compared without case. A taken name gets " (2)", " (3)" and so on,
+ * shortened so it stays within 60 characters. Deleted playlists do not hold their names.
+ */
+export function freeName(all: Plist[], name: string): string {
+  const base = name.trim().slice(0, 60) || "Untitled";
+  const taken = new Set(all.filter((p) => !p.deleted).map((p) => p.name.trim().toLowerCase()));
+  if (!taken.has(base.toLowerCase())) return base;
+  for (let n = 2; ; n++) {
+    const tail = ` (${n})`;
+    const next = base.slice(0, 60 - tail.length).trimEnd() + tail;
+    if (!taken.has(next.toLowerCase())) return next;
+  }
+}
+
+/** Adds a new playlist under a free name. Existing playlists are never changed. */
+export function addNewList(all: Plist[], name: string, tracks: Track[], now = Date.now()): { all: Plist[]; made: Plist } {
+  const made = makeList(freeName(all, name), tracks, now);
+  return { all: [...all, made], made };
+}
+
+/**
  * Changes one playlist and stamps it for sync. The stamp always goes up, because sync keeps
  * the newest copy: with a clock behind another device's, the change would otherwise be lost.
  */
