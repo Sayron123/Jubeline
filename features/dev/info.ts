@@ -1,21 +1,12 @@
+import { osOf, type Os } from "@/shared/lib/device";
 import { desktop } from "./bridge";
+
+const NAMES: Partial<Record<Os, string>> = { iPhone: "iOS", iPad: "iOS", Mac: "macOS", Chromebook: "ChromeOS" };
 
 export function info() {
   const ua = navigator.userAgent;
-  const platform =
-    /iPad|iPhone|iPod/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1)
-      ? "iOS"
-      : /Android/.test(ua)
-        ? "Android"
-        : /Windows/.test(ua)
-          ? "Windows"
-          : /Mac/.test(ua)
-            ? "macOS"
-            : /CrOS/.test(ua)
-              ? "ChromeOS"
-              : /Linux/.test(ua)
-                ? "Linux"
-                : "Unknown";
+  const os = osOf(ua, navigator.maxTouchPoints);
+  const platform = os ? (NAMES[os] ?? os) : "Unknown";
   const name = desktop()
     ? "Jubeline desktop"
     : /Edg/.test(ua)

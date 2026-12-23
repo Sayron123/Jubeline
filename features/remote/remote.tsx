@@ -1,39 +1,48 @@
 "use client";
 
-import { useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
-import { ListPlus, Pause, Play, Repeat, Repeat1, Search, Shuffle, SkipBack, SkipForward, Volume2 } from "lucide-react";
+import { useMemo, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { ArrowLeft, ListPlus, Pause, Play, Repeat, Repeat1, Search, Shuffle, SkipBack, SkipForward, Volume2 } from "lucide-react";
 import { useAuth } from "@/features/auth/auth";
 import SignInForm, { NewPasswordForm } from "@/features/auth/form";
 import { authHeaders } from "@/features/auth/headers";
 import { getSupabase } from "@/features/auth/supabase";
+import { useDesktop } from "@/features/dev/bridge";
 import { useNow } from "@/shared/hooks/clock";
 import { fmtTime } from "@/shared/lib/format";
 import { live } from "@/shared/lib/live";
 import { isOnline } from "@/shared/lib/problem";
-import { api } from "@/shared/lib/site";
+import { api, inApp } from "@/shared/lib/site";
 import type { Track } from "@/shared/lib/types";
+import { Link } from "@/shared/nav";
 import { Icn } from "@/shared/ui";
 import Brand from "@/shared/ui/brand";
+import { canScan } from "./camera";
 import { parseCode } from "./code";
-import { NO_LINK, remoteLink } from "./link";
-import { claimPairCode, leavePc, pairedOwner } from "./pair";
-import { parseState, pcOffline, type RemoteCmd, type RemoteState } from "./protocol";
-import { forgetScan, useScan } from "./scan";
+import { connect, last, useLast } from "./connect";
+import { useScanner } from "./control";
+import { ownerOf, type Last } from "./last";
+import { remoteLink } from "./link";
+import { leavePc, pairedOwner } from "./pair";
+import { pcOffline } from "./protocol";
+import { NO_ROOM, phoneRoom } from "./room";
+import { closeCodeForm, openCodeForm, useCodeForm } from "./scan";
 import { phoneStatus, type Status } from "./words";
 
 export default function RemoteApp() {
   const auth = useAuth();
-  const scanned = useScan();
+  const { code: scanned, open: form } = useCodeForm();
   const [typed, setTyped] = useState({ over: "", text: "" });
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
-  const [claimed, setClaimed] = useState<{ me: string; owner: string } | null>(null);
+  const chosen = useLast();
+  const scanner = useScanner(closeCodeForm);
 
   // The form shows how a sign-in is going, so it must not stay folded then.
   const news = !!auth.problem || !!auth.browser.problem || auth.browser.step !== "idle";
   const user = auth.ses?.user;
   const me = user?.id;
+  const anon = !!user?.is_anonymous;
   const saved = useMemo(
     () =>
       live(async () => {
@@ -50,21 +59,19 @@ export default function RemoteApp() {
 
   const pair = async (e: FormEvent) => {
     e.preventDefault();
-    const sb = getSupabase();
-    if (!sb || busy || !code) return;
+    if (busy || scanner.busy || !code) return;
     setBusy(true);
     setMsg("");
-    const res = await claimPairCode(sb, code);
-    if ("error" in res) setMsg(res.error);
+    const err = await connect(code);
+    if (err) setMsg(err);
     else {
-      setClaimed(res);
       setTyped({ over: "", text: "" });
-      forgetScan();
+      closeCodeForm();
     }
     setBusy(false);
   };
 
-  if (!auth.ready || (!found && !busy)) return <Shell><p className="hint" role="status">Loading…</p></Shell>;
+  if (!auth.ready || (!found && !busy && !scanner.busy)) return <Shell><p className="hint" role="status">Loading…</p></Shell>;
 
   if (!auth.configured)
     return (
@@ -73,10 +80,8 @@ export default function RemoteApp() {
       </Shell>
     );
 
-  // A paired PC wins over the phone's own account, since pairing was the later choice.
-  const paired = (claimed?.me === me ? claimed?.owner : undefined) ?? (found && "owner" in found ? found.owner : null);
-  const owner = paired ?? (user && !user.is_anonymous ? me : null);
-  const byCode = !!user?.is_anonymous || (!!paired && paired !== me);
+  const owner = ownerOf(chosen, { me, guest: anon, paired: found && "owner" in found ? found.owner : null });
+  const byCode = anon || owner !== me;
 
   const disconnect = async () => {
     const sb = getSupabase();
@@ -84,10 +89,10 @@ export default function RemoteApp() {
     setBusy(true);
     setMsg("");
     const left = byCode && (await leavePc(sb, me));
-    if (!byCode || user?.is_anonymous) await auth.signOut();
+    if (!byCode || anon) await auth.signOut();
     else if (!left) setMsg("Couldn't disconnect. On your PC, choose Remove paired phones.");
-    if (left || !byCode || user?.is_anonymous) {
-      setClaimed(null);
+    if (left || !byCode || anon) {
+      last.clear();
       saved.set({ owner: null });
     }
     setBusy(false);
@@ -105,21 +110,35 @@ export default function RemoteApp() {
       </Shell>
     );
 
-  if (owner && !scanned)
+  if (me && owner && !form) {
+    const mine = chosen?.me === me && chosen.owner === owner ? chosen : null;
     return (
-      <Controller key={owner} owner={owner}>
+      <Controller key={`${owner}-${mine?.turn ?? 0}`} me={me} owner={owner} guest={byCode} chosen={mine}>
         {msg && <p className="notice" role="status">{msg}</p>}
-        <button type="button" className="link-btn" onClick={disconnect} disabled={busy}>
-          {byCode ? "Disconnect this phone" : "Sign out of this phone"}
+        <button type="button" className="link-btn" onClick={openCodeForm} disabled={busy}>
+          Connect with a code
         </button>
+        {/* In the app, signing out belongs in Settings: it signs out the whole app. */}
+        {(byCode || !inApp) && (
+          <button type="button" className="link-btn" onClick={disconnect} disabled={busy}>
+            {byCode ? "Disconnect this phone" : "Sign out of this phone"}
+          </button>
+        )}
       </Controller>
     );
+  }
 
   return (
     <Shell>
       <section className="side panel r-connect" aria-label="Connect to your PC">
         <h2 className="r-h">Connect to your PC</h2>
         {auth.recovering && <NewPasswordForm auth={auth} />}
+        {canScan() && (
+          <button type="button" className="btn solid block" onClick={scanner.scan} disabled={busy || scanner.busy}>
+            {scanner.busy ? "Connecting…" : "Scan QR"}
+          </button>
+        )}
+        {scanner.msg && <p className="notice" role="status">{scanner.msg}</p>}
         <form onSubmit={pair} className="panel">
           <label htmlFor="code">Code from your PC</label>
           <input
@@ -135,18 +154,18 @@ export default function RemoteApp() {
             spellCheck={false}
             maxLength={200} // room for a pasted link
           />
-          <button type="submit" className="btn primary block" disabled={busy || !code}>
+          <button type="submit" className="btn primary block" disabled={busy || scanner.busy || !code}>
             {busy ? "Connecting…" : "Connect"}
           </button>
           {msg && <p className="notice" role="status">{msg}</p>}
           <p id="code-help" className="hint">
             {scanned && scanned === code
               ? "The code is filled in. Tap Connect to control that PC."
-              : "On your PC, open the player, choose Account, then Connect a phone. Scan the picture or type the 8 characters here."}
+              : "On your PC, open the player, choose Account, then Connect a phone and Code. Type the 8 characters here."}
           </p>
         </form>
         {owner ? (
-          <button type="button" className="link-btn" onClick={forgetScan}>
+          <button type="button" className="link-btn" onClick={closeCodeForm}>
             Not now
           </button>
         ) : (
@@ -164,9 +183,15 @@ export default function RemoteApp() {
 }
 
 function Shell({ status, children }: { status?: Status; children: ReactNode }) {
+  const native = useDesktop(); // the desktop app has its own way back in the window's bar
   return (
     <main className="app remote">
       <header className="top">
+        {!native && (
+          <Link href="/player" className="r-back">
+            <Icn icon={ArrowLeft} /> Player
+          </Link>
+        )}
         <h1 aria-label="Jubeline remote">
           <Brand />
         </h1>
@@ -185,34 +210,34 @@ function Shell({ status, children }: { status?: Status; children: ReactNode }) {
 const NEXT_REPEAT = { off: "all", all: "one", one: "off" } as const;
 const REPEAT_NAME = { off: "Repeat is off", all: "Repeating the queue", one: "Repeating this song" };
 
-function Controller({ owner, children }: { owner: string; children: ReactNode }) {
-  const [state, setState] = useState<RemoteState | null>(null);
+type ControllerProps = { me: string; owner: string; guest: boolean; chosen: Last | null; children: ReactNode };
+
+function Controller({ me, owner, guest, chosen, children }: ControllerProps) {
   const [seeking, setSeeking] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [found, setFound] = useState<Track[]>([]);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const known = useRef(false);
+  // Only the choice this screen was opened with counts. The room follows the PC from there, and a new choice
+  // starts a new screen.
+  const [start] = useState(chosen);
 
-  const link = useMemo(() => {
-    const link = remoteLink({
-      owner,
-      side: "phone",
-      greet: () => known.current || link.send({ t: "hello" } satisfies RemoteCmd),
-      hear(payload) {
-        const next = parseState(payload);
-        if (!next) return;
-        known.current = true;
-        setState(next);
-      },
-    });
-    return link;
-  }, [owner]);
-  const seen = useSyncExternalStore(link.subscribe, link.get, () => NO_LINK);
-  const send = (cmd: RemoteCmd) => link.send(cmd);
+  const room = useMemo(
+    () =>
+      phoneRoom(remoteLink, {
+        owner,
+        guest,
+        want: start?.want ?? null,
+        code: start?.code ?? "",
+        keep: (want) => last.keep(me, owner, want),
+      }),
+    [me, owner, guest, start],
+  );
+  const { seen, choice, offers, state } = useSyncExternalStore(room.subscribe, room.get, () => NO_ROOM);
+  const send = room.send;
 
   const now = useNow(500);
-  const status = phoneStatus(seen, !pcOffline(state?.at ?? null, now), isOnline());
+  const status = phoneStatus(seen, choice.is, !pcOffline(state?.at ?? null, now), isOnline());
   const off = !status.ok;
 
   const search = async (e: FormEvent) => {
@@ -247,6 +272,26 @@ function Controller({ owner, children }: { owner: string; children: ReactNode })
 
   return (
     <Shell status={status}>
+      {offers.length > 0 && (
+        <section className="r-pcs panel" aria-label="Choose a PC">
+          <h2 className="r-h">Choose a PC</h2>
+          {offers.map((pc) => (
+            <button key={pc.key} type="button" className="btn block" onClick={() => room.pick(pc)}>
+              {pc.name}
+            </button>
+          ))}
+        </section>
+      )}
+      {choice.is === "player" && (
+        <p className="r-pc">
+          Controlling <strong>{choice.player.name}</strong>
+          {!guest && seen.players.length > 1 && (
+            <button type="button" className="link-btn" onClick={room.change}>
+              Change
+            </button>
+          )}
+        </p>
+      )}
       <div className="layout r-layout">
         <section className="now" aria-label="Now playing">
           <div className="r-art">{s?.track?.thumb && <img src={s.track.thumb} alt="" />}</div>
@@ -301,7 +346,7 @@ function Controller({ owner, children }: { owner: string; children: ReactNode })
               disabled={off}
               onChange={(e) => {
                 const volume = Number(e.target.value);
-                setState((prev) => prev && { ...prev, volume });
+                room.guess({ volume });
                 send({ t: "volume", set: volume });
               }}
             />

@@ -22,7 +22,8 @@ import { Finder, SearchForm, useSearch } from "@/features/queue/search";
 import { EMPTY, load, save } from "@/features/player/lib/storage";
 import type { HistoryItem, Like, Plist, RepeatMode, Track } from "@/shared/lib/types";
 import { useAuth } from "@/features/auth/auth";
-import { useRemoteHost } from "@/features/remote/host";
+import { AskPc } from "@/features/remote/control";
+import { usePcs, useRemoteHost } from "@/features/remote/host";
 import { useSync } from "@/features/plist/use-sync";
 import type { MascotState } from "@/features/mas/prefs";
 import { away, useAway } from "../hooks/away";
@@ -655,6 +656,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       buildState({ playing, queue: q, current: cur, time, duration, volume: vol, shuffle: shf, repeat: rep }),
     onCmd: runRemote,
   });
+  const pcs = usePcs(auth.usr?.id ?? null);
   const mini = useMiniWindow();
 
   const songs: SongActions = {
@@ -963,6 +965,8 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                   onSyncNow={() => void sync.syncNow()}
                   onSignOut={() => void signOut()}
                   remote={remote}
+                  pcs={pcs}
+                  playing={playing}
                   mini={
                     native
                       ? { supported: true, open: false, error: "", onOpen: () => shrink(true), onClose: () => {} }
@@ -1273,6 +1277,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
           </div>
         )}
       </div>
+      {!small && <AskPc me={auth.usr?.id} pcs={pcs} playing={playing} />}
     </main>
   );
 }

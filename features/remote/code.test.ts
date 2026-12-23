@@ -34,3 +34,10 @@ test("ignores other fragments and broken links", () => {
 test("the link fits a small QR code", () => {
   assert.ok(encode(pairLink("https://jubeline.vercel.app/remote", "ED5480CF"), { ecc: "M", border: 0 }).size <= 33);
 });
+
+test("other QR codes are not taken for a pairing code", () => {
+  const other = ["https://example.test/", "https://example.test/ED5480CF", "WIFI:S:home;T:WPA;P:secret12;;", "javascript:alert(1)", "otpauth://totp/x?secret=ED5480CF", "BEGIN:VCARD"];
+  for (const text of other) assert.equal(parseCode(text), null, text);
+  // Another site's link gives at most a code, which only counts if our own database knows it. The address is never opened.
+  assert.equal(parseCode("https://evil.test/remote#pair=ED5480CF"), "ED5480CF");
+});

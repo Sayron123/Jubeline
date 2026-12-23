@@ -350,6 +350,54 @@ a.tool:hover,
 .update-note progress {
   width: 100%;
 }
+/* The phone's remote: open PCs in the Account tab, and the pop-up about one. */
+.pc {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+.pc span {
+  overflow-wrap: anywhere;
+}
+.pc small,
+.ask-pc small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.ask-pc {
+  position: fixed;
+  z-index: 20;
+  inset: auto 12px max(12px, env(safe-area-inset-bottom));
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--solid);
+  box-shadow: 0 10px 34px #0006;
+}
+.ask-pc p {
+  margin: 0 0 10px;
+  font-weight: 600;
+}
+.ask-pc small {
+  margin-top: 3px;
+  font-weight: 400;
+}
+.ask-pc div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ask-pc .btn {
+  flex: 1 1 auto;
+  min-height: 44px;
+}
 .stack .btn,
 .stack .row input:not([type="checkbox"]) {
   font-size: 13px;
