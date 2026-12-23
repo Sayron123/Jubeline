@@ -66,11 +66,11 @@ export default function Phones({ auth, remote }: Props) {
   };
 
   return (
-    <section aria-label="Phone remote" className="panel">
-      <h3 className="r-h">Phone remote</h3>
-      <p className="hint">Control the music on this PC from your phone.</p>
+    <section aria-label="Phone remote" className="card">
+      <h3>Phone remote</h3>
+      {!status && <p className="card-state card-dot">No phone connected yet</p>}
       {status && (
-        <p className="hint" role="status">
+        <p className="card-state card-dot" data-on={remote.phones > 0 || undefined} role="status">
           {status}
         </p>
       )}
@@ -90,16 +90,17 @@ export default function Phones({ auth, remote }: Props) {
       {pair?.step === "open" ? (
         <Code key={pair.code} pair={pair} way={way} onWay={setWay} account={!!auth.usr} busy={busy} onNew={connect} onClose={() => shown.dismiss(pair.code)} />
       ) : (
-        <div className="row wrap">
+        <>
           <button type="button" className="btn solid" onClick={connect} disabled={busy || !auth.ready}>
             {busy ? "Getting a code…" : remote.phones ? "Connect another phone" : "Connect a phone"}
           </button>
+          <p className="hint">Use your phone to control the music on this PC.</p>
           {paired > 0 && !asking && (
-            <button type="button" className="btn" onClick={() => setAsking(true)}>
+            <button type="button" className="link-btn" onClick={() => setAsking(true)}>
               Remove paired phones
             </button>
           )}
-        </div>
+        </>
       )}
 
       {asking && paired > 0 && (
@@ -109,7 +110,7 @@ export default function Phones({ auth, remote }: Props) {
             code to connect again.
           </p>
           <div className="row wrap">
-            <button type="button" className="btn solid" onClick={remove}>
+            <button type="button" className="btn" onClick={remove}>
               Remove
             </button>
             <button type="button" className="btn" onClick={() => setAsking(false)}>
@@ -192,7 +193,7 @@ function Code({ pair, way, onWay, account, busy, onNew, onClose }: CodeProps) {
         </>
       )}
       <small className="pair-left">Works once. Runs out in {fmtTime(left / 1000)}.</small>
-      {account && <p className="hint">A phone that is signed in to your account needs no code.</p>}
+      {account && <p className="hint">A phone signed in to your account needs no code.</p>}
       <div className="row wrap">
         <button type="button" className="btn" onClick={onClose}>
           Cancel

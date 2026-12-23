@@ -954,11 +954,6 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               </div>
 
               {tab === "account" && (
-                <div className="row wrap">
-                  <InstallButton />
-                </div>
-              )}
-              {tab === "account" && (
                 <AccountPanel
                   auth={auth}
                   sync={sync.status}
@@ -979,6 +974,11 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                         }
                   }
                 />
+              )}
+              {tab === "account" && (
+                <div className="row wrap">
+                  <InstallButton />
+                </div>
               )}
 
               {tab === "likes" && (
