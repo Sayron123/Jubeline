@@ -1,5 +1,6 @@
 import type { Problem } from "@/shared/lib/problem";
-import type { Seen } from "./link";
+import type { Choice } from "./players";
+import type { Link, Seen } from "./wire";
 
 /** Why a pairing step failed. */
 export const PAIR_TEXT: Record<Problem, string> = {
@@ -14,6 +15,11 @@ export const PAIR_TEXT: Record<Problem, string> = {
 export const NO_GUESTS = "Connecting with a code isn't available yet. Sign in with the same account on your PC and phone instead.";
 export const SIGN_IN_FIRST = "Sign in on this PC first, then connect your phone.";
 
+export const NOT_A_CODE = "That isn't a Jubeline code. Scan the one your PC shows under Account, Connect a phone.";
+export const NO_CAMERA = "Jubeline can't use the camera. Allow it in your phone's settings, or type the code instead.";
+export const SCAN_FAILED = "The scanner didn't work. Try again, or type the code instead.";
+export const MUSIC_STOPS = "The music on this phone stops when the remote opens.";
+
 /** Answers from claim_pair_code(). */
 export const CLAIM_TEXT: Record<string, string> = {
   invalid: "That code is wrong or has run out. Get a new one on your PC.",
@@ -22,24 +28,40 @@ export const CLAIM_TEXT: Record<string, string> = {
 
 export type Status = { ok: boolean; label: string; help?: string };
 
+/** Why the phone controls nothing, for each choice that is not a player. */
+const NO_PLAYER: Record<Exclude<Choice["is"], "player">, Status> = {
+  none: { ok: false, label: "PC not found", help: "Open the Jubeline player on your PC and keep it open." },
+  gone: { ok: false, label: "PC not found", help: "The PC you used last isn't open. Open the Jubeline player on it and keep it open." },
+  pick: { ok: false, label: "Choose a PC" },
+  ask: { ok: false, label: "Connecting…" },
+  code: { ok: false, label: "Not connected", help: "More than one Jubeline player is open. Get a new code on the PC you want to control." },
+  old: {
+    ok: false,
+    label: "Not connected",
+    help: "An older Jubeline is open, and this phone can't tell which PC is which. Update Jubeline on your PCs, or keep only one open.",
+  },
+};
+
 /** What the phone says about its connection. `fresh` is whether the PC was heard from in the last few seconds. */
-export function phoneStatus({ link, peers, met }: Seen, fresh: boolean, online: boolean): Status {
+export function phoneStatus({ link, met }: Pick<Seen, "link" | "met">, is: Choice["is"], fresh: boolean, online: boolean): Status {
   if (!online) return { ok: false, label: "No internet", help: "This phone is offline. The remote comes back when it reconnects." };
   if (link === "refused") return { ok: false, label: "Not connected", help: "This phone isn't allowed to control that PC right now." };
   if (link === "error") return { ok: false, label: "Not connected", help: "Can't connect right now. Trying again…" };
   if (link === "off") return { ok: false, label: "Not connected", help: "The connection closed. Reload this page to connect again." };
   if (link === "connecting" || !met) return { ok: false, label: "Connecting…" };
-  if (fresh) return { ok: true, label: "Connected" };
-  return peers
-    ? { ok: false, label: "Connecting…" }
-    : { ok: false, label: "PC not found", help: "Open the Jubeline player on your PC and keep it open." };
+  if (is !== "player") return NO_PLAYER[is];
+  return fresh ? { ok: true, label: "Connected" } : { ok: false, label: "Connecting…" };
 }
 
-/** What the PC says about phones. */
-export function hostStatus(link: Seen["link"], phones: number): string {
+/** What the PC says about phones. `waits` is whether an old phone app is there that can't choose between players. */
+export function hostStatus(link: Link, phones: number, waits = false): string {
   if (link === "refused") return "This device isn't allowed to use the phone remote right now.";
   if (link === "error") return "Can't connect right now. Trying again…";
   if (link === "connecting") return "Connecting…";
   if (link === "off") return "";
+  if (waits) return "A phone with an older Jubeline can't choose between your open players. Update it, or keep only one player open.";
   return phones ? `${phones} phone${phones === 1 ? "" : "s"} connected.` : "No phone connected right now.";
 }
+
+/** The question in the pop-up on the phone. */
+export const askText = (pcs: number) => (pcs === 1 ? "Jubeline is open on your PC. Control it?" : `Jubeline is open on ${pcs} of your PCs. Control one?`);

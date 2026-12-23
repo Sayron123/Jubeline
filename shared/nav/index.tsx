@@ -19,6 +19,12 @@ export function usePath(): string {
   return usePathname();
 }
 
+/** Opens a page as a link would, after something else is done. */
+export function useGo(): (to: string) => void {
+  const router = useRouter();
+  return useCallback((to) => router.push(to), [router]);
+}
+
 /** Replaces the current page once this is on screen. */
 export function Redirect({ to }: { to: string }) {
   const router = useRouter();

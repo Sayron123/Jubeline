@@ -2,13 +2,29 @@
 
 import { useMemo, useRef, useSyncExternalStore } from "react";
 import { getSupabase } from "@/features/auth/supabase";
-import { NO_LINK, remoteLink } from "./link";
-import { HEARTBEAT_MS, parseCmd, type RemoteCmd, type RemoteState } from "./protocol";
+import { oldPhoneWaits, phonesOf, playerDesk } from "./desk";
+import { remoteLink } from "./link";
+import { thisDevice } from "./me";
+import { shownCode } from "./pair";
+import type { Player } from "./players";
+import type { RemoteCmd, RemoteState } from "./protocol";
+import { NO_LINK, type Link } from "./wire";
 
 type Opts = {
   userId: string | null;
   getState: () => Omit<RemoteState, "at">;
   onCmd: (c: RemoteCmd) => void;
+};
+
+/** The remote as this player sees it. */
+export type Host = {
+  linked: Link;
+  /** Phones that control this player. */
+  phones: number;
+  /** An old phone app is connected but can't say which player it means. */
+  waits: boolean;
+  /** What phones call this player, when there are several to choose from. */
+  name: string;
 };
 
 let guest: string | null = null;
@@ -22,34 +38,45 @@ function watchGuest(tell: () => void) {
   return () => auth?.data.subscription.unsubscribe();
 }
 
-/** Lets paired phones control this player. Signed-in PCs use their account, others their guest session if they have one. */
-export function useRemoteHost({ userId, getState, onCmd }: Opts) {
+/**
+ * Lets paired phones control this player. Signed-in PCs use their account, others their guest session if they
+ * have one. A phone's own player takes no part: it is not a PC, and would answer in place of one.
+ */
+export function useRemoteHost({ userId, getState, onCmd }: Opts): Host {
   const guestId = useSyncExternalStore(
     watchGuest,
     () => guest,
     () => null,
   );
-  const owner = userId ?? guestId;
+  const me = thisDevice();
+  const owner = me.phone ? null : (userId ?? guestId);
   const now = useRef({ getState, onCmd });
   now.current = { getState, onCmd };
 
-  const link = useMemo(() => {
-    const tellState = () => link.send(now.current.getState());
-    const link = remoteLink({
-      owner,
-      side: "pc",
-      greet: tellState,
-      every: HEARTBEAT_MS,
-      hear(payload) {
-        const cmd = parseCmd(payload);
-        if (!cmd) return;
-        if (cmd.t !== "hello") now.current.onCmd(cmd);
-        setTimeout(tellState, cmd.t === "hello" ? 0 : 250); // after the player has reacted
-      },
-    });
-    return link;
-  }, [owner]);
-  const { link: linked, peers: phones } = useSyncExternalStore(link.subscribe, link.get, () => NO_LINK);
+  const desk = useMemo(
+    () =>
+      playerDesk(remoteLink, {
+        owner,
+        me: { dev: me.dev, name: me.name },
+        state: () => now.current.getState(),
+        run: (cmd) => now.current.onCmd(cmd),
+        code: shownCode,
+      }),
+    [owner, me],
+  );
+  const seen = useSyncExternalStore(desk.subscribe, desk.get, () => NO_LINK);
+  const several = seen.players.length > 1;
+  return {
+    linked: seen.link,
+    phones: phonesOf(seen).length,
+    waits: oldPhoneWaits(seen),
+    name: several ? (seen.players.find((p) => p.key === seen.key)?.name ?? "") : "",
+  };
+}
 
-  return { phones, linked };
+/** On a phone with an account: the PCs that have the player open right now. Always empty on a PC. */
+export function usePcs(userId: string | null): Player[] {
+  const owner = thisDevice().phone ? userId : null;
+  const link = useMemo(() => remoteLink({ owner, side: "watch" }), [owner]);
+  return useSyncExternalStore(link.subscribe, link.get, () => NO_LINK).players.filter((p) => p.dev);
 }

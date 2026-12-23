@@ -3,8 +3,11 @@
 import type { Auth } from "./auth";
 import { useDesktop } from "@/features/dev/bridge";
 import SignInForm, { NewPasswordForm } from "./form";
-import type { Link } from "@/features/remote/link";
+import Control from "@/features/remote/control";
+import type { Host } from "@/features/remote/host";
+import { thisDevice } from "@/features/remote/me";
 import Phones from "@/features/remote/phones";
+import type { Player } from "@/features/remote/players";
 import { canRetry, SYNC_PURPOSE, SYNC_TEXT, type SyncStatus } from "@/features/plist/words";
 
 type Props = {
@@ -12,12 +15,16 @@ type Props = {
   sync: SyncStatus;
   onSyncNow: () => void;
   onSignOut: () => void;
-  remote: { linked: Link; phones: number };
+  remote: Host;
+  /** On a phone: the open PCs with this account, and whether this phone plays music itself. */
+  pcs: Player[];
+  playing: boolean;
   mini: { supported: boolean; open: boolean; error: string; onOpen: () => void; onClose: () => void };
 };
 
-export default function AccountPanel({ auth, sync, onSyncNow, onSignOut, remote, mini }: Props) {
+export default function AccountPanel({ auth, sync, onSyncNow, onSignOut, remote, pcs, playing, mini }: Props) {
   const native = useDesktop();
+  const link = thisDevice().phone ? <Control auth={auth} pcs={pcs} playing={playing} /> : <Phones auth={auth} remote={remote} />;
   return (
     <div className="panel">
       {auth.recovering && <NewPasswordForm auth={auth} />}
@@ -45,14 +52,14 @@ export default function AccountPanel({ auth, sync, onSyncNow, onSignOut, remote,
         </>
       ) : (
         <>
-          <Phones auth={auth} remote={remote} />
+          {link}
           <h3 className="r-h">Your account</h3>
           <p className="hint">Sign in to keep your playlists, likes and history the same on every device. Only you can see them.</p>
           <SignInForm auth={auth} />
         </>
       )}
 
-      {auth.usr && <Phones auth={auth} remote={remote} />}
+      {auth.usr && link}
 
       <section aria-label="Mini player" className="panel">
         <h3 className="r-h">Mini player</h3>

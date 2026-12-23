@@ -130,6 +130,12 @@ input[type="range"] { width: 100%; accent-color: var(--ink); }
 .r-row > img, .r-row > i { width: 56px; height: 42px; object-fit: cover; border-radius: 8px; background: var(--line); }
 .r-row .btn { min-height: 40px; }
 .r-row .hint { margin: 0 6px 0 0; }
+.r-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding-right: 8px; color: inherit; font-weight: 600; text-decoration: none; }
+.remote .top { flex-wrap: wrap; }
+.r-pc { display: flex; align-items: center; gap: 10px; min-height: 28px; margin: 0 0 10px; color: var(--soft); font-size: 14px; }
+.r-pc strong { color: var(--ink); overflow-wrap: anywhere; }
+.r-pcs { max-width: 440px; margin: 0 auto 16px; }
+.r-pcs .btn { min-height: 48px; white-space: normal; overflow-wrap: anywhere; }
 .r-foot { display: grid; justify-items: center; gap: 8px; margin-top: 20px; }
 .r-foot .link-btn, .r-connect > .link-btn { min-height: 44px; padding: 4px 12px; }
 .r-connect { max-width: 440px; margin: 0 auto; }
@@ -156,12 +162,11 @@ input[type="range"] { width: 100%; accent-color: var(--ink); }
 .pair { display: grid; gap: 8px; justify-items: center; text-align: center; background: var(--panel); border-radius: 16px; padding: 12px; }
 .pair p { margin: 0; }
 .pair .row.wrap { margin: 0; justify-content: center; }
-.pair summary { color: var(--soft); font-size: 14px; }
-.pair .hint { margin-top: 6px; overflow-wrap: anywhere; }
-.qr { display: block; width: min(152px, 100%); height: auto; border-radius: 12px; }
-.pair-code { display: grid; gap: 2px; }
-.pair-code span { font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
-.pair-code small { color: var(--soft); font-variant-numeric: tabular-nums; }
+.qr { display: block; width: min(200px, 100%); height: auto; border-radius: 12px; }
+.pair .seg { width: min(220px, 100%); }
+.pair .hint { margin-top: 0; overflow-wrap: anywhere; }
+.pair-code span { font-size: 32px; line-height: 1.2; font-weight: 700; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+.pair-left { color: var(--soft); font-variant-numeric: tabular-nums; }
 .like { margin: 2px 0 6px; }
 .field { display: grid; gap: 4px; font-weight: 800; font-size: 14px; }
 .field input { background: var(--bg); border: 2px solid var(--line); border-radius: 14px; padding: 8px 14px; min-height: 44px; font-weight: 400; font-size: 16px; }

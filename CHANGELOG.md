@@ -4,7 +4,11 @@
 
 ### Phone remote and sync
 
-- Connect a phone by scanning a picture on your PC. You can still type the code, or sign in with the same account instead.
+- When your phone and PC use the same account, your phone asks to control the PC as soon as Jubeline is open on both. No code needed. With several PCs open you pick one, and only that one reacts.
+- **Connect a phone** on your PC shows either a QR code or a code to type, whichever you choose.
+- The Android app scans the QR code itself, under **Account > Scan QR**, so connecting no longer opens your browser. The camera is asked for on the first scan only, and you can always type the code.
+- On a phone, the Account tab shows how to control your PC instead of the PC's own panel. A phone's player no longer counts as a PC.
+- The remote has a button back to the player.
 - The remote has a new layout for phones, and you can disconnect a phone from the phone itself.
 - Sync and connection messages say what went wrong: no connection, signed out, not allowed or too slow.
 

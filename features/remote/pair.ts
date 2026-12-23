@@ -4,6 +4,10 @@ import { CLAIM_TEXT, NO_GUESTS, PAIR_TEXT, SIGN_IN_FIRST } from "./words";
 
 type Failed = { error: string };
 
+let shown = "";
+/** The last code this player showed, or "". A phone that used it asks which PC made it. */
+export const shownCode = () => shown;
+
 function explain(what: string, err: unknown): string {
   logProblem(what, err);
   const { code, message } = (err ?? {}) as Partial<Refusal>;
@@ -36,7 +40,8 @@ export async function createPairCode(sb: SupabaseClient): Promise<{ code: string
     check(res);
     const row = first(res.data);
     if (!row?.pair_code) return { error: PAIR_TEXT.failed };
-    return { code: String(row.pair_code), expiresAt: Date.parse(String(row.pair_expires_at)) || Date.now() + 5 * 60_000 };
+    shown = String(row.pair_code);
+    return { code: shown, expiresAt: Date.parse(String(row.pair_expires_at)) || Date.now() + 5 * 60_000 };
   } catch (err) {
     return { error: explain("pair code", err) };
   }

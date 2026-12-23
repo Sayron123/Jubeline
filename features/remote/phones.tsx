@@ -7,21 +7,24 @@ import { useNow } from "@/shared/hooks/clock";
 import { fmtTime } from "@/shared/lib/format";
 import { live } from "@/shared/lib/live";
 import { siteUrl } from "@/shared/lib/site";
+import { Seg } from "@/shared/ui";
 import { pairLink, showCode } from "./code";
-import type { Link } from "./link";
+import type { Host } from "./host";
 import { createPairCode, pairedPhones, unpairAll } from "./pair";
 import Qr from "./qr";
 import { hostStatus } from "./words";
 
-type Props = { auth: Auth; remote: { linked: Link; phones: number } };
+type Props = { auth: Auth; remote: Host };
+type Way = "qr" | "code";
 type Pair = { code: string; expiresAt: number; phones: number };
 
-/** The PC side of the phone remote: shows a code to scan or type, and removes paired phones. */
+/** The PC side of the phone remote: shows a QR code or a code to type, and removes paired phones. */
 export default function Phones({ auth, remote }: Props) {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [pair, setPair] = useState<Pair | null>(null);
   const [asking, setAsking] = useState(false);
+  const [way, setWay] = useState<Way>("qr");
   const me = auth.ses?.user.id;
 
   // A phone arriving or leaving can change the number of pairings, so it loads them again.
@@ -34,7 +37,7 @@ export default function Phones({ auth, remote }: Props) {
     [me, remote.phones],
   );
   const paired = useSyncExternalStore(pairings.subscribe, pairings.get, () => undefined) ?? 0;
-  const status = hostStatus(remote.linked, remote.phones);
+  const status = hostStatus(remote.linked, remote.phones, remote.waits);
   const joined = !!pair && remote.phones > pair.phones;
 
   const connect = async () => {
@@ -68,8 +71,14 @@ export default function Phones({ auth, remote }: Props) {
         </p>
       )}
 
+      {remote.name && (
+        <p className="hint">
+          Jubeline is open in more than one place. Your phone shows this player as <strong>{remote.name}</strong>.
+        </p>
+      )}
+
       {pair && !joined ? (
-        <Code key={pair.code} pair={pair} account={!!auth.usr} busy={busy} onNew={connect} onClose={() => setPair(null)} />
+        <Code key={pair.code} pair={pair} way={way} onWay={setWay} account={!!auth.usr} busy={busy} onNew={connect} onClose={() => setPair(null)} />
       ) : (
         <div className="row wrap">
           <button type="button" className="btn solid" onClick={connect} disabled={busy || !auth.ready}>
@@ -108,7 +117,7 @@ export default function Phones({ auth, remote }: Props) {
   );
 }
 
-type CodeProps = { pair: Pair; account: boolean; busy: boolean; onNew: () => void; onClose: () => void };
+type CodeProps = { pair: Pair; way: Way; onWay: (way: Way) => void; account: boolean; busy: boolean; onNew: () => void; onClose: () => void };
 
 /** The panel scrolls, and the code is of no use below its edge. */
 function show(el: HTMLElement | null) {
@@ -116,7 +125,7 @@ function show(el: HTMLElement | null) {
   return () => {};
 }
 
-function Code({ pair, account, busy, onNew, onClose }: CodeProps) {
+function Code({ pair, way, onWay, account, busy, onNew, onClose }: CodeProps) {
   const left = pair.expiresAt - useNow(1000);
   const remote = siteUrl("/remote");
 
@@ -137,21 +146,36 @@ function Code({ pair, account, busy, onNew, onClose }: CodeProps) {
 
   return (
     <div className="pair" ref={show}>
-      <p>
-        <strong>Scan this with your phone&apos;s camera</strong>
-      </p>
-      <Qr text={pairLink(remote, pair.code)} label="QR code that opens the remote on your phone with the code filled in" />
-      <p className="pair-code">
-        <span>{showCode(pair.code)}</span>
-        <small>Works once. Runs out in {fmtTime(left / 1000)}.</small>
-      </p>
-      <details>
-        <summary>Can&apos;t scan it?</summary>
-        <p className="hint">
-          Open <strong>{remote.replace(/^https?:\/\//, "")}</strong> on your phone and type the code.
-          {account && " Or sign in there with this same account. Then you don't need a code."}
-        </p>
-      </details>
+      <Seg
+        label="How to connect"
+        value={way}
+        onChange={onWay}
+        options={[
+          { id: "qr", name: "QR" },
+          { id: "code", name: "Code" },
+        ]}
+      />
+      {way === "qr" ? (
+        <>
+          <Qr text={pairLink(remote, pair.code)} label="QR code for your phone. Choose Code above to type it instead." />
+          <p className="hint">
+            In Jubeline on your phone, choose <strong>Account</strong>, then <strong>Scan QR</strong>. Without the app, use your
+            phone&apos;s camera.
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="pair-code">
+            <span>{showCode(pair.code)}</span>
+          </p>
+          <p className="hint">
+            In Jubeline on your phone, choose <strong>Account</strong>, then <strong>Type code</strong>. Without the app, open{" "}
+            <strong>{remote.replace(/^https?:\/\//, "")}</strong>.
+          </p>
+        </>
+      )}
+      <small className="pair-left">Works once. Runs out in {fmtTime(left / 1000)}.</small>
+      {account && <p className="hint">A phone that is signed in to your account needs no code.</p>}
       <div className="row wrap">
         <button type="button" className="btn" onClick={onClose}>
           Cancel

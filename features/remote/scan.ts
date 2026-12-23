@@ -1,16 +1,28 @@
 import { useSyncExternalStore } from "react";
 import { isPairHash, parseCode } from "./code";
 
-/** The code from the link that opened this page. */
-let scanned = "";
+type Entry = {
+  /** The code from the link that opened this page, or "". */
+  code: string;
+  /** The person asked for the code form, also when a PC is already connected. */
+  open: boolean;
+};
+
+const CLOSED: Entry = { code: "", open: false };
+let entry = CLOSED;
 const watchers = new Set<() => void>();
+
+function set(next: Entry) {
+  entry = next;
+  watchers.forEach((tell) => tell());
+}
 
 /** Takes the code out of the address, so it does not stay in the address bar, the history or a shared link. */
 function read() {
   if (!isPairHash(location.hash)) return;
-  scanned = parseCode(location.hash) ?? "";
+  const code = parseCode(location.hash) ?? "";
   history.replaceState(null, "", location.pathname + location.search);
-  watchers.forEach((tell) => tell());
+  set({ code, open: true });
 }
 
 function watch(tell: () => void) {
@@ -23,15 +35,12 @@ function watch(tell: () => void) {
   };
 }
 
-export function forgetScan() {
-  scanned = "";
-  watchers.forEach((tell) => tell());
-}
+export const openCodeForm = () => set({ code: "", open: true });
+export const closeCodeForm = () => set(CLOSED);
 
-/** The code from a scanned link, or "". */
-export const useScan = () =>
+export const useCodeForm = () =>
   useSyncExternalStore(
     watch,
-    () => scanned,
-    () => "",
+    () => entry,
+    () => CLOSED,
   );

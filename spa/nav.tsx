@@ -40,6 +40,10 @@ export function usePath(): string {
   return useSyncExternalStore(subscribe, screenNow);
 }
 
+const open = (to: string) => go(screenFor(to) ?? "/player", "pushState");
+/** Opens a screen as a link would, after something else is done. */
+export const useGo = () => open;
+
 export function Redirect({ to }: { to: string }) {
   const ref = useCallback(() => {
     go(screenFor(to) ?? "/player", "replaceState");
