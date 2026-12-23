@@ -2,6 +2,9 @@ name: CI
 
 on:
   pull_request:
+  # Saves the Gradle cache that releases restore: a tag can read caches from main, not from pull requests.
+  push:
+    branches: [main]
   workflow_call:
 
 permissions:
@@ -51,6 +54,13 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            mobile/package-lock.json
+            mobile/android/**/*.gradle*
+            mobile/android/**/gradle-wrapper.properties
+          # Temurin 21 is already on the runner.
+          cache-jdk: false
       - run: npm ci
       - run: npm --prefix mobile ci
       - run: npm --prefix mobile run sync:android
@@ -61,4 +71,12 @@ jobs:
           platform=$(sdkmanager --list | awk '$1 ~ /^platforms;android-37(\.0)?$/ { sdk=$1 } END { print sdk }')
           test -n "$platform"
           sdkmanager --install "$platform" "build-tools;37.0.0"
-          sh mobile/android/gradlew --no-daemon :app:assembleRelease
+          # Runs Gradle again only when a download was refused or dropped. Any other failure stops at once.
+          set -o pipefail
+          log="$RUNNER_TEMP/gradle.log"
+          for attempt in 1 2 3; do
+            if sh mobile/android/gradlew --no-daemon :app:assembleRelease 2>&1 | tee "$log"; then break; fi
+            [[ $attempt -lt 3 ]] && grep -qE '(status code|HTTP response code:) (429|5[0-9][0-9])|(Read|Connect) timed out|Connection reset' "$log" || exit 1
+            echo "::warning::A download failed. Trying again in $((attempt * 60)) seconds."
+            sleep $((attempt * 60))
+          done
