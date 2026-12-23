@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { problemOf } from "../../shared/lib/problem.ts";
 import { canRetry, SYNC_PURPOSE, SYNC_TEXT } from "../plist/words.ts";
-import { askText, CLAIM_TEXT, hostStatus, MUSIC_STOPS, NO_CAMERA, NO_GUESTS, NOT_A_CODE, PAIR_TEXT, phoneStatus, SCAN_FAILED, SIGN_IN_FIRST } from "./words.ts";
+import { askText, CLAIM_TEXT, CODE_USED, hostStatus, PHONE_CONNECTED, PAIRING_ENDED, MUSIC_STOPS, NO_CAMERA, NO_GUESTS, NOT_A_CODE, PAIR_TEXT, phoneStatus, SCAN_FAILED, SIGN_IN_FIRST } from "./words.ts";
 
 const on = { link: "on", met: true } as const;
 const CHOICES = ["player", "none", "gone", "pick", "ask", "code", "old"] as const;
@@ -27,7 +27,8 @@ test("the phone says what is true", () => {
   assert.equal(phoneStatus(on, "player", true, false).label, "No internet");
   assert.equal(phoneStatus(on, "none", false, true).label, "PC not found");
   assert.equal(phoneStatus({ ...on, met: false }, "none", false, true).label, "Connecting…", "no guess before we know who is there");
-  assert.match(phoneStatus({ ...on, link: "refused" }, "none", false, true).help!, /isn't allowed/);
+  assert.match(phoneStatus({ ...on, link: "refused" }, "none", false, true).help!, /Trying again/, "an ended pairing gets its own screen");
+  assert.equal(phoneStatus({ ...on, link: "off" }, "none", false, true).needsManualRetry, true, "nothing else reconnects it");
   assert.match(phoneStatus({ ...on, link: "error" }, "none", false, true).help!, /Trying again/);
   for (const is of CHOICES) assert.equal(phoneStatus(on, is, true, true).ok, is === "player", is);
   assert.match(phoneStatus(on, "old", true, true).help!, /Update Jubeline/);
@@ -46,7 +47,7 @@ test("no message uses developer words", () => {
     return [label, help, hostStatus(link, 0)];
   });
   const choices = CHOICES.flatMap((is) => [phoneStatus(on, is, false, true).label, phoneStatus(on, is, false, true).help ?? ""]);
-  const mine = [...choices, hostStatus("on", 0, true), NOT_A_CODE, NO_CAMERA, SCAN_FAILED, MUSIC_STOPS, askText(1), askText(2)];
+  const mine = [...choices, hostStatus("on", 0, true), NOT_A_CODE, NO_CAMERA, SCAN_FAILED, MUSIC_STOPS, askText(1), askText(2), PHONE_CONNECTED, CODE_USED, PAIRING_ENDED];
   const all = [...mine, ...Object.values(SYNC_TEXT), SYNC_PURPOSE, ...Object.values(PAIR_TEXT), ...Object.values(CLAIM_TEXT), NO_GUESTS, SIGN_IN_FIRST, ...seen];
   for (const text of all) assert.doesNotMatch(text, /supabase|realtime|anonymous|database|server|token|session|NEXT_PUBLIC|vercel/i, text);
 });

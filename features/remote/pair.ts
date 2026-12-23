@@ -1,12 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { check, isOnline, logProblem, problemOf, type Refusal } from "@/shared/lib/problem";
+import { shown } from "./shown";
 import { CLAIM_TEXT, NO_GUESTS, PAIR_TEXT, SIGN_IN_FIRST } from "./words";
 
 type Failed = { error: string };
-
-let shown = "";
-/** The last code this player showed, or "". A phone that used it asks which PC made it. */
-export const shownCode = () => shown;
 
 function explain(what: string, err: unknown): string {
   logProblem(what, err);
@@ -27,23 +24,39 @@ async function session(sb: SupabaseClient): Promise<{ id: string; guest: boolean
 
 const first = (data: unknown) => (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | undefined;
 
-/** Asks for a one-time code to show on this PC. Without an account the PC becomes a guest first. */
-export async function createPairCode(sb: SupabaseClient): Promise<{ code: string; expiresAt: number } | Failed> {
+const SERVER_CODE_LIFETIME_MS = 5 * 60_000;
+
+/**
+ * Puts a new one-time code on this PC's screen. Without an account the PC becomes a guest first.
+ */
+export async function showPairCode(sb: SupabaseClient): Promise<string | null> {
   try {
     const me = await session(sb);
     const res = await sb.rpc("create_pair_code");
     if (res.error && me.guest) {
       if (me.made) await sb.auth.signOut({ scope: "local" });
       // Until the guest_pairing migration runs, only accounts may make codes.
-      if (problemOf({ code: res.error.code, status: res.status }) === "refused") return { error: SIGN_IN_FIRST };
+      if (problemOf({ code: res.error.code, status: res.status }) === "refused") return SIGN_IN_FIRST;
     }
     check(res);
     const row = first(res.data);
-    if (!row?.pair_code) return { error: PAIR_TEXT.failed };
-    shown = String(row.pair_code);
-    return { code: shown, expiresAt: Date.parse(String(row.pair_expires_at)) || Date.now() + 5 * 60_000 };
+    if (!row?.pair_code) return PAIR_TEXT.failed;
+    const expiresAt = Date.parse(String(row.pair_expires_at)) || Date.now() + SERVER_CODE_LIFETIME_MS;
+    shown.show({ code: String(row.pair_code), expiresAt, owner: me.id });
+    return null;
   } catch (err) {
-    return { error: explain("pair code", err) };
+    return explain("pair code", err);
+  }
+}
+
+export async function newPhonePairedWithCode(sb: SupabaseClient, { owner, expiresAt }: { owner: string; expiresAt: number }): Promise<boolean> {
+  try {
+    const made = new Date(expiresAt - SERVER_CODE_LIFETIME_MS).toISOString();
+    const res = await sb.from("remote_links").select("guest").eq("owner", owner).gt("created_at", made).limit(1);
+    check(res);
+    return !!res.data?.length;
+  } catch {
+    return false;
   }
 }
 

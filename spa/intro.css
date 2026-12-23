@@ -1,0 +1,129 @@
+#intro {
+  --android-launch-bg: #151226;
+  --j-offset-from-center: 38%;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--android-launch-bg);
+  color: #faf9ff;
+  user-select: none;
+  animation: intro-out 0.25s ease-in 0.95s forwards;
+}
+:root[data-theme="light"] #intro {
+  background: #e7e2ff;
+  color: #19172c;
+}
+:root[data-android] #intro {
+  animation:
+    intro-from-launch 0.3s ease-out backwards,
+    intro-out 0.25s ease-in 0.95s forwards;
+}
+:root[data-no-intro] #intro {
+  display: none;
+}
+
+html:has(.cut) #intro {
+  inset: var(--top) 0 0;
+  border-radius: var(--radius);
+}
+html:has(#intro) .buddy {
+  visibility: hidden;
+}
+
+#intro .brand {
+  width: min(232px, 62vw);
+  animation: intro-center 0.4s var(--ease) 0.45s both;
+}
+#intro .brand-j {
+  transform-origin: 50% 92%;
+  animation: intro-drop 0.45s ease-out both;
+}
+#intro .brand-body {
+  animation: none;
+}
+#intro .brand-heart {
+  animation: intro-pop 0.35s var(--ease) 0.36s both;
+}
+#intro .brand-text {
+  background: currentColor;
+  animation: intro-word 0.4s var(--ease) 0.45s both;
+}
+
+#intro .intro-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 8px;
+  cursor: move;
+}
+#intro .intro-bar button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+}
+#intro .intro-bar button:hover {
+  background: #8a80c033;
+}
+
+@keyframes intro-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-60%);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(0) scale(1.07, 0.91);
+  }
+  78% {
+    transform: translateY(-5%) scale(0.98, 1.03);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes intro-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(12%) scale(0.2);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-4%) scale(1.18) rotate(-7deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes intro-center {
+  from {
+    transform: translateX(var(--j-offset-from-center));
+  }
+}
+@keyframes intro-word {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+    transform: translateX(-14%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes intro-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes intro-from-launch {
+  from {
+    background-color: var(--android-launch-bg);
+  }
+}
