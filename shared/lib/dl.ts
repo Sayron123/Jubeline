@@ -1,3 +1,5 @@
+import { osOf, type Os } from "./device.ts";
+
 export const repo = "https://github.com/Sayron123/Jubeline";
 export const latest = repo + "/releases/latest";
 
@@ -30,10 +32,9 @@ export const systems = {
 export type System = keyof typeof systems;
 export const platforms = Object.keys(systems) as System[];
 
+const SYSTEM: Partial<Record<Os, System>> = { iPhone: "ios", iPad: "ios", Android: "android", Windows: "windows", Mac: "macos" };
+
 export function detect(ua: string, touch: number): System | null {
-  if (/iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && touch > 1)) return "ios";
-  if (/Android/.test(ua)) return "android";
-  if (/Windows/.test(ua)) return "windows";
-  if (/Macintosh|Mac OS X/.test(ua)) return "macos";
-  return null;
+  const os = osOf(ua, touch);
+  return (os && SYSTEM[os]) ?? null;
 }

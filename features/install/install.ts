@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { osOf } from "@/shared/lib/device";
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -25,9 +26,8 @@ export function isStandalone(): boolean {
 
 export function isIos(): boolean {
   if (typeof navigator === "undefined") return false;
-  const ua = navigator.userAgent;
-
-  return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const os = osOf(navigator.userAgent, navigator.maxTouchPoints);
+  return os === "iPhone" || os === "iPad";
 }
 
 export function startInstallCapture() {

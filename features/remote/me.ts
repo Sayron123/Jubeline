@@ -20,7 +20,7 @@ function installId(): string {
   }
 }
 
-/** What this device is on the remote channel. Browser only. */
+/** Whether this is a phone or a PC, and what it is called on the remote channel. Browser only. */
 export function thisDevice() {
-  return (me ??= { ...deviceOf(navigator.userAgent, desktop() ? "desktop" : inApp ? "mobile" : null), dev: installId() });
+  return (me ??= { ...deviceOf(navigator.userAgent, navigator.maxTouchPoints, desktop() ? "desktop" : inApp ? "mobile" : null), dev: installId() });
 }
