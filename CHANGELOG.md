@@ -57,6 +57,9 @@
 - Moved playback to `/player` and retained the existing login, remote, library sync, Puff commands and install flow.
 - Added a compact movable player, saved size, keyboard controls, playlist reordering and a web mini mode with the video visible.
 - Brought in the supplied Jubeline logo and Puff, Pengu, Sun and Moon artwork. Added glass themes, a WebGL background and accessibility fallbacks.
+- The video now plays without YouTube's buttons. New Captions, YouTube controls and Share buttons sit next to the song's name; the first two reload the video at the same second, playing or paused as it was.
+- When the queue ends, the video is replaced with cover art instead of YouTube's end screen. Play, previous or choosing a song brings it back.
+- The hosted embed page accepts only a few checked options and stricter messages; installed apps with an older page keep working without the new buttons.
 
 ### PR 10
 

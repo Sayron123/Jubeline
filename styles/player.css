@@ -190,9 +190,30 @@ a.tool:hover,
 .deck .chan {
   font-size: 13px;
 }
-.now-title .tool[aria-pressed="true"] svg,
+.now-title .like[aria-pressed="true"] svg,
 .main-play svg {
   fill: currentColor;
+}
+/* Captions, YouTube controls, Share and Like. They sit beside the player, never over it. */
+.now-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+.now-tools .tool {
+  transition:
+    transform 120ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 150ms,
+    color 150ms;
+}
+.now-tools .tool:active:enabled {
+  transform: scale(0.94);
+}
+@media (prefers-reduced-motion: reduce) {
+  .now-tools .tool:active:enabled {
+    transform: none;
+  }
 }
 .deck .seek,
 .level {

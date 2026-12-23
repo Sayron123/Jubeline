@@ -62,6 +62,9 @@ import {
   Square,
   Copy,
   PictureInPicture2,
+  Captions,
+  SlidersHorizontal,
+  Share2,
   type LucideIcon,
 } from "lucide-react";
 import "@/styles/player.css";
@@ -74,6 +77,7 @@ import PuffChat from "@/features/puff/chat";
 import type { Page as InfoPage } from "@/features/info/popup";
 import { retryGuides } from "@/features/info/guides";
 import { YT_STATE, loadYouTubeApi, type YTPlayer } from "@/features/player/lib/iframe";
+import { PLAIN, playerVars, resumeAt, startFor, watchUrl, type Look, type Resume } from "@/features/player/lib/look";
 
 type Tab = "search" | "queue" | "playlists" | "likes" | "history" | "puff" | "account";
 
@@ -116,6 +120,13 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const loadedId = useRef<string | null>(null);
   const history = useRef<number[]>([]);
   const soon = useRef<Track[]>([]);
+  // Captions and YouTube's own controls are set when a player is made, so changing them rebuilds it (look.ts).
+  const [look, setLook] = useState<Look>(PLAIN);
+  const { captions, controls } = look;
+  const [looks, setLooks] = useState(true);
+  const pickUp = useRef<Resume | null>(null);
+  // The queue ran out and the player was taken away. Previous then starts the last song again.
+  const over = useRef(false);
 
   const [ready, setReady] = useState(true);
   const [hydrated, setHydrated] = useState(false);
@@ -191,10 +202,24 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     soon.current = soon.current.filter((t) => t !== track);
     setCur(i);
     setNotice("");
+    pickUp.current = null;
+    over.current = false;
     loadedId.current = track.id;
     pendingLog.current = track;
     setStarted(true);
     p?.loadVideoById(track.id);
+  }, []);
+
+  /** Takes the player away, as at the end of the queue: the page shows the cover art until a song starts. */
+  const unload = useCallback(() => {
+    loadedId.current = null;
+    pendingLog.current = null;
+    pickUp.current = null;
+    setStarted(false);
+    setReady(true);
+    setPlaying(false);
+    setTime(0);
+    setDuration(0);
   }, []);
 
   const goNext = useCallback(
@@ -205,12 +230,16 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
         (sh && !loop ? soonIndex(soon.current, q) : null) ??
         nextIndex({ length: q.length, index: c, shuffle: sh, repeat: auto ? rp : rp === "one" ? "all" : rp });
       if (n === null) {
-        if (auto) setPlaying(false);
+        // The last song ended. Removing the player, not covering it, also removes YouTube's end screen.
+        if (auto) {
+          unload();
+          over.current = true;
+        }
         return;
       }
       playIndex(n);
     },
-    [playIndex],
+    [playIndex, unload],
   );
 
   const goPrev = useCallback(() => {
@@ -220,6 +249,11 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       return;
     }
     const { queue: q, current: c } = live.current;
+    // Same rule as above: the last song played to its end, so Previous starts it again.
+    if (over.current && q[c]) {
+      playIndex(c, undefined, false);
+      return;
+    }
     const r = prevIndex(history.current, q.length, c);
     if (!r) return;
     history.current = r.history;
@@ -231,22 +265,32 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     setReady(false);
     let cancelled = false;
     let created: YTPlayer | null = null;
+    let holder: HTMLDivElement | null = null;
     loadYouTubeApi()
       .then((YT) => {
         if (cancelled || !stageRef.current) return;
-        const holder = document.createElement("div");
+        holder = document.createElement("div");
         stageRef.current.appendChild(holder);
         created = new YT.Player(holder, {
           width: "100%",
           height: "100%",
-          playerVars: { playsinline: 1, rel: 0, controls: 1, origin: window.location.origin },
+          playerVars: playerVars({ captions, controls }, window.location.origin),
           events: {
             onReady: () => {
               playerRef.current = created;
+              setLooks(created?.looks !== false);
               setReady(true);
-              if (loadedId.current) created?.loadVideoById(loadedId.current);
+              const id = loadedId.current;
+              // The note stays until the song plays or is paused: a player that is still loading reports 0.
+              const note = pickUp.current;
+              if (!id || !created) return;
+              // After a rebuild the same song goes on at the same second, playing or paused as it was.
+              const start = startFor(id, note);
+              if (start.how === "cue") created.cueVideoById(start.arg);
+              else created.loadVideoById(start.arg);
             },
             onStateChange: (e) => {
+              if (e.data === YT_STATE.PLAYING || e.data === YT_STATE.PAUSED) pickUp.current = null;
               if (e.data === YT_STATE.PLAYING) {
                 setPlaying(true);
                 const t = pendingLog.current;
@@ -280,9 +324,11 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     return () => {
       cancelled = true;
       created?.destroy();
+      // Rebuilds would otherwise leave an empty holder behind each time.
+      holder?.remove();
       playerRef.current = null;
     };
-  }, [goNext, started]);
+  }, [goNext, started, captions, controls]);
 
   useEffect(() => {
     if (ready) playerRef.current?.setVolume(vol);
@@ -293,8 +339,11 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     const t = setInterval(() => {
       const p = playerRef.current;
       if (!p) return;
-      setTime(p.getCurrentTime());
-      setDuration(p.getDuration());
+      // A player rebuilt a moment ago can report NaN until its video loads.
+      const at = p.getCurrentTime();
+      const length = p.getDuration();
+      if (Number.isFinite(at)) setTime(at);
+      if (Number.isFinite(length)) setDuration(length);
     }, 500);
     return () => clearInterval(t);
   }, [playing]);
@@ -346,6 +395,8 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     soon.current = soon.current.filter((x) => x !== next[at]);
     setCur(at);
     setNotice("");
+    pickUp.current = null;
+    over.current = false;
     loadedId.current = t.id;
     pendingLog.current = t;
     setStarted(true);
@@ -393,13 +444,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     if (i === cur) {
       if (r.list.length === 0) {
         playerRef.current?.pauseVideo();
-        loadedId.current = null;
-        pendingLog.current = null;
-        setStarted(false);
-        setReady(true);
-        setPlaying(false);
-        setTime(0);
-        setDuration(0);
+        unload();
       } else if (r.current >= 0) {
         playIndex(r.current, r.list, false);
       }
@@ -417,14 +462,31 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     setQ([]);
     setCur(-1);
     history.current = [];
-    loadedId.current = null;
-    pendingLog.current = null;
-    setStarted(false);
-    setReady(true);
-    setPlaying(false);
-    setTime(0);
-    setDuration(0);
+    over.current = false;
+    unload();
     playerRef.current?.pauseVideo();
+  };
+
+  /**
+   * Turns captions or YouTube's controls on or off. The player is made again at the same second, so the song,
+   * its volume and playing or paused stay. Quick presses, or presses while a song loads, keep the first note.
+   */
+  const relook = (change: Partial<Look>) => {
+    const p = playerRef.current;
+    pickUp.current = resumeAt(loadedId.current, p ? p.getPlayerState() : null, p ? p.getCurrentTime() : 0, pickUp.current);
+    setLook((l) => ({ ...l, ...change }));
+  };
+
+  /** Copies the song's YouTube link and says whether that worked. */
+  const share = async (t: Track) => {
+    const url = watchUrl(t.id);
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      setNotice("Link copied. Paste it anywhere to share this song.");
+    } catch {
+      setNotice(`Couldn't copy the link. Here it is: ${url}`);
+    }
   };
 
   /** Runs Puff's actions. Returns a note when Puff's reply may say more than what happened. */
@@ -723,14 +785,46 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 </strong>
                 <span className="chan">{track?.channel ?? "Search for a song or ask Puff"}</span>
               </div>
-              {track && (
-                <Tool
-                  name={liked ? "Unlike" : "Like"}
-                  icon={Heart}
-                  aria-pressed={liked}
-                  onClick={() => toggleLike(track)}
-                />
-              )}
+              <div className="now-tools">
+                {looks && (
+                  <>
+                    <Tool
+                      name="Captions"
+                      icon={Captions}
+                      className="look"
+                      aria-pressed={captions}
+                      onClick={() => {
+                        relook({ captions: !captions });
+                        // YouTube documents no way to force captions off, and it remembers them once they were on.
+                        setNotice(
+                          captions
+                            ? "Captions are no longer forced on. If YouTube still shows them, turn on YouTube controls and press CC."
+                            : "",
+                        );
+                      }}
+                    />
+                    <Tool
+                      name="YouTube controls"
+                      icon={SlidersHorizontal}
+                      className="look"
+                      aria-pressed={controls}
+                      onClick={() => relook({ controls: !controls })}
+                    />
+                  </>
+                )}
+                {track && (
+                  <>
+                    <Tool name="Share: copy YouTube link" icon={Share2} onClick={() => void share(track)} />
+                    <Tool
+                      name={liked ? "Unlike" : "Like"}
+                      icon={Heart}
+                      className="like"
+                      aria-pressed={liked}
+                      onClick={() => toggleLike(track)}
+                    />
+                  </>
+                )}
+              </div>
             </div>
             <div className="seek">
               <span>{fmtTime(shownTime)}</span>

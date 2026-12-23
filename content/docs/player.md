@@ -18,6 +18,16 @@ You can open and edit playlists offline, and changes sync later if you are signe
 
 Shuffle changes what plays next. Repeat cycles through all tracks, one track and off. Drag the progress bar to seek or use the volume slider to adjust playback. [Keyboard shortcuts](/docs/shortcuts) are customizable.
 
+## The video
+
+The video plays without YouTube's own buttons. Next to the song's name you'll find:
+
+- **Captions** turns captions on. The video reloads at the same second, playing or paused as it was. YouTube remembers captions you turned on, so if they stay after you turn this off, turn on **YouTube controls** and press CC.
+- **YouTube controls** brings back YouTube's own buttons, for example to change the resolution. The video reloads at the same second. Press it again to hide them.
+- **Share** copies the song's YouTube link. If your browser won't allow copying, Jubeline shows the link so you can copy it yourself.
+
+When paused, YouTube may still show the title and one suggestion inside the video. When the queue ends, the video is replaced with cover art instead of YouTube's suggestions. Press play, previous or choose a song to start again.
+
 ## Mini player
 
 On the web, the minimize and close buttons switch to a smaller player. Where available, **Pop out mini player** opens separate controls using Document Picture-in-Picture. Keep the main tab open for the video.

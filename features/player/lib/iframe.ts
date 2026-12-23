@@ -1,7 +1,11 @@
 import { FramedPlayer, needsFrame } from "./framed";
 
+/** The object form of loadVideoById and cueVideoById, from the IFrame Player API reference. */
+export type VideoAt = { videoId: string; startSeconds?: number };
+
 export type YTPlayer = {
-  loadVideoById(id: string): void;
+  loadVideoById(id: string | VideoAt): void;
+  cueVideoById(id: string | VideoAt): void;
   playVideo(): void;
   pauseVideo(): void;
   seekTo(seconds: number, allowSeekAhead: boolean): void;
@@ -11,6 +15,8 @@ export type YTPlayer = {
   getDuration(): number;
   getPlayerState(): number;
   destroy(): void;
+  /** False only for a framed player whose hosted page is too old to take a look (see framed.ts). */
+  readonly looks?: boolean;
 };
 
 export const YT_STATE = { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 } as const;
