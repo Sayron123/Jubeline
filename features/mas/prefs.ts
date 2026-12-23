@@ -15,6 +15,74 @@ export const COLORS = ["#ffffff", "#ffd6e7", "#ffe8a3", "#c9f0d8", "#cfe3ff", "#
  */
 export const SPRITES: Record<string, string> = { kit: "puff", moon: "moon", sun: "sun" };
 
+/** What a sprite character can do while it is idle or listening. "idle" is the default: the character does what it always did. */
+export const SPRITE_MOVES = ["idle", "happy", "wave", "jump", "left", "right", "sad", "thinking", "waiting", "working"] as const;
+
+/**
+ * Pengu's animations, each a sprite sheet in public/mascots/pengu (see pengu.json there, which a test compares with
+ * this). `id` is also the name of the sheet. "idle" is the default: what he does depends on the state, see PENGU_STATE.
+ * `frames` all last `ms / frames` and the loop is seamless.
+ */
+export const PENGU_MOVES = [
+  { id: "idle", name: "Idle", frames: 68, ms: 2840 },
+  { id: "chill", name: "Chilling", frames: 96, ms: 4000 },
+  { id: "pillow", name: "Pillow hug", frames: 77, ms: 3200 },
+  { id: "sunshine", name: "Good morning", frames: 60, ms: 2500 },
+  { id: "sleep", name: "Sleeping", frames: 91, ms: 3800 },
+  { id: "guitar", name: "Guitar", frames: 90, ms: 3750 },
+  { id: "walk", name: "Walk", frames: 58, ms: 2400 },
+  { id: "jump", name: "Jump", frames: 43, ms: 1800 },
+] as const;
+
+/** Columns of every Pengu sheet. Frames go left to right, then down, and are square. */
+export const PENGU_COLUMNS = 10;
+
+/** Pengu's frames in `look.webp`: frame n looks n * 22.5 degrees clockwise from up. */
+export const PENGU_LOOK = 16;
+
+/** What Pengu does in each state when the default is chosen. */
+export const PENGU_STATE: Record<MascotState, string> = {
+  idle: "idle",
+  listening: "guitar",
+  speaking: "sunshine",
+  thinking: "pillow",
+  resting: "sleep",
+};
+
+/** Every animation id that may be saved. Anything else becomes the default. */
+export const MOVE_IDS: readonly string[] = [...new Set<string>([...SPRITE_MOVES, ...PENGU_MOVES.map((m) => m.id)])];
+
+/**
+ * The animation a character really plays, or undefined for the default.
+ *
+ * @param skin - the chosen character
+ * @param id - the saved choice, which may belong to another character
+ * @returns undefined when the choice is the default or this character does not have it, so the saved choice is kept
+ *   and comes back when the character that has it is chosen again. Simple Puff and Rive files have none.
+ */
+export function moveOf(skin: string, id: string): string | undefined {
+  if (id === "idle") return undefined;
+  const own: readonly string[] = SPRITES[skin] ? SPRITE_MOVES : skin === "pengu" ? PENGU_MOVES.map((m) => m.id) : [];
+  return own.includes(id) ? id : undefined;
+}
+
+/** The animation to mark in the picker: the one that really plays, which is the default when the saved one is not this character's. */
+export function shownMove(skin: string, id: string): string {
+  return moveOf(skin, id) ?? "idle";
+}
+
+/**
+ * The Pengu animation to play now.
+ *
+ * @param state - what the mascot is doing
+ * @param id - the saved choice
+ * @returns the choice while idle or listening, when it is one of his. Otherwise what the state calls for.
+ */
+export function penguAnim(state: MascotState, id: string): string {
+  const own = moveOf("pengu", id);
+  return own && (state === "idle" || state === "listening") ? own : PENGU_STATE[state];
+}
+
 export type SkinRef =
   | { kind: "kit" }
   | { kind: "puff" }
@@ -27,6 +95,8 @@ export type MascotPrefs = {
   accessory: Accessory;
   headphones: boolean;
   look: "smooth" | "sprites";
+  /** What the mascot does while it is idle or music plays. See MOVE_IDS. */
+  move: string;
   size: number;
   visible: boolean;
   x: number | null;
@@ -39,6 +109,7 @@ export const DEFAULT_PREFS: MascotPrefs = {
   accessory: "headphones",
   headphones: true,
   look: "smooth",
+  move: "idle",
   size: 140,
   visible: true,
   x: null,
@@ -57,6 +128,7 @@ export function loadPrefs(): MascotPrefs {
       accessory: ACCESSORIES.includes(d.accessory as Accessory) ? (d.accessory as Accessory) : DEFAULT_PREFS.accessory,
       headphones: d.headphones !== false,
       look: d.look === "sprites" ? "sprites" : "smooth",
+      move: typeof d.move === "string" && MOVE_IDS.includes(d.move) ? d.move : DEFAULT_PREFS.move,
       size: typeof d.size === "number" ? Math.min(260, Math.max(80, d.size)) : DEFAULT_PREFS.size,
       visible: d.visible !== false,
       x: typeof d.x === "number" ? d.x : null,

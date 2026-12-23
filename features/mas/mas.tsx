@@ -4,18 +4,21 @@ import { useRef, useState } from "react";
 import type { Cfg } from "@/features/settings/cfg";
 import { useCfg } from "@/features/settings/provider";
 import { useArt } from "./art";
-import { SPRITES, type MascotState } from "./prefs";
+import { SPRITES, moveOf, type MascotState } from "./prefs";
+import PenguSkin from "./pengu";
 import PuffSvg from "./puff";
 import SpriteSkin from "./sprite";
 import RiveSkin from "./rive";
 
-const poses = { idle: "chill", listening: "sunshine", speaking: "sunshine", thinking: "pillow", resting: "sleep" };
-
 type ArtProps = { state: MascotState; move?: string };
 
-export function MascotArt({ state, move }: ArtProps) {
+/** The chosen animation plays while the mascot is idle or music plays. Thinking, speaking and resting keep their own. */
+const FREE: MascotState[] = ["idle", "listening"];
+
+export function MascotArt({ state }: { state: MascotState }) {
   const { mas } = useCfg().cfg;
   const { skin } = mas;
+  const move = FREE.includes(state) ? moveOf(skin, mas.move) : undefined;
   const { skins, upload } = useArt(skin);
   const file = skins.find((s) => s.id === skin)?.src;
   // The key gives a new character, or a new upload, a fresh start after one that failed to load.
@@ -42,7 +45,7 @@ function Art({ state, move, mas, src, buffer }: SkinProps) {
         onError={fail}
       />
     );
-  if (!broken && skin === "pengu") return <img src={"/mascots/" + poses[state] + ".webp"} alt="" draggable={false} />;
+  if (!broken && skin === "pengu") return <PenguSkin state={state} move={mas.move} follow={follow} onError={fail} />;
   if (!broken && (src || buffer)) return <RiveSkin state={state} src={src} buffer={buffer} follow={follow} onError={fail} />;
   return <PuffSvg state={state} color={mas.color} accessory={mas.accessory} />;
 }

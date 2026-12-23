@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { defaults } from "./cfg.ts";
+import { readFileSync } from "node:fs";
+import { PENGU_COLUMNS, PENGU_LOOK, PENGU_MOVES, PENGU_STATE, moveOf, penguAnim, shownMove } from "../mas/prefs.ts";
 import { MIN_INTENSITY, actions, assign, clean, conflict, merge, portable, readPress, safeUrl } from "./safe.ts";
 
 test("reject duplicate shortcuts and invalid keys", () => {
@@ -149,4 +151,78 @@ test("a synced copy without background colors leaves the local ones alone", () =
   assert.deepEqual(merge(next, old), next);
   const sky = { top: "#ffffff", bottom: "#b4b4ba" };
   assert.deepEqual(merge(local, { ...old, sky }).sky, sky);
+});
+
+test("the chosen mascot animation keeps known ids and falls back to idle", () => {
+  const { move: _, ...old } = defaults.mas;
+  assert.equal(defaults.mas.move, "idle");
+  // Settings saved before the choice existed, or synced from an older app.
+  assert.equal(clean({ mas: old }).mas.move, "idle");
+  assert.equal(merge(defaults, { mas: old }).mas.move, "idle");
+  for (const id of ["happy", "jump", "working", "chill", "guitar", "walk", "sunshine"])
+    assert.equal(clean({ mas: { ...old, move: id } }).mas.move, id);
+  for (const bad of ["dance", "", 3, null, {}, "Happy"]) assert.equal(clean({ mas: { ...old, move: bad } }).mas.move, "idle");
+});
+
+test("an animation a character does not have is not played, and the choice is kept", () => {
+  assert.equal(moveOf("kit", "wave"), "wave");
+  assert.equal(moveOf("moon", "guitar"), undefined);
+  assert.equal(moveOf("pengu", "guitar"), "guitar");
+  assert.equal(moveOf("pengu", "wave"), undefined);
+  assert.equal(moveOf("pengu", "idle"), undefined);
+  assert.equal(shownMove("pengu", "wave"), "idle");
+  assert.equal(shownMove("kit", "guitar"), "idle");
+  assert.equal(shownMove("pengu", "walk"), "walk");
+  // Ids from the CSS Pengu that was never released.
+  for (const old of ["still", "breathe", "sway", "hop", "tilt"]) assert.equal(clean({ mas: { ...defaults.mas, move: old } }).mas.move, "idle");
+  assert.equal(moveOf("puff", "wave"), undefined);
+  assert.equal(moveOf("some-rive-file", "hop"), undefined);
+  assert.equal(clean({ mas: { ...defaults.mas, skin: "puff", move: "wave" } }).mas.move, "wave");
+});
+
+test("Pengu does what the state says, unless a choice is made while idle or listening", () => {
+  const states = { idle: "idle", listening: "guitar", speaking: "sunshine", thinking: "pillow", resting: "sleep" } as const;
+  for (const [state, anim] of Object.entries(states)) assert.equal(penguAnim(state as keyof typeof states, "idle"), anim);
+  assert.equal(penguAnim("idle", "wave"), "idle"); // another character's choice
+  assert.equal(penguAnim("idle", "walk"), "walk");
+  assert.equal(penguAnim("listening", "walk"), "walk");
+  for (const state of ["speaking", "thinking", "resting"] as const) assert.equal(penguAnim(state, "walk"), states[state]);
+});
+
+/** Width and height of a WebP file, read from its header. */
+function size(file: Buffer) {
+  const kind = file.toString("latin1", 12, 16);
+  if (kind === "VP8X") return [1 + file.readUIntLE(24, 3), 1 + file.readUIntLE(27, 3)];
+  if (kind === "VP8L") {
+    const bits = file.readUInt32LE(21);
+    return [1 + (bits & 0x3fff), 1 + ((bits >> 14) & 0x3fff)];
+  }
+  return [file.readUInt16LE(26) & 0x3fff, file.readUInt16LE(28) & 0x3fff];
+}
+
+test("pengu.json matches the files, and every picker choice has an animation", () => {
+  const dir = new URL("../../public/mascots/pengu/", import.meta.url);
+  const json = JSON.parse(readFileSync(new URL("pengu.json", dir), "utf8"));
+  assert.equal(json.frameWidth, json.frameHeight);
+  assert.equal(json.columns, PENGU_COLUMNS);
+  const sheet = (file: string, frames: number) => {
+    const [w, h] = size(readFileSync(new URL(file, dir)));
+    assert.equal(w, json.columns * json.frameWidth, file);
+    assert.equal(h, Math.ceil(frames / json.columns) * json.frameHeight, file);
+  };
+  for (const m of PENGU_MOVES) {
+    const info = json.animations[m.id];
+    assert.ok(info, m.id);
+    assert.equal(info.file, m.id + ".webp");
+    assert.equal(info.frames, m.frames);
+    assert.equal(info.ms, m.ms);
+    sheet(info.file, info.frames);
+  }
+  assert.equal(Object.keys(json.animations).length, PENGU_MOVES.length);
+  assert.equal(json.look.frames, PENGU_LOOK);
+  sheet(json.look.file, json.look.frames);
+  // The picker's pictures: one square per choice, in order.
+  const [pw, ph] = size(readFileSync(new URL("picker.webp", dir)));
+  assert.equal(pw, PENGU_MOVES.length * ph);
+  for (const anim of Object.values(PENGU_STATE)) assert.ok(json.animations[anim], anim);
 });

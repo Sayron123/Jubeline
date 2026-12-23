@@ -3,7 +3,8 @@
 import { useReducedMotion } from "@/shared/hooks/motion";
 import { useCallback, useRef, useSyncExternalStore } from "react";
 import { at, blend, fit, lookAt, type Box } from "./frames";
-import type { MascotState } from "./prefs";
+import { ignore, pointer, same, track } from "./pointer";
+import type { MascotState, SPRITE_MOVES } from "./prefs";
 
 /** public/mascots/puff/puff.json. All sprite characters share this layout. */
 type Sheet = {
@@ -20,7 +21,7 @@ type Sheet = {
 /** smooth.json of one character, written by scripts/smooth-sheet.py. `rows` maps rows of the smooth sheet to rows of the drawn one. */
 type Smooth = { steps: number; rows: number[]; boxes: Box[][]; bareBoxes: Box[][] };
 
-export const MOVES = [
+export const MOVES: readonly { id: (typeof SPRITE_MOVES)[number]; name: string; row: string; n: number; hop?: boolean }[] = [
   { id: "idle", name: "Idle", row: "idle", n: 0 },
   { id: "happy", name: "Happy", row: "jumping", n: 4 },
   { id: "wave", name: "Wave", row: "waving", n: 3 },
@@ -31,7 +32,7 @@ export const MOVES = [
   { id: "thinking", name: "Thinking", row: "review", n: 8 },
   { id: "waiting", name: "Waiting", row: "waiting", n: 6 },
   { id: "working", name: "Working", row: "running", n: 7 },
-] as const;
+];
 
 const ROW: Record<MascotState, string> = {
   idle: "idle",
@@ -52,24 +53,6 @@ type Props = {
   move?: string;
   onError: () => void;
 };
-
-/** Last place of the pointer, shared by every mascot on the page. */
-const pointer = { x: 0, y: 0, at: -Infinity };
-function track() {
-  const moved = (ev: PointerEvent) => {
-    pointer.x = ev.clientX;
-    pointer.y = ev.clientY;
-    pointer.at = performance.now();
-  };
-  window.addEventListener("pointermove", moved, { passive: true });
-  return () => {
-    window.removeEventListener("pointermove", moved);
-    pointer.at = -Infinity; // ends a look that is still going on
-  };
-}
-const ignore = () => () => {};
-/** The pointer is read while drawing, so a move must not render the component. */
-const same = () => 0;
 
 async function blob(src: string) {
   return (await fetch(src)).blob();
@@ -164,8 +147,11 @@ export default function SpriteSkin({ dir, state, headphones, look, follow, move,
           const { row, durationsMs: ms } = sheet.animations[picked ? picked.row : ROW[mood]];
           const { i, done } = at(ms, now);
           // One hop per loop, so Puff is highest in the drawing that is in the air.
-          const hop = picked && "hop" in picked ? Math.sin(Math.PI * done) * 14 : 0;
-          el.style.transform = hop ? `translateY(${(-hop).toFixed(2)}%)` : "";
+          // The hop is 8% high and Puff is 8% smaller while it plays, so the top never leaves the box. Windows cuts the
+          // window around that box.
+          const hop = picked?.hop ? Math.sin(Math.PI * done) * 8 : 0;
+          el.style.transform = picked?.hop ? `translateY(${(-hop).toFixed(2)}%) scale(0.92)` : "";
+          el.style.transformOrigin = "50% 100%";
 
           const seen = !id && mood === "idle" && now - pointer.at < 1500 ? look16() : null;
           if (seen) return still(seen.row, seen.column);

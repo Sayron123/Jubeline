@@ -21,7 +21,7 @@ The accent color changes sliders, buttons and selected items. The first accent f
 
 ## Mascots
 
-Choose Puff, Pengu, Moon or Sun. For Puff, Moon and Sun, pick **Smooth** or **Sprites** and preview every animation: Idle, Happy, Wave, Jump, Left, Right, Sad, Thinking, Waiting and Working. Adjust adjust Simple Puff’s color and accessory or import a Rive file up to 5 MB. To connect a state machine, name its numeric input `state`. Use 0 for idle, 1 for listening, 2 for speaking, 3 for thinking and 4 for resting. The file stays on this device.
+Choose Puff, Pengu, Moon or Sun. For Puff, Moon and Sun, pick **Smooth** or **Sprites**, then pick an animation: Idle, Happy, Wave, Jump, Left, Right, Sad, Thinking, Waiting or Working. Pengu has Idle, Chilling, Pillow hug, Good morning, Sleeping, Guitar, Walk and Jump. By default he idles, plays guitar while music plays, says good morning while Puff speaks, hugs a pillow while it thinks and sleeps while it rests. The mascot does your pick at the top, in the chat and in the mini player while you relax or listen. Thinking, speaking and resting keep their own, and **Follow cursor** waits while a pick other than Idle is on, and works for Pengu too. Adjust Simple Puff’s color and accessory or import a Rive file up to 5 MB. To connect a state machine, name its numeric input `state`. Use 0 for idle, 1 for listening, 2 for speaking, 3 for thinking and 4 for resting. The file stays on this device.
 
 ## Other AI providers
 

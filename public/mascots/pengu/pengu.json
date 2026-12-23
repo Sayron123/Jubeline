@@ -1,0 +1,52 @@
+{
+  "frameWidth": 192,
+  "frameHeight": 192,
+  "columns": 10,
+  "animations": {
+    "idle": {
+      "file": "idle.webp",
+      "frames": 68,
+      "ms": 2840
+    },
+    "pillow": {
+      "file": "pillow.webp",
+      "frames": 77,
+      "ms": 3200
+    },
+    "sunshine": {
+      "file": "sunshine.webp",
+      "frames": 60,
+      "ms": 2500
+    },
+    "sleep": {
+      "file": "sleep.webp",
+      "frames": 91,
+      "ms": 3800
+    },
+    "chill": {
+      "file": "chill.webp",
+      "frames": 96,
+      "ms": 4000
+    },
+    "guitar": {
+      "file": "guitar.webp",
+      "frames": 90,
+      "ms": 3750
+    },
+    "walk": {
+      "file": "walk.webp",
+      "frames": 58,
+      "ms": 2400
+    },
+    "jump": {
+      "file": "jump.webp",
+      "frames": 43,
+      "ms": 1800
+    }
+  },
+  "look": {
+    "file": "look.webp",
+    "frames": 16,
+    "clockwiseFromUpDegreesPerFrame": 22.5
+  }
+}
