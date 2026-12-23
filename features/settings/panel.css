@@ -90,6 +90,7 @@
 }
 .pref-pane {
   display: grid;
+  grid-auto-rows: max-content; /* or a row's min-height wins over its content once the page scrolls */
   align-content: start;
   flex: 1;
   min-height: 0;
@@ -112,10 +113,14 @@
   gap: 12px;
 }
 .pref-field {
+  flex-wrap: wrap;
   min-height: 40px;
 }
+.pref-field > span:first-child {
+  flex: 999 1 64px; /* takes the free space, and the control moves below it when less than this is left */
+}
 .pref-field > :is(.slider, .pick) {
-  width: min(54%, 240px);
+  flex: 1 1 min(54%, 240px);
   margin: 0;
 }
 .pref-device {
