@@ -137,6 +137,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            mobile/package-lock.json
+            mobile/android/**/*.gradle*
+            mobile/android/**/gradle-wrapper.properties
+          # Temurin 21 is already on the runner.
+          cache-jdk: false
+          # Only reads what CI saved on main. A release never adds to the cache.
+          cache-read-only: true
       - run: npm --prefix .. ci
       - run: npm ci
       - run: npm run sync:android
@@ -149,7 +158,15 @@ jobs:
           sdkmanager --install "$platform" "build-tools;37.0.0"
           export APP_VERSION="${APP_TAG#v}"
           export APP_BUILD="$GITHUB_RUN_NUMBER"
-          sh android/gradlew --no-daemon :app:assembleRelease
+          # Runs Gradle again only when a download was refused or dropped. Any other failure stops at once.
+          set -o pipefail
+          log="$RUNNER_TEMP/gradle.log"
+          for attempt in 1 2 3; do
+            if sh android/gradlew --no-daemon :app:assembleRelease 2>&1 | tee "$log"; then break; fi
+            [[ $attempt -lt 3 ]] && grep -qE '(status code|HTTP response code:) (429|5[0-9][0-9])|(Read|Connect) timed out|Connection reset' "$log" || exit 1
+            echo "::warning::A download failed. Trying again in $((attempt * 60)) seconds."
+            sleep $((attempt * 60))
+          done
       - name: Sign and verify APK
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_B64 || secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -206,7 +223,8 @@ jobs:
 
   publish:
     needs: [desktop, android, ios]
-    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') && needs.desktop.result == 'success' }}
+    # Without a status function such as !cancelled(), every job in needs must succeed.
+    if: ${{ startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -249,7 +267,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for file in dist/jubeline{.exe,.msi,-arm64.dmg,-x64.dmg,-arm64.app.tar.gz,-x64.app.tar.gz} dist/latest.json; do
+          for file in dist/jubeline{.exe,.msi,-arm64.dmg,-x64.dmg,-arm64.app.tar.gz,-x64.app.tar.gz} dist/jubeline.apk dist/latest.json; do
             test -s "$file"
           done
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
