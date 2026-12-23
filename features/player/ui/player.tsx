@@ -78,6 +78,7 @@ import Mascot from "@/features/mas/mas";
 import MiniPlayer, { useMiniWindow } from "./mini";
 import PuffChat from "@/features/puff/chat";
 import type { Page as InfoPage } from "@/features/info/popup";
+import { UpdateNote } from "@/features/update/update";
 import { retryGuides } from "@/features/info/guides";
 import { YT_STATE, loadYouTubeApi, type YTPlayer } from "@/features/player/lib/iframe";
 import { PLAIN, playerVars, resumeAt, startFor, watchUrl, type Look, type Resume } from "@/features/player/lib/look";
@@ -919,6 +920,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               ))}
             </nav>
             <div className={tab === "puff" ? "stack-body flush" : "stack-body"}>
+              <UpdateNote />
               <h2>
                 {title}
                 {count !== null && <small className="count">{count}</small>}

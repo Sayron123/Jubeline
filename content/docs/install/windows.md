@@ -8,6 +8,12 @@ Open [Windows downloads](/download#windows). Choose the EXE for an interactive s
 
 If your device policy blocks the installer, use the [browser player](/player). The desktop app also needs internet access to load Jubeline and YouTube.
 
+## Update
+
+A note in the player tells you when a newer version is out. Press **Update to…** there or in **Settings → General → App version**. Jubeline downloads the update, checks that it is genuine, closes, installs it and opens again. Your library, settings and window size stay. If you used the MSI, Windows asks for permission first.
+
+Versions from before this feature need one last manual install: run the new installer over the old one.
+
 ## Keep the player visible
 
 Open **Settings → General** in the desktop app and turn on Always on top.

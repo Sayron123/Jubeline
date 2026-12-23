@@ -105,8 +105,28 @@ npm run build
 npm run build:app
 ```
 
-[CI](.github/workflows/ci.yml) checks pull requests. [Release](.github/workflows/release.yml) runs on version tags such as `v1.0.0`. Before tagging a reviewed revision, configure the repository variable `APP_URL` and Actions secrets `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASS`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASS` (the older `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD` and `ANDROID_KEY_PASSWORD` also work). Keep a secure backup of the signing key for updates. Permit GitHub Actions to publish packages and releases.
+[CI](.github/workflows/ci.yml) checks pull requests. [Release](.github/workflows/release.yml) runs on version tags such as `v1.0.0`. Started by hand without a tag, it builds everything and publishes nothing. Before tagging a reviewed revision, configure the repository variable `APP_URL` and Actions secrets `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASS`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASS` (the older `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD` and `ANDROID_KEY_PASSWORD` also work). Keep a secure backup of the signing key for updates. Permit GitHub Actions to publish packages and releases.
 
-Release jobs build unsigned Windows installers, ad hoc signed macOS images without Developer ID notarization, and a signed Android APK. They check the unsigned iOS build and the container before publishing versioned and latest GHCR tags and attaching installers to GitHub Releases. Asset names and URLs live in [shared/lib/dl.ts](shared/lib/dl.ts). Private repositories and packages require access. Decide how to distribute them before public launch.
+Release jobs build unsigned Windows installers, ad hoc signed macOS images without Developer ID notarization, and a signed Android APK. They check the unsigned iOS build and the container before publishing versioned and latest GHCR tags and attaching installers to GitHub Releases. For a public repository, GitHub also records where each file was built: check one with `gh attestation verify <file> --repo Sayron123/Jubeline`. Asset names and URLs live in [shared/lib/dl.ts](shared/lib/dl.ts). Private repositories and packages require access. Decide how to distribute them before public launch.
+
+### In-app updates
+
+The Windows, macOS and Android apps look for `latest.json` on the newest GitHub release, so the repository must be public. [desktop/manifest.mjs](desktop/manifest.mjs) writes it during a release. Windows and macOS accept only files signed with the update key, for exactly the version announced. Android accepts only an APK with the certificate of the installed app and a higher version code, which is the run number of the release workflow. Never rename that workflow file: GitHub would count its runs from 1 again, and Android would refuse every update.
+
+### Update signing key
+
+Do this once. Until the public key is in place, the apps build but don't update themselves, and a tagged release stops with a message.
+
+1. In PowerShell, in the `desktop` folder, run `npm ci`, then create the key and choose a strong password when asked:
+
+   ```powershell
+   npx tauri signer generate -w "$HOME\jubeline-update.key"
+   ```
+
+2. Back up `jubeline-update.key` and its password in two safe places, such as a password manager and a USB drive. **If you lose either one, installed PC apps can never update again** and everyone has to reinstall by hand. Anyone who has both can send fake updates. Never commit them or paste them in a chat.
+3. In the GitHub repository open **Settings > Secrets and variables > Actions > Secrets** and add two:
+   - `TAURI_SIGNING_PRIVATE_KEY`: the whole text of `jubeline-update.key`. This copies it: `Get-Content -Raw "$HOME\jubeline-update.key" | Set-Clipboard`
+   - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: the password
+4. Put the text of `jubeline-update.key.pub` in `plugins.updater.pubkey` in [tauri.conf.json](desktop/src-tauri/tauri.conf.json) and commit that. This half is public.
 
 Fill in the operator name and email in [legal.ts](app/%28site%29/legal.ts), review the notices and choose a license for the project and artwork. The repository currently has no published open source license.

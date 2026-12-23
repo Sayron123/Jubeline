@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { Btn, Slider, Sw } from "@/shared/ui";
 import { desktop } from "@/features/dev/bridge";
+import { Updates } from "@/features/update/update";
 import { useCfg } from "./provider";
 import { defaults } from "./cfg";
 import { Choice, Field } from "./field";
@@ -128,6 +129,7 @@ export default function General() {
           {pinErr && <p role="status">Couldn’t change the window position.</p>}
         </>
       )}
+      <Updates />
     </>
   );
 }

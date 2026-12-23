@@ -2,7 +2,7 @@
 
 Use the gear at the bottom of the player or [open Settings](/settings).
 
-- **General** uses the system microphone and automatic language detection by default. Allow microphone access if device names are unavailable. **Mic sensitivity** starts at Standard. Raise it if Puff misses quiet speech, lower it in a noisy room. Recording stops by itself when you stop talking.
+- **General** uses the system microphone and automatic language detection by default. Allow microphone access if device names are unavailable. In the desktop and Android apps, **App version** shows your version and [updates Jubeline](/docs/install/windows#update). **Mic sensitivity** starts at Standard. Raise it if Puff misses quiet speech, lower it in a noisy room. Recording stops by itself when you stop talking.
 - **AI** switches Puff on or off. Puff is the main switch: while it is off, AI replies, tone, system voice and the speech URL are off and cannot be changed, and Puff does not speak. Your choices are kept for when you turn Puff on again. With Puff on, AI replies and tone and voice are set here. It also shows whether YouTube and Gemini use the built-in key or yours. You need no key of your own when the built-in one is in use. To use your own quota, open **Use your own keys (optional)** and add a YouTube key or an AI key (Gemini, Anthropic, OpenAI, Groq, OpenRouter and Ollama). Keys stay on the device and need HTTPS. See [Get your API keys](/docs/keys).
 - **Shortcuts** lets you remap or reset the [keyboard controls](/docs/shortcuts).
 - **Devices** shows account sessions and when they were last seen. Remove one session or sign out everywhere. Desktop builds also let you change the folder for imported voices and models.

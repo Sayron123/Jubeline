@@ -8,4 +8,10 @@ In Chrome, open [Android downloads](/download#android) and choose **Install as a
 
 Use the APK option on the [download page](/download#android) when a signed release is available to you on GitHub. Check that the source is the Jubeline repository before opening the file. Follow Android’s prompts. If your device blocks this installation, the web app is also available.
 
+### Update the package
+
+When a newer version is out, a note shows in the player. Press **Update to…** there or in **Settings → General → App version**. The first time, Android asks you to allow installs from Jubeline: turn on **Allow from this source**, go back and press Update again. Then confirm in Android's own window. Jubeline only accepts a newer copy of itself from the same maker.
+
+Versions from before this feature need one last manual install over the old one.
+
 Both versions load the player online. Sign in on each device to sync your library.

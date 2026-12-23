@@ -292,6 +292,7 @@ a.tool:hover,
   flex-direction: column;
 }
 .stack-body.flush > h2,
+.stack-body.flush > .update-note,
 .stack-body.flush > .notice {
   flex: none;
 }
@@ -331,6 +332,23 @@ a.tool:hover,
   z-index: 2;
   background: var(--solid);
   box-shadow: 0 4px 14px #0003;
+}
+.update-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+.update-note p {
+  flex: 1 1 160px;
+  margin: 0;
+}
+.update-note progress {
+  width: 100%;
 }
 .stack .btn,
 .stack .row input:not([type="checkbox"]) {

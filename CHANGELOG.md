@@ -34,6 +34,8 @@
 
 ### Desktop and mobile apps
 
+- Update Jubeline from inside the Windows, macOS and Android apps, without uninstalling. A small note in the player tells you when a newer version is out, and **Settings > General > App version** checks at any time. Nothing downloads or installs until you press Update. Your library, settings and window size stay. Install this version by hand one last time; later ones arrive in the app.
+- Update files are checked before they are installed: on Windows and macOS against Jubeline's own signing key, on Android against the certificate of the installed app. iPhone has no in-app updates.
 - The apps ship their own copy of the player and no longer open the website. The logo stays in the player, and Docs, Privacy and Terms open in your browser.
 - On desktop, your queue, library, settings and sign-in move over the first time you open this version. An uploaded Rive mascot has to be added again. On Android, local data starts fresh and synced data returns when you sign in.
 - On desktop, Google and GitHub sign-in opens in your browser and brings you back to the app. Picked the wrong one? Go back to the app and pick again. The phone app uses email sign-in for now.

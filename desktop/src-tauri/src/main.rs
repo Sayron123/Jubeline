@@ -7,6 +7,7 @@ mod shape;
 mod shrink;
 mod site;
 mod taskbar;
+mod update;
 
 use tauri::{AppHandle, Manager, State, WebviewWindow, WindowEvent};
 use tauri_plugin_window_state::StateFlags;
@@ -101,12 +102,15 @@ fn main() {
             .with_state_flags(KEPT)
             .with_denylist(&["old-data"])
             .build())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             minimize, close, drag, pin, toggle_maximize, window_state, keys::read_key, keys::write_key,
             imports::folder, imports::choose_folder, site::old_data, link::take_link,
-            shrink::shrink, shape::shape, shape::resize_top, taskbar::taskbar
+            shrink::shrink, shape::shape, shape::resize_top, taskbar::taskbar,
+            update::app_version, update::check_update, update::install_update
         ])
         .manage(shrink::Small::default())
+        .manage(update::Pending::default())
         .setup(|app| {
             link::listen(app.handle());
             let window = site::open_main(app.handle())?;
