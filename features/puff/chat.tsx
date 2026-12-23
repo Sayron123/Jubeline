@@ -5,7 +5,18 @@ import { ArrowUp, Mic, Square } from "lucide-react";
 import { Icn } from "@/shared/ui";
 import { MascotArt } from "@/features/mas/mas";
 import { useCfg } from "@/features/settings/provider";
-import { askLocal, localOk, readyVoice, speakReply, stopSpeaking } from "./local";
+import {
+  askLocal,
+  hearLocal,
+  hearOnServer,
+  localOk,
+  readyVoice,
+  shownError,
+  speakReply,
+  stopSpeaking,
+} from "./local";
+import type { Recording } from "./own";
+import { voiceOff } from "./services";
 import { authHeaders } from "@/features/auth/headers";
 import { api } from "@/shared/lib/site";
 import type { MascotState } from "@/features/mas/prefs";
@@ -17,16 +28,9 @@ import type { Draft, PuffAction, PuffContext, PuffResponse } from "./types";
 
 type Msg = { id: number; from: "you" | "puff"; text: string; draft?: Draft };
 
+const NO_SERVER = "I can’t reach the server. Check your connection.";
 const MAX_VOICE_MS = 60_000;
 const VOICE_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
-
-const toBase64 = (blob: Blob) =>
-  new Promise<string>((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(String(r.result).split(",")[1] ?? "");
-    r.onerror = () => reject(r.error);
-    r.readAsDataURL(blob);
-  });
 
 type Props = {
   getContext: () => PuffContext;
@@ -63,6 +67,7 @@ export default function PuffChat({
   // Puff is the parent switch: with it off, AI replies are off too, whatever the saved choice is.
   const aiOn = cfg.puff && cfg.ai;
   const local = cfg.local && localOk();
+  const micOff = local ? voiceOff(cfg) : "";
   const [log, setLog] = useState<Msg[]>([
     { id: 0, from: "puff", text: "Hi, I'm Puff. Ask for a song or a mood, or say next, pause, louder." },
   ]);
@@ -172,14 +177,7 @@ export default function PuffChat({
       else animate("speaking", Math.min(6000, Math.max(1500, body.reply.length * 60)));
     } catch (err) {
       stopSpeaking();
-      say(
-        "puff",
-        err instanceof Error && (err.message === "Personal API keys require HTTPS." || err.message.startsWith("Add your"))
-          ? err.message
-          : local
-            ? "I can’t reach the local model. Check its address and connection in Settings."
-            : "I can’t reach the server. Check your connection.",
-      );
+      say("puff", shownError(err, local ? "I had a short problem. Please try again." : NO_SERVER));
       animate("resting", 3500);
     } finally {
       // The reply or the error is already in the log, so the dots and the message swap in one render.
@@ -188,27 +186,19 @@ export default function PuffChat({
     }
   };
 
-  const dictate = async (audio: { mime: string; data: string }) => {
+  const dictate = async (recording: Recording) => {
     setBusy(true);
     stateCb.current("thinking");
     try {
-      const res = await api("/api/puff", {
-        method: "POST",
-        headers: { "content-type": "application/json", ...(await authHeaders(aiOn)) },
-        body: JSON.stringify({ audio, transcribe: true, ai: aiOn, lang: cfg.lang }),
-      });
-      const body: PuffResponse = await res.json();
-      if (body.heard) {
-        setInput((prev) => (prev ? prev + " " + body.heard : (body.heard as string)).slice(0, 300));
+      const { heard, reply } = local
+        ? { heard: await hearLocal(cfg, recording), reply: "" }
+        : await hearOnServer(cfg, recording.blob);
+      if (heard) {
+        setInput((prev) => (prev ? prev + " " + heard : heard).slice(0, 300));
         setTimeout(() => field.current?.focus(), 0);
-      } else say("puff", body.reply || "I couldn't make out the words. Try again.");
+      } else say("puff", reply || "I couldn't make out the words. Try again.");
     } catch (err) {
-      say(
-        "puff",
-        err instanceof Error && err.message === "Personal API keys require HTTPS."
-          ? err.message
-          : "I can’t reach the server. Check your connection.",
-      );
+      say("puff", shownError(err, NO_SERVER));
     } finally {
       setBusy(false);
       stateCb.current(null);
@@ -234,6 +224,10 @@ export default function PuffChat({
     if (busy || recording) return;
     if (!aiOn) {
       say("puff", "Turn on AI in Settings to use your voice.");
+      return;
+    }
+    if (micOff) {
+      say("puff", micOff);
       return;
     }
     if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) {
@@ -288,11 +282,7 @@ export default function PuffChat({
         say("puff", "I didn't hear anything. Tap the mic and speak, or raise mic sensitivity in Settings.");
         return;
       }
-      try {
-        await dictate({ mime: blob.type, data: await toBase64(blob) });
-      } catch {
-        say("puff", "I couldn't read the recording.");
-      }
+      await dictate({ blob, ms: performance.now() - began });
     };
     recorder.current = mr;
     mr.start();
@@ -379,10 +369,11 @@ export default function PuffChat({
             type="button"
             className={recording ? "chat-btn rec" : "chat-btn"}
             onClick={recording ? stopVoice : startVoice}
-            disabled={busy || local || Boolean(talking)}
+            disabled={busy || Boolean(talking)}
+            aria-disabled={Boolean(micOff)}
             aria-pressed={recording}
             aria-label={recording ? "Stop recording" : "Speak to Puff"}
-            title={recording ? "Stop recording" : "Speak to Puff"}
+            title={micOff || (recording ? "Stop recording" : "Speak to Puff")}
           >
             <Icn icon={recording ? Square : Mic} fill={recording ? "currentColor" : "none"} />
           </button>
