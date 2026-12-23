@@ -1,26 +1,21 @@
-/* The opening animation (index.html, intro.ts). 1.2s: the J drops in, its heart pops, the word slides
-   out of it, then everything fades into the app. With "reduce motion" on, the rule in styles/glass.css
-   turns the animations off and the finished logo is shown still. So the resting state here, without any
-   animation, must always be the complete logo. */
 #intro {
+  --android-launch-bg: #151226;
+  --j-offset-from-center: 38%;
   position: fixed;
   inset: 0;
   z-index: 2147483647;
   display: grid;
   place-items: center;
   overflow: hidden;
-  /* The dark color is Android's launch screen (ic_launcher_background), so one runs into the other. */
-  background: #151226;
+  background: var(--android-launch-bg);
   color: #faf9ff;
   user-select: none;
   animation: intro-out 0.25s ease-in 0.95s forwards;
 }
-/* The app's theme setting, not the system's: it is dark unless the person chose otherwise. */
 :root[data-theme="light"] #intro {
   background: #e7e2ff;
   color: #19172c;
 }
-/* Android's launch screen is dark whatever the theme: the light theme brightens from it. */
 :root[data-android] #intro {
   animation:
     intro-from-launch 0.3s ease-out backwards,
@@ -30,8 +25,6 @@
   display: none;
 }
 
-/* The see-through Windows window: cover the player only, not the strip above it, and keep Puff, who
-   pokes out into that strip, for after the intro. */
 html:has(.cut) #intro {
   inset: var(--top) 0 0;
   border-radius: var(--radius);
@@ -48,7 +41,6 @@ html:has(#intro) .buddy {
   transform-origin: 50% 92%;
   animation: intro-drop 0.45s ease-out both;
 }
-/* The face stays still here: its everyday smile would fight the landing. */
 #intro .brand-body {
   animation: none;
 }
@@ -60,7 +52,6 @@ html:has(#intro) .buddy {
   animation: intro-word 0.4s var(--ease) 0.45s both;
 }
 
-/* Desktop only, added by intro.ts: the window has no system frame, so it needs a way to move and close. */
 #intro .intro-bar {
   position: absolute;
   inset: 0 0 auto;
@@ -111,10 +102,9 @@ html:has(#intro) .buddy {
     transform: none;
   }
 }
-/* Before the word is out, the J sits in the middle: it is 38% of the logo's width left of center. */
 @keyframes intro-center {
   from {
-    transform: translateX(38%);
+    transform: translateX(var(--j-offset-from-center));
   }
 }
 @keyframes intro-word {
@@ -134,6 +124,6 @@ html:has(#intro) .buddy {
 }
 @keyframes intro-from-launch {
   from {
-    background-color: #151226;
+    background-color: var(--android-launch-bg);
   }
 }

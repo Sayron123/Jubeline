@@ -8,7 +8,6 @@
     <meta name="color-scheme" content="dark" />
     <title>Jubeline</title>
     <script>
-      // Before the first paint, so the intro (intro.ts) never starts in the wrong colors or shows twice.
       (function (root) {
         try {
           if (sessionStorage.getItem("jubeline:intro")) root.dataset.noIntro = "";
@@ -23,7 +22,6 @@
     <link rel="stylesheet" href="./intro.css" />
   </head>
   <body>
-    <!-- The opening animation, played over the app while it loads. Same logo parts as shared/ui/brand.tsx. -->
     <div id="intro">
       <span class="brand" aria-hidden="true">
         <span class="brand-j">

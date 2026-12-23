@@ -43,7 +43,7 @@ const endIntro = playIntro(root);
 
 void bringOldData().then(() => {
   listenForSignIn();
-  // Someone back from a sign-in in their browser is waiting for the result, not for a logo.
-  if (signInNow().step !== "idle") endIntro();
+  const signInPending = signInNow().step !== "idle";
+  if (signInPending) endIntro();
   createRoot(root).render(<App />);
 });
