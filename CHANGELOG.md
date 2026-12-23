@@ -39,6 +39,7 @@
 - On desktop there is no background band around the player any more. On Windows, Puff pops out over the top edge of the player and of the mini player, with your desktop showing around it; a maximized window, and macOS, keep Puff in the top bar.
 - The desktop window has a maximize button, and double-clicking the top bar maximizes or restores it. A window closed while maximized opens maximized.
 - The desktop mini player works: the window shrinks to a small player that stays on top, with the video, the song and its buttons, and the song keeps playing. The arrow button brings back the full player as it was.
+- On desktop, music never plays while the window is minimized, as YouTube's rules ask. Minimizing during a song turns the window into the mini player and the song goes on. A minimized mini player pauses, and goes on when it comes back. A song started from the media keys or the remote while minimized brings the mini player back.
 - On desktop, going to Settings or the sign-in page no longer leaves the window cut off with its buttons missing.
 - On Windows, Puff is never cut off at the top edge while it flies in or moves, and pressing Puff opens its chat instead of resizing the window.
 - On Windows, control the music without opening Jubeline: hover its taskbar icon for Previous, Start or Pause, and Next under the preview. The song, its channel and its picture also show in Windows' media controls (Quick Settings and the lock screen), with working buttons.

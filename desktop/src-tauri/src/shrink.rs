@@ -1,6 +1,10 @@
 //! The desktop mini player: the main window itself shrinks to a small window that stays on top, and grows
 //! back. The page only changes its styles (features/player/ui/player.tsx), so the YouTube player is never
 //! moved or reloaded and the song keeps playing.
+//!
+//! The page also shrinks a minimized window when a song plays, so the video is always on screen (the rule in
+//! features/player/lib/away.ts). A minimized window reports a position of about -32000 and a size of 0 and
+//! forgets that it was maximized, so it is brought back unseen first (`Unseen`) and measured after.
 
 use std::sync::Mutex;
 use tauri::{LogicalSize, Manager, PhysicalPosition, PhysicalSize, Runtime, State, WebviewWindow};
@@ -53,16 +57,25 @@ impl Small {
     }
 }
 
-/// Shrinks the main window to the mini player (`on`) or puts it back as it was. Locks are never held while
-/// the window changes: resizing sends window events at once, and their handler asks whether it is small.
+/// Shrinks the main window to the mini player (`on`) or puts it back as it was. A minimized window comes back
+/// as the mini player without taking focus; so does a minimized mini player. Locks are never held while the
+/// window changes: resizing sends window events at once, and their handler asks whether it is small.
 #[tauri::command]
 pub fn shrink(window: WebviewWindow, small: State<'_, Small>, on: bool) -> tauri::Result<()> {
+    if on && small.is_on() {
+        if window.is_minimized()? {
+            show_quietly(&window);
+        }
+        return Ok(());
+    }
     if on == small.is_on() {
         return Ok(());
     }
     if on {
-        let maximized = window.is_maximized()?;
-        if maximized {
+        // Kept until the end of this block: the window stays invisible until it is the mini player.
+        let unseen = if window.is_minimized()? { Some(Unseen::lift(&window)) } else { None };
+        let maximized = unseen.as_ref().is_some_and(|u| u.maximized) || window.is_maximized()?;
+        if window.is_maximized()? {
             window.unmaximize()?;
         }
         let normal = Normal {
@@ -104,6 +117,9 @@ pub fn shrink(window: WebviewWindow, small: State<'_, Small>, on: bool) -> tauri
 /// A window that was maximized before it shrank opens at its normal size; maximizing a hidden window would show it.
 pub fn before_close<R: Runtime>(window: &WebviewWindow<R>) {
     let Some(normal) = window.state::<Small>().take() else { return };
+    // A minimized window can't be resized, and the window-state plugin would save the mini player's size it
+    // last saw. Closing from the taskbar while the mini player is minimized needs this.
+    let _unseen = if window.is_minimized().unwrap_or(false) { Some(Unseen::lift(window)) } else { None };
     // Before hiding: un-maximizing a hidden window would show it again.
     if window.is_maximized().unwrap_or(false) {
         let _ = window.unmaximize();
@@ -134,4 +150,88 @@ fn corner(window: &WebviewWindow) -> Option<PhysicalPosition<i32>> {
         area.position.x + area.size.width as i32 - size.width - margin,
         area.position.y + area.size.height as i32 - size.height - margin,
     ))
+}
+
+/// A minimized window brought back without being seen and without taking focus. On Windows it is cloaked
+/// (DWM draws nothing of it, not even the restore animation) until this is dropped, and comes back as it was
+/// before it was minimized, except maximized: it comes back at its normal size, and `maximized` says it was.
+struct Unseen<'a, R: Runtime> {
+    #[cfg_attr(not(windows), allow(dead_code))]
+    window: &'a WebviewWindow<R>,
+    maximized: bool,
+}
+
+impl<'a, R: Runtime> Unseen<'a, R> {
+    #[cfg(windows)]
+    fn lift(window: &'a WebviewWindow<R>) -> Self {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            GetWindowPlacement, SetWindowPlacement, ShowWindow, SW_SHOWNOACTIVATE, WINDOWPLACEMENT,
+            WPF_RESTORETOMAXIMIZED,
+        };
+        let mut maximized = false;
+        if let Ok(hwnd) = window.hwnd() {
+            let hwnd = hwnd.0 as _;
+            cloak(hwnd, true);
+            // SAFETY: hwnd is this app's own live window, and the struct's length is set as the API requires.
+            unsafe {
+                let mut place: WINDOWPLACEMENT = std::mem::zeroed();
+                place.length = std::mem::size_of::<WINDOWPLACEMENT>() as u32;
+                if GetWindowPlacement(hwnd, &mut place) != 0 && place.flags & WPF_RESTORETOMAXIMIZED != 0 {
+                    // Restoring it maximized and then un-maximizing would take focus. The placement given back
+                    // is the one just read, so its normal rectangle stays in the same coordinates.
+                    maximized = true;
+                    place.flags &= !WPF_RESTORETOMAXIMIZED;
+                    place.showCmd = SW_SHOWNOACTIVATE as u32;
+                    SetWindowPlacement(hwnd, &place);
+                } else {
+                    // Not through the placement: a window snapped to half the screen comes back snapped.
+                    ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+                }
+            }
+        }
+        // No-op now; it brings Tauri's own note of the window back in line with Windows.
+        let _ = window.unminimize();
+        Self { window, maximized }
+    }
+
+    /// Elsewhere there is no cloak: the window comes back in sight, and may take focus.
+    #[cfg(not(windows))]
+    fn lift(window: &'a WebviewWindow<R>) -> Self {
+        let _ = window.unminimize();
+        Self { window, maximized: false }
+    }
+}
+
+impl<R: Runtime> Drop for Unseen<'_, R> {
+    /// Also on an early error return, so the window is never left invisible.
+    fn drop(&mut self) {
+        #[cfg(windows)]
+        if let Ok(hwnd) = self.window.hwnd() {
+            cloak(hwnd.0 as _, false);
+        }
+    }
+}
+
+/// Hides a window from view while it stays shown and keeps its place, or shows it again.
+#[cfg(windows)]
+fn cloak(hwnd: windows_sys::Win32::Foundation::HWND, on: bool) {
+    use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CLOAK};
+    let value: i32 = on.into();
+    // SAFETY: the attribute reads a 4-byte BOOL from a pointer that lives for the call. A failure only leaves
+    // the window as it was, which is shown, as the restore animation would show it.
+    unsafe {
+        DwmSetWindowAttribute(hwnd, DWMWA_CLOAK as u32, (&value as *const i32).cast(), 4);
+    }
+}
+
+/// Brings the minimized mini player back where it was, on top, without taking focus.
+fn show_quietly<R: Runtime>(window: &WebviewWindow<R>) {
+    #[cfg(windows)]
+    if let Ok(hwnd) = window.hwnd() {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_SHOWNOACTIVATE};
+        // SAFETY: hwnd is this app's own live window.
+        unsafe { ShowWindow(hwnd.0 as _, SW_SHOWNOACTIVATE) };
+    }
+    // On Windows a no-op that keeps Tauri's note of the window in line; elsewhere it does the work.
+    let _ = window.unminimize();
 }
