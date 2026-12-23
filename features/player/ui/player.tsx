@@ -25,6 +25,7 @@ import { useAuth } from "@/features/auth/auth";
 import { useRemoteHost } from "@/features/remote/host";
 import { useSync } from "@/features/plist/use-sync";
 import type { MascotState } from "@/features/mas/prefs";
+import { away, useAway } from "../hooks/away";
 import { useFrame } from "../hooks/frame";
 import { useShortcuts } from "../hooks/shortcuts";
 import { useTaskbar } from "../hooks/taskbar";
@@ -78,6 +79,7 @@ import type { Page as InfoPage } from "@/features/info/popup";
 import { retryGuides } from "@/features/info/guides";
 import { YT_STATE, loadYouTubeApi, type YTPlayer } from "@/features/player/lib/iframe";
 import { PLAIN, playerVars, resumeAt, startFor, watchUrl, type Look, type Resume } from "@/features/player/lib/look";
+import { isSounding } from "@/features/player/lib/away";
 
 type Tab = "search" | "queue" | "playlists" | "likes" | "history" | "puff" | "account";
 
@@ -127,6 +129,9 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const pickUp = useRef<Resume | null>(null);
   // The queue ran out and the player was taken away. Previous then starts the last song again.
   const over = useRef(false);
+  // A song was asked to play and has not yet played or paused. With the player's state it says whether music
+  // counts as playing for the desktop app's hidden-window rule (features/player/lib/away.ts).
+  const loading = useRef(false);
 
   const [ready, setReady] = useState(true);
   const [hydrated, setHydrated] = useState(false);
@@ -206,6 +211,8 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     over.current = false;
     loadedId.current = track.id;
     pendingLog.current = track;
+    loading.current = true;
+    away.play();
     setStarted(true);
     p?.loadVideoById(track.id);
   }, []);
@@ -213,6 +220,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   /** Takes the player away, as at the end of the queue: the page shows the cover art until a song starts. */
   const unload = useCallback(() => {
     loadedId.current = null;
+    loading.current = false;
     pendingLog.current = null;
     pickUp.current = null;
     setStarted(false);
@@ -287,10 +295,15 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               // After a rebuild the same song goes on at the same second, playing or paused as it was.
               const start = startFor(id, note);
               if (start.how === "cue") created.cueVideoById(start.arg);
-              else created.loadVideoById(start.arg);
+              else {
+                loading.current = true;
+                created.loadVideoById(start.arg);
+              }
             },
             onStateChange: (e) => {
               if (e.data === YT_STATE.PLAYING || e.data === YT_STATE.PAUSED) pickUp.current = null;
+              if (e.data === YT_STATE.PLAYING || e.data === YT_STATE.BUFFERING) away.sound();
+              if (e.data !== YT_STATE.BUFFERING && e.data !== YT_STATE.UNSTARTED) loading.current = false;
               if (e.data === YT_STATE.PLAYING) {
                 setPlaying(true);
                 const t = pendingLog.current;
@@ -305,6 +318,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               }
             },
             onError: (e) => {
+              loading.current = false;
               if (!SKIP_ERRORS.includes(e.data)) {
                 setNotice("YouTube couldn’t start this video. Try another song or check your connection.");
                 return;
@@ -361,7 +375,10 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       return;
     }
     if (p.getPlayerState() === YT_STATE.PLAYING) p.pauseVideo();
-    else p.playVideo();
+    else {
+      away.play();
+      p.playVideo();
+    }
   };
 
   const resume = () => {
@@ -372,7 +389,10 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       return;
     }
     if (!p || loadedId.current !== t.id) playIndex(live.current.current, undefined, false);
-    else p.playVideo();
+    else {
+      away.play();
+      p.playVideo();
+    }
   };
 
   const commitSeek = () => {
@@ -399,6 +419,8 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     over.current = false;
     loadedId.current = t.id;
     pendingLog.current = t;
+    loading.current = true;
+    away.play();
     setStarted(true);
     playerRef.current?.loadVideoById(t.id);
   };
@@ -642,6 +664,12 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const track = cur >= 0 ? q[cur] : undefined;
   // Same rules as the Previous, Start and Next buttons below.
   useTaskbar({ track, playing, play: ready && q.length > 0, prev: !!track, next: q.length > 0 });
+  useAway({
+    small: shrunk,
+    sounding: () => isSounding(playerRef.current?.getPlayerState() ?? null, loading.current),
+    pause: () => playerRef.current?.pauseVideo(),
+    resume,
+  });
   const shownTime = seeking ?? time;
   const mute = () => {
     if (vol) prevVol.current = vol;
@@ -755,7 +783,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               <Tool name="Restore player" icon={Maximize2} onClick={frame.restore} />
             ) : (
               <>
-                <Tool name="Minimize" icon={Minus} onClick={() => frame.hide("minimize")} />
+                <Tool name="Minimize" icon={Minus} onClick={native ? away.minimize : () => frame.hide("minimize")} />
                 {native && (
                   <Tool
                     name={maximized ? "Restore" : "Maximize"}

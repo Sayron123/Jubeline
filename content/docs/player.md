@@ -34,6 +34,14 @@ On the web, the minimize and close buttons switch to a smaller player. Where ava
 
 On desktop, **Mini player** shrinks the window to a small player that stays on top of other apps, with the video, the song and its buttons. The song keeps playing. It starts in the bottom right corner; move it anywhere and it goes back there next time, until you quit Jubeline. **Open the full player** brings back the window's size and place, and its own always-on-top setting. If you quit while it is small, Jubeline opens as the full player next time.
 
+YouTube's rules say a video must be on screen while it plays, so the desktop app never plays music in a hidden window:
+
+- **Minimize** while a song plays turns the window into the mini player.
+- If Windows minimizes the full player while a song plays (a taskbar click, Win+D, Win+M), it comes back as the mini player at once. It doesn't take focus from the app you are using.
+- If the mini player is minimized while a song plays, the song pauses. When the window comes back, the song goes on, unless you paused it yourself.
+- A song started while the window is minimized, from the media keys, the taskbar buttons, Windows' media controls, the phone remote or Puff, brings the mini player back on screen.
+- With nothing playing, minimize works as usual.
+
 The desktop window's buttons work like any other app: minimize, maximize or restore, and close. Double-click the top bar to maximize or restore. On Windows, Puff sits half above the player, with your desktop showing around it; you can click whatever is beside Puff. When the window is maximized, Puff moves into the top bar.
 
 ## Can't play a video?

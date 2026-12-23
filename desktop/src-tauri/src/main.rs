@@ -115,6 +115,8 @@ fn main() {
             let handle = app.handle().clone();
             window.on_window_event(move |ev| match ev {
                 WindowEvent::Resized(_) | WindowEvent::Focused(_) => {
+                    // Read by the page's rule for a hidden window (features/player/hooks/away.ts), which acts only
+                    // on a change: shrinking and growing send these events again.
                     if let Ok(hidden) = view.is_minimized() {
                         let _ = view.eval(format!("window.dispatchEvent(new CustomEvent('jubeline-hidden',{{detail:{hidden}}}))"));
                     }
