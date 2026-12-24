@@ -1,0 +1,96 @@
+# Decisions
+
+What we chose for Jubeline and why, so nobody has to argue it twice. This page is for people who work on the code. The help for users is in `content/docs`.
+
+**Add one** when a choice would be hard to guess from the code, or when we drop an idea. Copy the last entry, keep it short, and put it under the right heading. Give proof: a file, a PR or a source.
+
+**Change one** in the same PR that changes the choice. Update the date. If an idea is dropped, keep the entry and say why, so it does not come back without a new reason.
+
+**How sure** uses these words:
+
+- **Real phone** or **real computer**: a person or a test used the real app there.
+- **Machine**: automatic tests, or a browser that pretends to be the phone or the app.
+- **Not tested**: we think so, but nobody has tried it.
+
+## Playing music
+
+### The video stays on screen while music plays
+
+- **Date:** 2026-12-23, phones 2026-12-24
+- **Chose:** the YouTube player is always in sight, at least 200 by 200 pixels, with nothing on top of it. There is no hidden or sound-only playback.
+- **Why:** YouTube's rules. Its [player page](https://developers.google.com/youtube/player_parameters) asks for 200 by 200. Its [developer policies](https://developers.google.com/youtube/terms/developer-policies) forbid background players and splitting the sound from the video.
+- **Should work:** the song pauses when the video has no room (`onRoom` in `features/player/lib/phone.ts`). In the desktop app, minimizing turns the window into the mini player (`features/player/lib/away.ts`).
+- **Does not work yet:** on the website, a song goes on when you switch to another browser tab. Nothing there pauses it (PR 39 left it as it was).
+- **How sure:** real computer for Windows (PR 39). Machine for the website and phones. Not tested on a Mac or an iPhone.
+
+### The Android floating window is at least 240dp
+
+- **Date:** 2026-12-24
+- **Chose:** the window starts at 288 by 240dp and can't get smaller (`AndroidManifest.xml`, `Floating.java`). It was 202dp.
+- **Why:** Android counts these dp at the phone's factory display size. A Redmi Note 13 set about 5% larger got 193 pixels, so our own 200 pixel rule paused the song.
+- **Should work:** Android 11 or later, with a display size up to 20% above factory. Above that the song pauses until you pinch the window larger. On Android 8 to 10 the song pauses when you leave the app.
+- **Watch out:** YouTube's rules do not mention floating windows. We keep the size and the "in sight" rule, but YouTube has not said that this is fine (PR 68).
+- **How sure:** real phone for the problem. The owner's notes say the new size is confirmed on a real phone too, but PR 70 still says "not tested yet".
+
+### Small video: built, being removed
+
+- **Date:** 2026-12-24. **Being changed.**
+- **Chose:** remove the **Small video** button, which made the video 200 by 200 with the song's cover beside it (PR 69).
+- **Why:** the wish was a picture instead of a moving video. This still showed the moving video, only smaller.
+- **Will not do:** hide or cover a playing video.
+- **Idea, not tested:** play the song's album version, whose video is often only a still cover. Nobody has checked how often one exists or whether search finds it.
+- **How sure:** machine for the button. Not tested on a real phone.
+
+## Search and keys
+
+### Personal YouTube keys: being removed
+
+- **Date:** 2026-12-24. **Being changed.**
+- **Chose:** people will no longer add their own YouTube key. Until that is merged, **Settings > AI** still has the field.
+- **Why:** we found no YouTube rule that names this. It is a risk, because the [developer policies](https://developers.google.com/youtube/terms/developer-policies) say that a key belongs to one app, may not be given to others, and that extra projects may not be used to get more quota.
+- **Instead:** share search results between people (the server already keeps them for up to 24 hours, `shared/lib/server.ts`) and ask YouTube for more quota.
+- **Watch out:** more quota needs [a check by YouTube](https://developers.google.com/youtube/v3/guides/quota_and_compliance_audits), and YouTube can say no.
+- **How sure:** not tested. We don't know if the shared limit is enough without personal keys.
+
+### Hum search exists but is off
+
+- **Date:** 2026-12-24
+- **Chose:** keep the code (PR 63) and hide the button until the three `ACRCLOUD_` settings are set.
+- **Why:** the service that recognizes the song, ACRCloud, costs money after a 14-day trial.
+- **Should work:** without the settings there is no button, and `/api/hum` answers `{"on":false}`.
+- **How sure:** machine, with a pretend ACRCloud. The live site answered "off" on 2026-12-24. Not tested: real humming.
+
+## How the app is built
+
+### One shared UI for the website and the apps
+
+- **Date:** 2026-12-22
+- **Chose:** screens live in `features/`. `app/` (Next.js website and API) and `spa/` (Vite, for the desktop and phone apps) both use them.
+- **Why:** one fix reaches every place. Before, the apps loaded the website, and the logo opened the marketing page (PR 21).
+- **Should work:** code in `features/`, `shared/` and `styles/` runs in both. The rules are in `AGENTS.md`.
+- **Watch out:** a change goes live on the website with the merge, but reaches the apps only with the next release.
+- **How sure:** machine: CI builds both. Real computer for Windows (PR 21).
+
+### No new `useEffect`
+
+- **Date:** 2026-12-22
+- **Chose:** no new `useEffect` or `useLayoutEffect`. `AGENTS.md` lists what to use instead.
+- **Why:** React says to [avoid effects](https://react.dev/learn/you-might-not-need-an-effect) that only follow other state: they draw twice and are easy to get wrong.
+- **Should work:** `shared/effects.test.ts` fails above the limit. Lower the limit when you remove one. Never raise it.
+- **How sure:** machine.
+
+### Phones use the simple mascot
+
+- **Date:** 2026-12-24. **Being changed.**
+- **Chose:** phones and tablets always play the simple drawings (`useLite` in `features/mas/sprite.tsx`). The plan is to let a person choose otherwise.
+- **Why:** older phones are weak. An older Android phone showed only 5 to 13 pictures a second before the phone layout was made lighter (PR 53). The mascot was one of several causes.
+- **How sure:** machine, with a slowed-down browser. Not tested on a real old phone after the change.
+
+## What we will not build
+
+- **Date:** 2026-12-24
+- **Downloads or offline songs:** YouTube's rules forbid storing its videos. The [help page](../content/docs/faq.md) says no too.
+- **Ad blocking:** YouTube's rules forbid blocking or changing its ads.
+- **Removing vocals:** it needs the sound apart from the video, which YouTube's rules forbid.
+- **Lyrics without a licence:** lyrics belong to their writers. With a licence we can talk about it again.
+- **How sure:** the first three are in YouTube's [developer policies](https://developers.google.com/youtube/terms/developer-policies). The lyrics rule is the owner's choice. None of the four is in the code.
