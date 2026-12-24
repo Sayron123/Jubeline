@@ -73,11 +73,13 @@ If your browser can't show a page in full screen, as on an iPhone, there is no b
 
 ## Mini player
 
-On the web on a computer, **Pop out mini player** at the right end of the player bar opens a small window that stays on top. It needs a browser with Document Picture-in-Picture, such as Chrome or Edge. It shows the song's picture, Like and the controls. The video stays in the tab, so keep that tab open. Make the window larger or smaller as you like: when it is low, the picture gets small, then the volume goes, and at last only the song and the main buttons are left. It follows your theme and colors.
+On the web on a computer, **Pop out mini player** at the right end of the player bar opens a small window that stays on top. It needs a browser with Document Picture-in-Picture, such as Chrome or Edge. It shows the song's picture, Like and the controls. The video stays in the tab, so the song pauses while that tab is hidden. Press **Start** in the mini player to go back to the tab and play on. Make the window larger or smaller as you like: when it is low, the picture gets small, then the volume goes, and at last only the song and the main buttons are left. It follows your theme and colors.
 
 On desktop, **Mini player** shrinks the window to a small player that stays on top of other apps, with the video, the song and its buttons. The song keeps playing. It starts in the bottom right corner; move it anywhere and it goes back there next time, until you quit Jubeline. **Open the full player** brings back the window's size and place, and its own always-on-top setting. If you quit while it is small, Jubeline opens as the full player next time.
 
-YouTube's rules say a video must be on screen while it plays, so the desktop app never plays music in a hidden window:
+YouTube's rules say a video must be on screen while it plays. On the website, the song pauses when you switch to another tab, minimize the browser or cover it completely, and goes on when you come back, unless you paused it yourself. To listen while you do something else, use the desktop app.
+
+The desktop app never plays music in a hidden window either:
 
 - **Minimize** while a song plays turns the window into the mini player.
 - If Windows minimizes the full player while a song plays (a taskbar click, Win+D, Win+M), it comes back as the mini player at once. It doesn't take focus from the app you are using.

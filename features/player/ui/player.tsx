@@ -35,6 +35,7 @@ import { useSheet } from "./phone/sheet";
 import { Grip } from "./phone/grip";
 import { useBar } from "./phone/tuck";
 import { useShortcuts } from "../hooks/shortcuts";
+import { tab as page, useTab } from "../hooks/tab";
 import { useTaskbar } from "../hooks/taskbar";
 import { phoneVolume, usePhoneVolume } from "../hooks/volume";
 import Lists from "@/features/plist/lists";
@@ -49,6 +50,7 @@ import { grab, shrink, toggleMaximize, useWindowState } from "@/features/dev/win
 import { popOut, shapeTo, TopEdge } from "@/features/dev/shape";
 import { Icn, Slider } from "@/shared/ui";
 import Brand from "@/shared/ui/brand";
+import Credit from "@/shared/ui/credit";
 import {
   ThumbsUp,
   MessageCircle,
@@ -121,9 +123,9 @@ const tabs: [Tab, string, LucideIcon][] = [
 const NO_ROOM = "Paused, as the video has no room on the screen. The song goes on when it fits again.";
 const SKIP_ERRORS = [2, 5, 100, 101, 150];
 
-/** Starts a song. While nobody can see the video, as in the Android app behind another one, it is only made ready. */
+/** Starts a song. While nobody can see the video, as in a hidden tab or behind another app, it is only made ready. */
 function startSong(p: YTPlayer | null, song: string | VideoAt) {
-  if (inSight()) p?.loadVideoById(song);
+  if (inSight() && !page.waits()) p?.loadVideoById(song);
   else p?.cueVideoById(song);
 }
 
@@ -388,6 +390,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 // Out of sight it is paused for good, by heardPlayer below.
                 if (inSight() && hum.mustWait()) created?.pauseVideo();
                 away.sound();
+                page.sound();
                 room.check();
               }
               if (e.data !== YT_STATE.BUFFERING && e.data !== YT_STATE.UNSTARTED) loading.current = false;
@@ -468,7 +471,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       return;
     }
     if (p.getPlayerState() === YT_STATE.PLAYING) p.pauseVideo();
-    else if (inSight()) {
+    else if (inSight() && !page.waits()) {
       away.play();
       p.playVideo();
     }
@@ -482,7 +485,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       return;
     }
     if (!p || loadedId.current !== t.id) playIndex(live.current.current, undefined, false);
-    else if (inSight()) {
+    else if (inSight() && !page.waits()) {
       away.play();
       p.playVideo();
     }
@@ -786,6 +789,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     pause: () => playerRef.current?.pauseVideo(),
     resume,
   });
+  useTab({ sounding, pause: () => playerRef.current?.pauseVideo(), resume });
   useFloat(
     {
       track,
@@ -980,12 +984,21 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   // The phone's page with tiles. It is the library as a whole, or only the playlists.
   const isShelf = phone && (view === "library" || view === "playlists");
   const ask = <AskPc me={auth.usr?.id} pcs={pcs} playing={playing} />;
-  const heading = (
+  const name = (
     <h2>
       {title}
       {count !== null && <small className="count">{count}</small>}
     </h2>
   );
+  const heading =
+    tab === "puff" || tab === "account" ? (
+      name
+    ) : (
+      <div className="credited">
+        {name}
+        <Credit />
+      </div>
+    );
 
   // Windows desktop app: a see-through window shaped to the player, with Puff half above it (features/dev/shape.tsx).
   // A window that is maximized or in full screen has no room above, so it stays a plain rectangle with Puff in the bar.
@@ -1266,6 +1279,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                   >
                     <HumButton hum={hum} />
                   </SearchForm>
+                  {phone && <Credit />}
                   <HumPanel
                     hum={hum}
                     open={!small && !prefs && !info && !saving}
@@ -1458,6 +1472,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                   notify={setNotice}
                 />
               )}
+              {isShelf && <Credit />}
               {saving && (
                 <Picker
                   tracks={saving}

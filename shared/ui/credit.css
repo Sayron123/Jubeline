@@ -1,0 +1,29 @@
+/* YouTube's logo (credit.tsx). The picture has wide empty edges. At 230 by 82 the logo in it is 20px high, the least
+   YouTube allows, and the frame leaves 8px free around it. */
+.yt-credit {
+  display: block;
+  flex: none;
+  width: 180px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.yt-credit img {
+  display: block;
+  width: 230px;
+  max-width: none;
+  height: 82px;
+  margin: -23px 0 0 -26px;
+}
+/* The name of a page, with the logo at the other end of its line. */
+.credited {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin-bottom: 10px;
+}
+.stack-body .credited h2 {
+  margin: 0;
+}

@@ -4,6 +4,7 @@ import { useCallback, useState, useSyncExternalStore } from "react";
 import { ThumbsUp, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, type LucideIcon } from "lucide-react";
 import { fmtTime } from "@/shared/lib/format";
 import type { RepeatMode, Track } from "@/shared/lib/types";
+import Credit from "@/shared/ui/credit";
 import type { Clock } from "../lib/clock";
 import { useClock } from "./seek";
 
@@ -17,7 +18,7 @@ const getApi = (): DocPiP | null =>
 const still = () => () => {};
 
 /** The size it opens with: a picture of about 16:9 and every control. styles/mini.css has the layouts for others. */
-const SIZE = { width: 330, height: 372 };
+const SIZE = { width: 330, height: 408 };
 
 /**
  * The website's mini player: a Document Picture-in-Picture window that the player renders into (MiniPlayer
@@ -179,6 +180,7 @@ export default function MiniPlayer({
         <input type="range" min={0} max={100} value={volume} aria-label="Volume" onChange={(ev) => onVolume(Number(ev.target.value))} />
         <span>{volume}%</span>
       </div>
+      <Credit />
     </main>
   );
 }

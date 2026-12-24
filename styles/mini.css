@@ -7,7 +7,7 @@ body.mini {
 .pop {
   --pad: 14px;
   display: grid;
-  grid-template: "art" minmax(0, 100vw) "title" auto "seek" auto "keys" auto "level" auto / minmax(0, 1fr);
+  grid-template: "art" minmax(0, 100vw) "title" auto "seek" auto "keys" auto "level" auto "credit" auto / minmax(0, 1fr);
   align-content: space-between;
   gap: 6px;
   height: 100dvh;
@@ -82,12 +82,19 @@ body.mini {
   height: 18px;
   margin: 0;
 }
+.pop .yt-credit {
+  grid-area: credit;
+  margin: 0 auto -6px;
+}
 .pop :focus-visible {
   outline-offset: -2px; /* or the ring is cut off at the edge of the window */
 }
 
 /* Low: the picture is small and beside the title. */
 @media (max-height: 319px) {
+  .pop .yt-credit {
+    display: none;
+  }
   .pop {
     grid-template: "art title" auto "seek seek" auto "keys keys" auto "level level" auto / auto minmax(0, 1fr);
     align-content: space-evenly;

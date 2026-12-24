@@ -48,7 +48,7 @@ The player keeps local copies and merges playlists and likes by modification tim
 
 ## Player and Puff
 
-The player keeps the YouTube iframe at least 200 by 200 pixels without a visual layer over it. On the web the player fills the page on a computer: a sidebar, the chosen view, the video and a player bar (`styles/web.css`). Phones and pages under 750 pixels wide use `styles/phone.css`. Music pauses while the video has no room. Document Picture-in-Picture opens controls in a separate window on supported browsers. Keep the video tab open.
+The player keeps the YouTube iframe at least 200 by 200 pixels without a visual layer over it. On the web the player fills the page on a computer: a sidebar, the chosen view, the video and a player bar (`styles/web.css`). Phones and pages under 750 pixels wide use `styles/phone.css`. Music pauses while the video has no room. On the website, music also pauses while the tab is hidden (`features/player/lib/tab.ts`), as YouTube's Developer Policies (III.I.9) ask. Document Picture-in-Picture opens controls in a separate window on supported browsers. The official "Developed with YouTube" logo (`shared/ui/credit.tsx`) marks every page with YouTube songs. Its files in `public/youtube` must stay unaltered.
 
 Live voice chat with Puff is off unless you set `PUFF_LIVE=1`. The app then gets a short-lived, single-use Gemini Live token from `/api/puff/live` and streams audio straight to Google. Defaults: 3 minutes per chat, 20 chats per day in all, 5 per account and 2 per guest network, one at a time per person. See [environment variables](content/docs/env.md#live-voice).
 
