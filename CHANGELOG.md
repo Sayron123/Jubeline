@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.7.0 (2026-12-24)
+
+### Website
+
+- On a computer, the player now fills the whole browser window instead of floating in a small box. The menu is on the left with names, your page is in the middle, the video and the next songs are on the right, and one player bar runs along the bottom.
+- In a narrower window the menu shows only icons, and in a tall, narrow one the video moves above the page. Resizing never restarts the song. If the window gets too low for the video, the song pauses and goes on when it fits again.
+- Settings opens in the middle, and pop-ups open beside or below the video, so nothing covers it.
+- The pop-out mini player fills its own window and changes its layout when you resize it. It follows your theme and colors while it is open.
+
+### Windows, Mac and Android apps
+
+- Jubeline asks about a new version in a pop-up when it opens, with **Update now** and **Not now**. **Not now** asks once more, a day later at the earliest. While a video is on screen, the small note in the player asks instead. Versions up to 0.6.0 still show only the note.
+- The Windows icon is now just the J, larger and without the dark square. So is the icon in the browser tab. If your taskbar still shows the old one, unpin Jubeline and pin it again.
+
+### Look
+
+- Jubeline has a new, rounder font that matches the logo, on the website and in the apps.
+
 ## 0.6.0 (2026-12-24)
 
 ### Phones
