@@ -1,8 +1,10 @@
 "use client";
 
 import { useReducedMotion } from "@/shared/hooks/motion";
+import { useLite } from "@/shared/hooks/phone";
 import { useCallback, useRef, useSyncExternalStore } from "react";
 import { at, blend, fit, lookAt, type Box } from "./frames";
+import { pace } from "./pace";
 import { ignore, pointer, same, track } from "./pointer";
 import type { MascotState, SPRITE_MOVES } from "./prefs";
 
@@ -64,6 +66,9 @@ async function json<T>(src: string) {
 
 export default function SpriteSkin({ dir, state, headphones, look, follow, move, onError }: Props) {
   const reduce = useReducedMotion();
+  const lite = useLite();
+  // Phones play the drawn sheet: it changes a few times a second and has nothing to blend.
+  const smoothly = look === "smooth" && !lite;
   const latest = useRef({ state, move, onError });
   latest.current = { state, move, onError };
   useSyncExternalStore(follow && !reduce ? track : ignore, same, same);
@@ -72,7 +77,7 @@ export default function SpriteSkin({ dir, state, headphones, look, follow, move,
   const play = useCallback(
     (el: HTMLCanvasElement) => {
       let dead = false;
-      let raf = 0;
+      let stop = () => {};
       const base = "/mascots/" + dir + "/";
       const held: ImageBitmap[] = [];
       /**
@@ -97,7 +102,7 @@ export default function SpriteSkin({ dir, state, headphones, look, follow, move,
         ctx.imageSmoothingQuality = "high";
 
         let smooth: { file: Blob; steps: number; rows: number[]; boxes: Box[][] } | null = null;
-        if (look === "smooth" && !reduce) {
+        if (smoothly && !reduce) {
           const file = headphones ? sheet.smooth.file : sheet.smooth.withoutHeadphones;
           // The drawn sheet plays until this arrives, and stays when a character has no smooth sheet.
           Promise.all([blob(base + file), json<Smooth>(base + "smooth.json")])
@@ -139,9 +144,6 @@ export default function SpriteSkin({ dir, state, headphones, look, follow, move,
         };
 
         const tick = (now: number) => {
-          if (dead) return;
-          if (reduce) return still(sheet.neutral.row, sheet.neutral.column);
-          raf = requestAnimationFrame(tick);
           const { state: mood, move: id } = latest.current;
           const picked = MOVES.find((m) => m.id === id);
           const { row, durationsMs: ms } = sheet.animations[picked ? picked.row : ROW[mood]];
@@ -178,7 +180,8 @@ export default function SpriteSkin({ dir, state, headphones, look, follow, move,
           ctx.globalCompositeOperation = "source-over";
           ctx.globalAlpha = 1;
         };
-        raf = requestAnimationFrame(tick);
+        if (reduce) still(sheet.neutral.row, sheet.neutral.column);
+        else stop = pace(el, tick, lite);
       }
 
       start().catch(() => {
@@ -186,14 +189,21 @@ export default function SpriteSkin({ dir, state, headphones, look, follow, move,
       });
       return () => {
         dead = true;
-        cancelAnimationFrame(raf);
+        stop();
         for (const img of held) img.close();
       };
     },
-    [dir, reduce, headphones, look],
+    [dir, reduce, headphones, smoothly, lite],
   );
 
   return (
-    <canvas ref={play} width={384} height={416} className={"sprite-canvas " + look} role="img" aria-label={`Puff, ${state}`} />
+    <canvas
+      ref={play}
+      width={lite ? 192 : 384}
+      height={lite ? 208 : 416}
+      className={"sprite-canvas " + (smoothly ? "smooth" : "sprites")}
+      role="img"
+      aria-label={`Puff, ${state}`}
+    />
   );
 }

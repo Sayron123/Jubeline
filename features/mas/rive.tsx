@@ -1,7 +1,9 @@
 "use client";
 
 import { useReducedMotion } from "@/shared/hooks/motion";
+import { useLite } from "@/shared/hooks/phone";
 import { useCallback, useRef } from "react";
+import { watchSeen } from "./pace";
 import { STATE_VALUE, type MascotState } from "./prefs";
 
 type Props = {
@@ -15,6 +17,7 @@ type Props = {
 
 export default function RiveSkin({ src, buffer, state, follow, onError }: Props) {
   const reduce = useReducedMotion();
+  const lite = useLite();
   const input = useRef<{ value: number | boolean } | null>(null);
   const latest = useRef(state);
   latest.current = state;
@@ -24,7 +27,9 @@ export default function RiveSkin({ src, buffer, state, follow, onError }: Props)
   /** Loads the file and plays it until the canvas goes away. */
   const play = useCallback((canvas: HTMLCanvasElement) => {
     let dead = false;
-    let rive: { cleanup: () => void } | null = null;
+    let rive: { cleanup: () => void; startRendering: () => void; stopRendering: () => void } | null = null;
+    // Rive sets its own pace. On phones it rests while it is scrolled away.
+    const stop = lite && !reduce ? watchSeen(canvas, (seen) => (seen ? rive?.startRendering() : rive?.stopRendering())) : undefined;
 
     import("@rive-app/canvas")
       .then(({ Rive, RuntimeLoader }) => {
@@ -62,10 +67,11 @@ export default function RiveSkin({ src, buffer, state, follow, onError }: Props)
 
     return () => {
       dead = true;
+      stop?.();
       rive?.cleanup();
       input.current = null;
     };
-  }, [src, buffer, reduce]);
+  }, [src, buffer, reduce, lite]);
 
   /** Tells the file which state to play. Runs again when `state` changes. */
   const tell = useCallback(() => {

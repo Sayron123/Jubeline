@@ -1,7 +1,6 @@
 "use client";
 
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { fmtTime } from "@/shared/lib/format";
 import {
   addedNotice,
   addMany,
@@ -77,6 +76,7 @@ import AccountPanel from "@/features/auth/account";
 import InstallButton from "@/features/install/btn";
 import Mascot from "@/features/mas/mas";
 import MiniPlayer, { useMiniWindow } from "./mini";
+import Seek from "./seek";
 import PuffChat from "@/features/puff/chat";
 import type { Page as InfoPage } from "@/features/info/popup";
 import { UpdateNote } from "@/features/update/update";
@@ -84,6 +84,7 @@ import { retryGuides } from "@/features/info/guides";
 import { YT_STATE, loadYouTubeApi, type YTPlayer } from "@/features/player/lib/iframe";
 import { PLAIN, playerVars, resumeAt, startFor, watchUrl, type Look, type Resume } from "@/features/player/lib/look";
 import { isSounding } from "@/features/player/lib/away";
+import { makeClock } from "@/features/player/lib/clock";
 
 type Tab = "search" | "queue" | "playlists" | "likes" | "history" | "puff" | "account";
 
@@ -152,9 +153,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const pendingLog = useRef<Track | null>(null);
 
   const [playing, setPlaying] = useState(false);
-  const [time, setTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [seeking, setSeeking] = useState<number | null>(null);
+  const [clock] = useState(makeClock);
 
   const [tab, setTab] = useState<Tab>("search");
   const [notice, setNotice] = useState("");
@@ -230,9 +229,8 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     setStarted(false);
     setReady(true);
     setPlaying(false);
-    setTime(0);
-    setDuration(0);
-  }, []);
+    clock.set({ time: 0, duration: 0 });
+  }, [clock]);
 
   const goNext = useCallback(
     (auto = false) => {
@@ -362,11 +360,10 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       // A player rebuilt a moment ago can report NaN until its video loads.
       const at = p.getCurrentTime();
       const length = p.getDuration();
-      if (Number.isFinite(at)) setTime(at);
-      if (Number.isFinite(length)) setDuration(length);
+      clock.set({ ...(Number.isFinite(at) && { time: at }), ...(Number.isFinite(length) && { duration: length }) });
     }, 500);
     return () => clearInterval(t);
-  }, [playing]);
+  }, [playing, clock]);
 
   const togglePlay = () => {
     const p = playerRef.current;
@@ -401,12 +398,9 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     }
   };
 
-  const commitSeek = () => {
-    if (seeking !== null) {
-      playerRef.current?.seekTo(seeking, true);
-      setTime(seeking);
-    }
-    setSeeking(null);
+  const seekTo = (to: number) => {
+    playerRef.current?.seekTo(to, true);
+    clock.set({ time: to });
   };
 
   const playNow = (t: Track) => {
@@ -614,7 +608,6 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   };
 
   const runRemote = (c: RemoteCmd) => {
-    const p = playerRef.current;
     switch (c.t) {
       case "toggle":
         togglePlay();
@@ -626,8 +619,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
         goPrev();
         break;
       case "seek":
-        p?.seekTo(c.to, true);
-        setTime(c.to);
+        seekTo(c.to);
         break;
       case "volume":
         live.current = { ...live.current, volume: c.set };
@@ -653,7 +645,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const remote = useRemoteHost({
     userId: auth.usr?.id ?? null,
     getState: () =>
-      buildState({ playing, queue: q, current: cur, time, duration, volume: vol, shuffle: shf, repeat: rep }),
+      buildState({ playing, queue: q, current: cur, ...clock.get(), volume: vol, shuffle: shf, repeat: rep }),
     onCmd: runRemote,
   });
   const pcs = usePcs(auth.usr?.id ?? null);
@@ -677,7 +669,6 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     pause: () => playerRef.current?.pauseVideo(),
     resume,
   });
-  const shownTime = seeking ?? time;
   const mute = () => {
     if (vol) prevVol.current = vol;
     setVol(vol ? 0 : prevVol.current);
@@ -752,8 +743,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
           win={mini.win}
           track={cur >= 0 ? q[cur] : undefined}
           playing={playing}
-          time={time}
-          duration={duration}
+          clock={clock}
           liked={cur >= 0 && q[cur] ? isLiked(likes, q[cur].id) : false}
           onToggle={togglePlay}
           onPrev={goPrev}
@@ -861,21 +851,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 )}
               </div>
             </div>
-            <div className="seek">
-              <span>{fmtTime(shownTime)}</span>
-              <Slider
-                aria-label="Seek"
-                min={0}
-                max={Math.max(1, Math.floor(duration))}
-                value={Math.min(Math.floor(shownTime), Math.max(1, Math.floor(duration)))}
-                onChange={(ev) => setSeeking(Number(ev.target.value))}
-                onPointerUp={commitSeek}
-                onKeyUp={commitSeek}
-                onBlur={commitSeek}
-                disabled={!track || !duration}
-              />
-              <span>{fmtTime(duration)}</span>
-            </div>
+            <Seek clock={clock} off={!track} onSeek={seekTo} />
             <div className="transport">
               <Tool name="Shuffle" icon={Shuffle} aria-pressed={shf} onClick={shuffleQ} />
               <Tool name="Previous" icon={SkipBack} disabled={!track} onClick={goPrev} />

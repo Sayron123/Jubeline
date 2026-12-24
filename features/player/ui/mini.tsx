@@ -8,6 +8,8 @@ import { MascotArt } from "@/features/mas/mas";
 import { useCfg } from "@/features/settings/provider";
 import { fmtTime } from "@/shared/lib/format";
 import type { RepeatMode, Track } from "@/shared/lib/types";
+import type { Clock } from "../lib/clock";
+import { useClock } from "./seek";
 
 type DocPiP = {
   requestWindow: (o?: { width?: number; height?: number; disallowReturnToOpener?: boolean }) => Promise<Window>;
@@ -85,8 +87,7 @@ type Props = {
   win: Window | null;
   track?: Track;
   playing: boolean;
-  time: number;
-  duration: number;
+  clock: Clock;
   liked: boolean;
   shuffle: boolean;
   repeat: RepeatMode;
@@ -112,8 +113,7 @@ export default function MiniPlayer({
   win,
   track,
   playing,
-  time,
-  duration,
+  clock,
   liked,
   shuffle,
   repeat,
@@ -129,6 +129,7 @@ export default function MiniPlayer({
   const {
     cfg: { puff, mas },
   } = useCfg();
+  const { time, duration } = useClock(clock);
   if (!win) return null;
   const pct = duration > 0 ? Math.min(100, (time / duration) * 100) : 0;
   return createPortal(

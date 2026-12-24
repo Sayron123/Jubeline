@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { useCfg } from "@/features/settings/provider";
 import { useReducedMotion } from "@/shared/hooks/motion";
+import { useLite } from "@/shared/hooks/phone";
 import { rgb } from "@/shared/lib/sky";
 
 const vertex = `#version 300 es
@@ -104,17 +105,26 @@ function paint(el: HTMLCanvasElement) {
   };
 }
 
+/** Switches on the bent light at the edges of the glass, in browsers that can draw it. */
 function refract() {
   if (/Chrome\/|Chromium\//.test(navigator.userAgent)) document.documentElement.dataset.refraction = "";
+  return () => void delete document.documentElement.dataset.refraction;
+}
+
+/** Switches off what phones and tablets draw too slowly. styles/glass.css reads it. */
+function calm() {
+  document.documentElement.dataset.lite = "";
+  return () => void delete document.documentElement.dataset.lite;
 }
 
 /**
  * The moving background. The canvas covers the still one that glass.css draws on <body> from
- * the same two colors, which is all that shows with animation off, reduced motion on, or no WebGL2.
+ * the same two colors, which is all that shows on phones and tablets, with animation off, reduced motion on, or no WebGL2.
  */
 export default function Sky() {
   const { cfg, sky } = useCfg();
-  const still = useReducedMotion() || !cfg.motion;
+  const lite = useLite();
+  const still = useReducedMotion() || !cfg.motion || lite;
   const run = useCallback(
     (el: HTMLCanvasElement | null) => {
       if (!el) return;
@@ -135,7 +145,7 @@ export default function Sky() {
   );
   return (
     <>
-      <svg ref={refract} aria-hidden width="0" height="0" style={{ position: "absolute" }}>
+      <svg ref={lite ? calm : refract} aria-hidden width="0" height="0" style={{ position: "absolute" }}>
         <filter id="rim" colorInterpolationFilters="sRGB">
           <feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="2" result="noise" />
           <feDisplacementMap in="SourceGraphic" in2="noise" scale="14" xChannelSelector="R" yChannelSelector="G" />
