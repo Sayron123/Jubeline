@@ -29,6 +29,7 @@ const PER_PERSON = {
   puff: { user: () => intEnv("PUFF_USER_DAILY_CAP", 40, 5000), guest: () => intEnv("PUFF_GUEST_DAILY_CAP", 10, 5000) },
   live: { user: () => intEnv("PUFF_LIVE_USER_DAILY_CAP", 5, 100), guest: () => intEnv("PUFF_LIVE_GUEST_DAILY_CAP", 2, 100) },
   speak: { user: () => intEnv("PUFF_VOICE_USER_DAILY_CAP", 30, 1000), guest: () => intEnv("PUFF_VOICE_GUEST_DAILY_CAP", 10, 1000) },
+  hum: { user: () => intEnv("HUM_USER_DAILY_CAP", 10, 1000), guest: () => intEnv("HUM_GUEST_DAILY_CAP", 3, 1000) },
 } as const;
 
 const personCaps = new Map<string, SharedCap>();
@@ -92,3 +93,8 @@ export const VOICE = {
 export const voiceCap = new SharedCap("puff-speak", intEnv("PUFF_VOICE_DAILY_CAP", 100, 5000));
 export const voicePerIp = new RateLimiter(12, 60_000);
 export const voiceRest = { until: 0 };
+
+/** Hum searches a day for everyone. Each one is a paid ACRCloud request after the trial, so the default is low. */
+export const humCap = new SharedCap("hum", intEnv("HUM_DAILY_CAP", 50, 5000));
+export const humPerIp = new RateLimiter(6, 60_000);
+export const humRest = { until: 0 };

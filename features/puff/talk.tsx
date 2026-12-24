@@ -7,6 +7,7 @@ import { useCfg } from "@/features/settings/provider";
 import { authHeaders } from "@/features/auth/headers";
 import { api } from "@/shared/lib/site";
 import { live } from "@/shared/lib/live";
+import { MIC_BUSY, claimMic } from "@/shared/lib/mic";
 import { liveSupported, openMic, openSpeaker } from "./audio";
 import { LiveSession, readSearch, readTokenReply, type LiveState, type Sock } from "./live";
 import type { Draft, PuffAction, PuffContext } from "./types";
@@ -73,6 +74,8 @@ export default function Talk(props: Props) {
 
   const start = () => {
     if (active || disabled) return;
+    const free = claimMic();
+    if (!free) return latest.current.onLive(null, MIC_BUSY);
     const away = "Voice chat ended: the app went to the background.";
     const hide = () => {
       if (document.hidden) s.stop(away);
@@ -103,6 +106,7 @@ export default function Talk(props: Props) {
         setState(st);
         latest.current.onLive(st === "ended" ? null : st, note);
         if (st === "ended") {
+          free();
           document.removeEventListener("visibilitychange", hide);
           window.removeEventListener("pagehide", hide);
           window.removeEventListener("jubeline-hidden", minimized);
