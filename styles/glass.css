@@ -2,7 +2,8 @@
    window (.cut, styles/player.css) it is painted behind the player only. */
 body,
 .look-stage,
-html:has(.cut) body::before {
+html:has(.cut) body::before,
+html[data-lite] body::before {
   background:
     radial-gradient(ellipse 85% 65% at 16% 6%, var(--sky-top), transparent 75%),
     radial-gradient(ellipse 85% 65% at 86% 96%, var(--sky-bottom), transparent 75%),
@@ -153,6 +154,10 @@ a.btn:hover {
 }
 .sw:checked {
   background: var(--text);
+}
+.sw:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 .sw:checked::before {
   transform: translateX(18px);
@@ -522,4 +527,37 @@ input[type="checkbox"] {
 .pw-eye[aria-pressed="true"] {
   color: var(--text);
   background: var(--panel);
+}
+
+/* Phones and tablets (useLite in shared/hooks/phone.ts). Old graphics chips can't blur what is behind a card and
+   scroll it at the same time, so there is no blur, no bent light, no large shadow and no moving background. The
+   colors stay: the glass still tints the still background from the top of this file. */
+html[data-lite] :is(*, ::before, ::after, ::backdrop) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-lite] :is(.glass, .side, .now, .btn.primary, .btn.primary:hover:enabled, .look-card, .notice, .main-play) {
+  box-shadow: none;
+}
+html[data-lite] .sleeve img {
+  filter: none;
+}
+/* On its own layer, a fixed background is not painted again while the page scrolls over it. */
+html[data-lite] body {
+  background: var(--solid);
+}
+html[data-lite] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+}
+/* The logo waves once and then rests. */
+html[data-lite] .brand-j i {
+  animation-iteration-count: 1;
+}
+/* Rows that are scrolled away cost nothing until they come near. */
+html[data-lite] .list > li {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 104px;
 }

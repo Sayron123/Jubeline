@@ -1,9 +1,11 @@
 "use client";
 
 import { useReducedMotion } from "@/shared/hooks/motion";
+import { useLite } from "@/shared/hooks/phone";
 import { useCallback, useRef, useSyncExternalStore } from "react";
 import { lookAt } from "./frames";
 import { PENGU_COLUMNS, PENGU_LOOK, PENGU_MOVES, moveOf, penguAnim, type MascotState } from "./prefs";
+import { pace } from "./pace";
 import { ignore, pointer, same, track } from "./pointer";
 
 /** Side of one frame, in pixels. Every sheet in public/mascots/pengu has square frames. */
@@ -31,6 +33,7 @@ type Props = {
  */
 export default function PenguSkin({ state, move, follow, onError }: Props) {
   const reduce = useReducedMotion();
+  const lite = useLite();
   const latest = useRef({ state, move, onError });
   latest.current = { state, move, onError };
   useSyncExternalStore(follow && !reduce ? track : ignore, same, same);
@@ -39,7 +42,6 @@ export default function PenguSkin({ state, move, follow, onError }: Props) {
   const play = useCallback(
     (el: HTMLCanvasElement) => {
       let dead = false;
-      let raf = 0;
       const ctx = el.getContext("2d");
       if (!ctx) {
         queueMicrotask(() => latest.current.onError());
@@ -91,8 +93,6 @@ export default function PenguSkin({ state, move, follow, onError }: Props) {
 
       let last = "";
       const tick = (now: number) => {
-        if (dead) return;
-        raf = requestAnimationFrame(tick);
         const { state: mood, move: id } = latest.current;
         const want = penguAnim(mood, id);
         if (want !== shown) {
@@ -127,15 +127,15 @@ export default function PenguSkin({ state, move, follow, onError }: Props) {
         ctx.clearRect(0, 0, SIDE, SIDE);
         ctx.drawImage(img, (frame % PENGU_COLUMNS) * SIDE, Math.floor(frame / PENGU_COLUMNS) * SIDE, SIDE, SIDE, 0, 0, SIDE, SIDE);
       };
-      raf = requestAnimationFrame(tick);
+      const stop = pace(el, tick, lite);
       return () => {
         dead = true;
-        cancelAnimationFrame(raf);
+        stop();
         for (const img of held.values()) img.close();
         look?.close();
       };
     },
-    [reduce],
+    [reduce, lite],
   );
 
   return <canvas ref={play} width={SIDE} height={SIDE} className="sprite-canvas" role="img" aria-label={`Pengu, ${state}`} />;

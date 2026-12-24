@@ -1,6 +1,7 @@
 import { Heart, Play } from "lucide-react";
 import { Btn, Icn, Inp, Slider, Sw } from "@/shared/ui";
 import { useReducedMotion } from "@/shared/hooks/motion";
+import { useLite } from "@/shared/hooks/phone";
 import { PRESETS, tone } from "@/shared/lib/sky";
 import { useCfg } from "./provider";
 import { MIN_INTENSITY } from "./safe";
@@ -39,6 +40,7 @@ function Preview() {
 export default function Customize() {
   const { cfg, setCfg, light, sky } = useCfg();
   const reduced = useReducedMotion();
+  const lite = useLite();
   const other = light ? "dark" : "light";
   const muted = sky.fit < FAR_OFF && tone(cfg.sky, 100, !light).fit > sky.fit;
 
@@ -94,9 +96,15 @@ export default function Customize() {
       </Field>
       <Field
         name="Animated background"
-        hint={reduced ? "Paused, because your device asks for less motion" : "Off keeps your colors, without movement"}
+        hint={
+          lite
+            ? "Always still on phones and tablets, so the app runs smoothly. Your choice for PCs is kept"
+            : reduced
+              ? "Paused, because your device asks for less motion"
+              : "Off keeps your colors, without movement"
+        }
       >
-        <Sw checked={cfg.motion} onChange={(ev) => setCfg({ motion: ev.target.checked })} />
+        <Sw disabled={lite} checked={cfg.motion && !lite} onChange={(ev) => setCfg({ motion: ev.target.checked })} />
       </Field>
       <h3>Theme and accent</h3>
       <Choice

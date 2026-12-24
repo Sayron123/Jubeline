@@ -4,7 +4,7 @@ Control the music on your computer from your phone. Audio and video play on the 
 
 ## Use the same account
 
-[Sign in](/login) on the computer and on the phone with the same account, and keep Jubeline open on the computer. Your phone then asks whether to control it. Tap **Control this PC**, or **Not now** to be left alone about that computer for this visit. You can always do it later under **Account** on the phone.
+[Sign in](/login) on the computer and on the phone with the same account, and keep Jubeline open on the computer. Your phone then asks whether to control it. Tap **Control this PC**, or **Not now** to be left alone about that computer for this visit. You can always do it later under **Account** on the phone, at the top right of the player.
 
 If Jubeline is open on more than one computer, pick one by its name, such as “Windows app” or “Chrome on Mac”. If two have the same name, each gets a short mark, which that computer also shows under **Account**. Only the one you pick reacts.
 

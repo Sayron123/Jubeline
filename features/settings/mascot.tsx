@@ -1,8 +1,9 @@
 import { useCallback, useState } from "react";
+import { useLite, usePhone } from "@/shared/hooks/phone";
 import { Btn, Seg, Slider, Sw } from "@/shared/ui";
 import { MascotArt } from "@/features/mas/mas";
 import { MOVES } from "@/features/mas/sprite";
-import { ACCESSORIES, COLORS, PENGU_MOVES, SPRITES, clearUpload, loadManifest, loadUpload, moveOf, saveUpload, shownMove } from "@/features/mas/prefs";
+import { ACCESSORIES, COLORS, PENGU_MOVES, SPRITES, clearUpload, loadManifest, loadUpload, mascotWidth, moveOf, saveUpload, shownMove } from "@/features/mas/prefs";
 import type { Cfg } from "./cfg";
 import { useCfg } from "./provider";
 import { Choice, Colors, Field } from "./field";
@@ -20,6 +21,8 @@ function still(index: number) {
 export default function Mascot() {
   const { cfg, setCfg } = useCfg();
   const mas = cfg.mas;
+  const lite = useLite();
+  const phone = usePhone();
   const [skins, setSkins] = useState<Awaited<ReturnType<typeof loadManifest>>>([]);
   const [file, setFile] = useState("");
   const [msg, setMsg] = useState("");
@@ -109,7 +112,7 @@ export default function Mascot() {
           </div>
           <div className="mas-head">
             <h3>Animations</h3>
-            {!pengu && (
+            {!pengu && !lite && (
               <Seg
                 label="Animation style"
                 value={mas.look}
@@ -121,7 +124,10 @@ export default function Mascot() {
               />
             )}
           </div>
-          <p className="mas-note">What the mascot does while you relax or listen.</p>
+          <p className="mas-note">
+            What the mascot does while you relax or listen.
+            {lite && " It moves in simpler steps on phones and tablets, so the app runs smoothly."}
+          </p>
           <div className="mas-moves" role="group" aria-label="Animation while you relax or listen">
             {(pengu ? PENGU_MOVES : MOVES).map((m, index) => (
               <button key={m.id} type="button" aria-pressed={shownMove(mas.skin, mas.move) === m.id} onClick={() => set({ move: m.id })}>
@@ -152,7 +158,7 @@ export default function Mascot() {
           />
         </>
       )}
-      <Field name="Size" hint={Math.round(56 + (mas.size - 80) * 0.21) + " px"}>
+      <Field name="Size" hint={mascotWidth(mas.size, phone) + " px"}>
         <Slider min={80} max={260} value={mas.size} onChange={(ev) => set({ size: Number(ev.target.value) })} />
       </Field>
       <label className="pref-stack">

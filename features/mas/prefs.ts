@@ -103,6 +103,10 @@ export type MascotPrefs = {
   y: number | null;
 };
 
+/** The mascot's width in pixels for the chosen size (80 to 260). On a phone it is a button in the bottom bar, so it stays small. */
+export const mascotWidth = (size: number, phone = false) =>
+  Math.round(phone ? 30 + (size - 80) * 0.07 : 56 + (size - 80) * 0.21);
+
 export const DEFAULT_PREFS: MascotPrefs = {
   skin: "kit",
   color: COLORS[0],
