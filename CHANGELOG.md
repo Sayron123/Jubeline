@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0 (2026-12-24)
+
+### Phones
+
+- Jubeline has a new layout for phones. It fills the whole screen, with **Home**, **Search**, **Library** and **Puff** at the bottom, and History, Account and Settings at the top right. The website has it too.
+- **Library** shows your liked songs, history, queue and playlists as tiles or as a list. Sort your playlists, find one by name, or press **New playlist**.
+- The video stays at the top of every page while a song is loaded, and changing pages never restarts it. A small bar above the page buttons shows the song, with buttons to pause and skip.
+- If the keyboard leaves too little room for the video, the song pauses. It goes on when the video fits again.
+- Back closes a pop-up or an open playlist first, then goes to the page before. It leaves Jubeline only from Home. This works with Android's Back button and gesture, in the app and in the browser.
+- Jubeline runs smoother on older phones. Phones and tablets now have a still background, no blur and a simpler mascot. Your colors stay the same.
+
 ## 0.4.0 (2026-12-24)
 
 ### Puff
