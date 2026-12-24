@@ -8,6 +8,6 @@
     <true/>
   </dict>
   <key>NSMicrophoneUsageDescription</key>
-  <string>Talk to Puff: a short voice message when you tap the microphone, or a live voice chat while you have Talk on.</string>
+  <string>Talk to Puff: a short voice message when you tap the microphone, or a live voice chat while you have Talk on. Or hum a song to find it, which sends the recording to ACRCloud through Jubeline.</string>
 </dict>
 </plist>

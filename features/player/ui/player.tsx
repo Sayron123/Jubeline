@@ -39,6 +39,7 @@ import { phoneVolume, usePhoneVolume } from "../hooks/volume";
 import Lists from "@/features/plist/lists";
 import { addNewList } from "@/features/plist/folder";
 import { duckedVolume } from "@/features/puff/live";
+import { HumButton, HumPanel, useHum } from "@/features/hum/hum";
 import Picker from "@/features/plist/picker";
 import PrefPanel from "@/features/settings/panel";
 import { useCfg } from "@/features/settings/provider";
@@ -214,6 +215,16 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const [chatState, setChatState] = useState<MascotState | null>(null);
   const [chatStarted, setChatStarted] = useState(false);
 
+  const hum = useHum({
+    hold: () => {
+      if (!sounding()) return false;
+      playerRef.current?.pauseVideo();
+      return true;
+    },
+    resume: () => resume(),
+    notify: setNotice,
+  });
+
   const live = useRef({ queue: q, current: cur, shuffle: shf, repeat: rep, volume: vol, loud });
   live.current = { queue: q, current: cur, shuffle: shf, repeat: rep, volume: vol, loud };
 
@@ -369,6 +380,9 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             onStateChange: (e) => {
               if (e.data === YT_STATE.PLAYING || e.data === YT_STATE.PAUSED) pickUp.current = null;
               if (e.data === YT_STATE.PLAYING || e.data === YT_STATE.BUFFERING) {
+                // Music that starts while the microphone listens would be recorded too, so it waits.
+                // Out of sight it is paused for good, by heardPlayer below.
+                if (inSight() && hum.mustWait()) created?.pauseVideo();
                 away.sound();
                 room.check();
               }
@@ -412,7 +426,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       holder?.remove();
       playerRef.current = null;
     };
-  }, [goNext, started, captions, controls, room]);
+  }, [goNext, started, captions, controls, room, hum]);
 
   // While Puff's voice chat ducks the music, a new volume stays ducked until the chat lets go.
   const ducked = useRef(false);
@@ -771,7 +785,10 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       sounding,
       run: { play: resume, pause: () => playerRef.current?.pauseVideo(), next: () => goNext(), prev: goPrev },
       moved: room.moved,
-      gone: room.forget,
+      gone: () => {
+        room.forget();
+        hum.forget();
+      },
     },
     playing,
   );
@@ -943,12 +960,12 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     </Link>
   ));
   /** A song in Search, Likes and History. */
-  const song = (t: Track, note?: string, corner?: ReactNode) =>
+  const song = (t: Track, note?: string, corner?: ReactNode, acts = songs) =>
     phone ? (
-      <PhoneSong t={t} note={note} corner={corner} songs={songs} />
+      <PhoneSong t={t} note={note} corner={corner} songs={acts} />
     ) : (
       <TrackRow t={t} note={note} corner={corner}>
-        <SongActs t={t} {...songs} />
+        <SongActs t={t} {...acts} />
       </TrackRow>
     );
   const parts = partsOf(view, started, !!track);
@@ -1230,33 +1247,50 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
 
               {tab === "search" && (
                 <div className="panel">
-                  <SearchForm find={find} />
-                  {!found && !busy && (
-                    <div className="discovery">
-                      <p>Paste a video or playlist link to add music without using a search.</p>
-                      <button type="button" onClick={openChat}>
-                        <Icn icon={MessageCircle} /> Ask Puff
-                      </button>
-                    </div>
-                  )}
-                  {remaining !== null && <p className="hint">{remaining} searches left today</p>}
+                  <SearchForm
+                    find={{
+                      ...find,
+                      run: (ev) => {
+                        if (find.query.trim()) hum.cancel();
+                        return find.run(ev);
+                      },
+                    }}
+                  >
+                    <HumButton hum={hum} />
+                  </SearchForm>
+                  <HumPanel
+                    hum={hum}
+                    open={!small && !prefs && !info && !saving}
+                    songs={songs}
+                    row={(t, note, acts) => song(t, note, undefined, acts)}
+                  >
+                    {!found && !busy && (
+                      <div className="discovery">
+                        <p>Paste a video or playlist link to add music without using a search.</p>
+                        <button type="button" onClick={openChat}>
+                          <Icn icon={MessageCircle} /> Ask Puff
+                        </button>
+                      </div>
+                    )}
+                    {remaining !== null && <p className="hint">{remaining} searches left today</p>}
 
-                  {found && found.kind !== "search" && found.tracks.length > 0 && (
-                    <div className="row">
-                      <button type="button" className="btn solid" onClick={() => playAll(found.tracks)}>
-                        Start all ({found.tracks.length})
-                      </button>
-                      <button type="button" className="btn" onClick={() => addToQueue(found.tracks)}>
-                        Add all to queue
-                      </button>
-                    </div>
-                  )}
+                    {found && found.kind !== "search" && found.tracks.length > 0 && (
+                      <div className="row">
+                        <button type="button" className="btn solid" onClick={() => playAll(found.tracks)}>
+                          Start all ({found.tracks.length})
+                        </button>
+                        <button type="button" className="btn" onClick={() => addToQueue(found.tracks)}>
+                          Add all to queue
+                        </button>
+                      </div>
+                    )}
 
-                  <ul className="list">
-                    {found?.tracks.map((t, i) => (
-                      <li key={`${t.id}-${i}`}>{song(t)}</li>
-                    ))}
-                  </ul>
+                    <ul className="list">
+                      {found?.tracks.map((t, i) => (
+                        <li key={`${t.id}-${i}`}>{song(t)}</li>
+                      ))}
+                    </ul>
+                  </HumPanel>
                 </div>
               )}
 

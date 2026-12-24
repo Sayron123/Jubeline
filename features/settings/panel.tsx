@@ -12,7 +12,9 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
+import type { Look } from "@/shared/lib/sync-look";
 import { Btn, Glass, Icn, Tab } from "@/shared/ui";
+import SyncStatus from "@/shared/ui/sync";
 import { useAuth } from "@/features/auth/auth";
 import Devices from "@/features/dev/list";
 import Account from "./account";
@@ -32,6 +34,9 @@ const tabs = [
   ["Account", CircleUserRound, Account],
   ["Customize", Palette, Customize],
 ] as const;
+
+/** The settings provider reports words. Any other word is a problem. */
+const LOOKS: Record<string, Look> = { "": "none", "Syncing…": "busy", Synced: "done", "On this device": "device" };
 
 type Props = {
   onClose?: () => void;
@@ -84,7 +89,7 @@ export default function Settings({ onClose, page = false, beforeLeave }: Props) 
       <div className="pref-body">
         <div className="pref-top">
           <h2>{title}</h2>
-          <small role="status">{status}</small>
+          <SyncStatus as="small" look={LOOKS[status] ?? "trouble"} text={status} />
           {onClose ? (
             <Btn aria-label="Close settings" onClick={onClose}>
               <Icn icon={X} />

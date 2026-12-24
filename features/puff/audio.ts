@@ -81,16 +81,26 @@ registerProcessor("puff-mic", PuffMic);
 
 export type Mic = { stop: () => void };
 
+type MicOptions = {
+  /** The microphone picked in Settings, if any. */
+  deviceId?: string;
+  /** Echo and noise filters. They help speech, but take a long hummed note for noise. */
+  filters: boolean;
+};
+
+/** Opens the microphone for live voice: each 100 ms chunk as base64 PCM, and its loudness. See openPcm. */
+export const openMic = (onChunk: (b64: string, rms: number) => void, deviceId?: string): Promise<Mic> =>
+  openPcm((pcm, rms) => onChunk(toBase64(new Uint8Array(pcm)), rms), { deviceId, filters: true });
+
 /**
  * Opens the microphone. Call it only from a user's press.
  *
- * @param onChunk - gets each 100 ms chunk as base64 PCM, and its loudness from 0 to 1
- * @param deviceId - the microphone picked in Settings, if any
+ * @param onPcm - gets each 100 ms chunk as 16-bit PCM at MIC_RATE, and its loudness from 0 to 1
  * @throws when the microphone is refused or the browser lacks AudioWorklet; nothing stays open then
  */
-export async function openMic(onChunk: (b64: string, rms: number) => void, deviceId?: string): Promise<Mic> {
+export async function openPcm(onPcm: (pcm: ArrayBuffer, rms: number) => void, { deviceId, filters }: MicOptions): Promise<Mic> {
   const stream = await navigator.mediaDevices.getUserMedia({
-    audio: { ...(deviceId ? { deviceId: { exact: deviceId } } : {}), echoCancellation: true, noiseSuppression: true, channelCount: 1 },
+    audio: { ...(deviceId ? { deviceId: { exact: deviceId } } : {}), echoCancellation: filters, noiseSuppression: filters, channelCount: 1 },
   });
   const ctx = new AudioContext();
   const url = URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" }));
@@ -99,8 +109,7 @@ export async function openMic(onChunk: (b64: string, rms: number) => void, devic
     await ctx.resume();
     await ctx.audioWorklet.addModule(url);
     const node = new AudioWorkletNode(ctx, "puff-mic");
-    node.port.onmessage = (e: MessageEvent<{ pcm: ArrayBuffer; rms: number }>) =>
-      onChunk(toBase64(new Uint8Array(e.data.pcm)), e.data.rms);
+    node.port.onmessage = (e: MessageEvent<{ pcm: ArrayBuffer; rms: number }>) => onPcm(e.data.pcm, e.data.rms);
     ctx.createMediaStreamSource(stream).connect(node);
     // Nothing is heard: the node only reads. Some browsers run a worklet only when it is connected to the output.
     const mute = ctx.createGain();

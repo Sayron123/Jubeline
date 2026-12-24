@@ -1190,7 +1190,7 @@ html:has(.cut) .dlg::backdrop {
     translate: 0 -4px;
   }
 }
-.chat .sr-only {
+.stack .sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1217,5 +1217,106 @@ html:has(.cut) .dlg::backdrop {
   .chat-btn {
     width: 40px;
     height: 40px;
+  }
+}
+
+/* Hum search, inside the Search page. Only transform and opacity move, for slow phones. */
+.hum > div {
+  display: grid;
+  gap: 10px;
+  outline: none;
+}
+.hum > div:not(.hum-found) {
+  /* A double press must not mark the text that takes the button's place. */
+  -webkit-user-select: none;
+  user-select: none;
+  justify-items: center;
+  padding: 18px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  text-align: center;
+}
+.hum :is(h3, p) {
+  margin: 0;
+}
+.hum h3 {
+  font-size: 15px;
+}
+.hum p {
+  max-width: 42ch;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.hum .hum-note {
+  color: var(--text);
+}
+.hum .hum-time {
+  font-variant-numeric: tabular-nums;
+}
+.hum > div:not(.hum-found) > .row {
+  justify-content: center;
+}
+.hum-found h3 {
+  margin-right: auto;
+}
+.hum-orb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  color: var(--tint);
+}
+/* The ring follows the voice: --level goes from 0 to 1. */
+.hum-orb i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tint) 26%, transparent);
+  transform: scale(calc(0.6 + 0.4 * var(--level, 0)));
+  transition: transform 140ms linear;
+}
+.hum-orb[data-at="opening"] {
+  opacity: 0.6;
+}
+.hum-orb[data-at="looking"] i {
+  transform: scale(0.75);
+  animation: hum-look 1.4s ease-in-out infinite alternate;
+}
+/* A short phone has less than 200px between the video and the bars. */
+@media (max-height: 700px) {
+  .phone .hum > div:not(.hum-found) {
+    gap: 6px;
+    padding: 8px 12px;
+  }
+  .phone .hum p {
+    line-height: 1.35;
+  }
+  .phone .hum-note ~ .row,
+  .phone .hum-orb {
+    margin-top: 2px;
+  }
+  .phone .hum-orb {
+    width: 52px;
+    height: 52px;
+  }
+  .phone .hum div:has(> .hum-note) > h3 {
+    display: none;
+  }
+}
+@keyframes hum-look {
+  to {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hum-orb i,
+  .hum-orb[data-at="looking"] i {
+    transform: scale(0.8);
+    opacity: calc(0.35 + 0.65 * var(--level, 0));
+    transition: none;
+    animation: none;
   }
 }

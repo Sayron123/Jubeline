@@ -61,9 +61,15 @@ export function useSearch(notify: (msg: string) => void) {
   return { query, setQuery, busy, found, remaining, run, clear };
 }
 
-type FormProps = { find: ReturnType<typeof useSearch>; label?: string; placeholder?: string };
+type FormProps = {
+  find: Pick<ReturnType<typeof useSearch>, "query" | "setQuery" | "busy" | "run">;
+  label?: string;
+  placeholder?: string;
+  /** More buttons beside Search. */
+  children?: ReactNode;
+};
 
-export function SearchForm({ find, label = "Search", placeholder = "Song, artist or YouTube link" }: FormProps) {
+export function SearchForm({ find, label = "Search", placeholder = "Song, artist or YouTube link", children }: FormProps) {
   return (
     <form onSubmit={find.run} className="row">
       <input
@@ -77,6 +83,7 @@ export function SearchForm({ find, label = "Search", placeholder = "Song, artist
       <button type="submit" className="btn solid" aria-label="Find songs" disabled={find.busy}>
         {find.busy ? "…" : <Icn icon={Search} />}
       </button>
+      {children}
     </form>
   );
 }

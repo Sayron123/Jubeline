@@ -19,9 +19,11 @@ import type { Recording } from "./own";
 import { voiceOff } from "./services";
 import { authHeaders } from "@/features/auth/headers";
 import { api } from "@/shared/lib/site";
+import { MIC_BUSY, claimMic } from "@/shared/lib/mic";
 import type { MascotState } from "@/features/mas/prefs";
 import PlaylistCard from "./card";
 import { desktop } from "@/features/dev/bridge";
+import { inApp } from "@/features/player/hooks/float";
 import Talk from "./talk";
 import { STATE_TEXT, type LiveState } from "./live";
 import { readDraft } from "./tools";
@@ -82,6 +84,7 @@ export default function PuffChat({
   // Anything past the greeting makes room for the log: a typed message, or a voice chat and what it left.
   const started = log.length > 1 || talking !== null;
   const recorder = useRef<MediaRecorder | null>(null);
+  const freeMic = useRef<(() => void) | null>(null);
   const stopTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const idRef = useRef(1);
   const typing = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -104,6 +107,7 @@ export default function PuffChat({
         recorder.current.stop();
         recorder.current.stream.getTracks().forEach((track) => track.stop());
       }
+      freeMic.current?.();
       stateCb.current(null);
     };
   }, []);
@@ -235,15 +239,25 @@ export default function PuffChat({
       say("puff", "This browser can't record audio.");
       return;
     }
+    const free = claimMic();
+    if (!free) {
+      say("puff", MIC_BUSY);
+      return;
+    }
+    freeMic.current = free;
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: cfg.mic ? { deviceId: { exact: cfg.mic } } : true });
     } catch {
+      free();
       say("puff", "I need microphone access to hear you.");
       return;
     }
     // In the Android app's floating window, or out of sight, the microphone never stays on.
-    if (document.documentElement.hasAttribute("data-float")) return stream.getTracks().forEach((t) => t.stop());
+    if (!inApp()) {
+      stream.getTracks().forEach((t) => t.stop());
+      return free();
+    }
     const gone = (ev: Event) => !desktop() && (ev as CustomEvent<unknown>).detail === true && stopVoice();
     window.addEventListener("jubeline-hidden", gone);
     stopSpeaking();
@@ -281,6 +295,7 @@ export default function PuffChat({
       clearInterval(meter);
       void audioCtx?.close();
       stream.getTracks().forEach((t) => t.stop());
+      free();
       setRecording(false);
       stateCb.current(null);
       const blob = new Blob(chunks, { type: mr.mimeType || type || "audio/webm" });

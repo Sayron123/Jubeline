@@ -41,6 +41,9 @@ export const floating = () => alone;
 /** Whether a song may start now. False only in the Android app, while nobody can see the video. */
 export const inSight = () => mayPlay(seen);
 
+/** Whether the microphone may be on. False only in the Android app, in the floating window and out of sight. */
+export const inApp = () => seen === "app";
+
 /** Notes how large the page is. It keeps that size in the floating window, so everything is where it was afterwards. */
 export function keep(page: HTMLElement, video: Element | null) {
   if (!phone) return;

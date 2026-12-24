@@ -54,6 +54,30 @@ Google can read Puff's replies aloud in a natural voice. This is off unless `PUF
 
 One reply is at most 280 characters and 40 seconds of sound. On Google's paid tier, `gemini-3.8-flash-lite-tts` costs $0.003 per 10 seconds of sound from January 1, 2027, and half of that before. So one reply costs at most about $0.012, usually about $0.002, and the default limit of 100 a day at most about $1.20. Check [Google's prices](https://ai.google.dev/gemini-api/docs/pricing) before you raise the limits. The free tier costs nothing, but Google may use the text to improve its products.
 
+## Hum search
+
+People can hum, sing or whistle a melody to find a song. [ACRCloud](https://www.acrcloud.com/) recognizes it. The button shows only when all three `ACRCLOUD_` variables are set.
+
+| Variable                 | Default                                                            |
+| ------------------------ | ------------------------------------------------------------------ |
+| `ACRCLOUD_HOST`          | None. The project's host, such as `identify-eu-west-1.acrcloud.com` |
+| `ACRCLOUD_ACCESS_KEY`    | None. The project's access key                                     |
+| `ACRCLOUD_ACCESS_SECRET` | None. The project's access secret                                  |
+| `HUM_DAILY_CAP`          | 50 hum searches for everyone, maximum 5000                         |
+| `HUM_USER_DAILY_CAP`     | 10 per account, maximum 1000                                       |
+| `HUM_GUEST_DAILY_CAP`    | 3 per guest network, maximum 1000                                  |
+
+To set it up:
+
+1. Make an account in the [ACRCloud console](https://console.acrcloud.com/). It is free for 14 days. After that ACRCloud charges for it; the prices are in the console.
+2. Create a project of the type **Audio & Video Recognition**. Pick the **ACRCloud Music** bucket, **Recorded Audio** as the audio source and **Cover Song (humming) Identification** as the engine. Turn on the YouTube ID under **3rd Party ID Integration** if it is offered: songs then open without using a YouTube search.
+3. Copy the project's host, access key and access secret into the three variables, only on the server.
+4. Restart or redeploy the site.
+
+If hum search says it isn't available, look for `[hum] ACRCloud failed code=` in the server's log and compare the number with [ACRCloud's error codes](https://docs.acrcloud.com/sdk-reference/error-codes). For example, 3001 is a wrong access key, 3014 a wrong secret and 3003 a used-up limit.
+
+Each search sends a recording of up to 12 seconds to ACRCloud and counts even when nothing is found. Set the limits to what you want to pay at most.
+
 Daily counters reset at midnight Pacific time. Per-person limits require the Supabase service role configuration.
 
 ## Supabase
