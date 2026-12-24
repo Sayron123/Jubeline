@@ -16,12 +16,19 @@
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
+            android:supportsPictureInPicture="true"
             android:exported="true">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- YouTube asks for a player of at least 200 by 200. From Android 11 on, the floating window (Floating.java)
+                 starts at this size and can't be made smaller. A little more, so rounding never takes it below. -->
+            <layout
+                android:minWidth="202dp"
+                android:minHeight="202dp" />
 
         </activity>
 

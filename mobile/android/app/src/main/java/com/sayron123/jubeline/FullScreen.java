@@ -7,6 +7,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.PermissionRequest;
 import android.widget.FrameLayout;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -22,6 +23,8 @@ import com.getcapacitor.BridgeWebChromeClient;
 class FullScreen extends BridgeWebChromeClient {
 
     private final Activity activity;
+    /** Runs before Android may ask a question, such as whether the page can use the microphone. */
+    private final Runnable asking;
 
     /** All of these are only set while something fills the screen. */
     private FrameLayout shown;
@@ -30,9 +33,16 @@ class FullScreen extends BridgeWebChromeClient {
     private int turned;
     private int bars;
 
-    FullScreen(Bridge bridge) {
+    FullScreen(Bridge bridge, Runnable asking) {
         super(bridge);
+        this.asking = asking;
         activity = bridge.getActivity();
+    }
+
+    @Override
+    public void onPermissionRequest(PermissionRequest request) {
+        asking.run();
+        super.onPermissionRequest(request);
     }
 
     @Override

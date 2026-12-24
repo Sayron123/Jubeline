@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { clearOf, fits, onRoom } from "../lib/phone";
+import { floating, keep } from "./float";
 
 /** What the rule needs from the player, from its latest render. */
 type Player = {
@@ -21,6 +22,7 @@ type Player = {
 function makeRoom(player: () => Player) {
   let shell: HTMLElement | null = null;
   let held = false;
+  let measure: (() => void) | null = null;
   const root = () => document.documentElement.style;
   const set = (name: string, px: number) => {
     const value = Math.round(px * 100) / 100 + "px";
@@ -34,9 +36,12 @@ function makeRoom(player: () => Player) {
     // In full screen the page is behind the video, and nothing on it matters. YouTube's own full screen is only its
     // frame, which then has the whole screen while the place it came from stays as small as it was.
     const top = document.fullscreenElement;
-    const page = top ? new DOMRect(0, 0, window.innerWidth, window.innerHeight) : shell.getBoundingClientRect();
+    // In the floating window the page keeps its old size, out of sight behind the video.
+    const alone = floating();
+    if (!alone) keep(shell, el);
+    const page = top || alone ? new DOMRect(0, 0, window.innerWidth, window.innerHeight) : shell.getBoundingClientRect();
     const video = (top && el?.contains(top) ? top : el)?.getBoundingClientRect() ?? null;
-    if (!top && shell.matches(".phone")) {
+    if (!top && !alone && shell.matches(".phone")) {
       const clear = clearOf(video, page);
       set("--clear-top", clear.top);
       set("--clear-left", clear.left);
@@ -44,7 +49,7 @@ function makeRoom(player: () => Player) {
       const field = document.activeElement;
       if (field?.matches("input, textarea") && shell.contains(field)) field.scrollIntoView({ block: "nearest" });
     }
-    const r = onRoom(!video || fits(video, page), { sounding: player().sounding(), held });
+    const r = onRoom(!video || fits(video, page), { sounding: player().sounding(), held, floating: alone });
     held = r.held;
     if (r.step === "pause") player().pause();
     else if (r.step === "resume") player().resume();
@@ -74,25 +79,36 @@ function makeRoom(player: () => Player) {
     const view = window.visualViewport;
     if (!el || !view) return;
     document.documentElement.dataset.phone = "";
-    const measure = () => {
-      if (view.scale > 1.01) return; // zoomed in with two fingers: the page keeps its size
+    measure = () => {
+      if (view.scale > 1.01 || floating()) return; // zoomed in with two fingers: the page keeps its size
       set("--view", view.height);
       set("--view-top", view.offsetTop);
     };
-    measure();
-    view.addEventListener("resize", measure);
-    view.addEventListener("scroll", measure);
+    const again = () => measure?.();
+    again();
+    view.addEventListener("resize", again);
+    view.addEventListener("scroll", again);
     const leave = observe(el);
     return () => {
-      view.removeEventListener("resize", measure);
-      view.removeEventListener("scroll", measure);
+      view.removeEventListener("resize", again);
+      view.removeEventListener("scroll", again);
+      measure = null;
       delete document.documentElement.dataset.phone;
       for (const name of ["--view", "--view-top", "--clear-top", "--clear-left"]) root().removeProperty(name);
       leave();
     };
   }
 
-  return { fit, watch, check };
+  /** The page is back from the floating window, or went into it. */
+  function moved() {
+    measure?.();
+    check();
+  }
+
+  /** Forgets a pause this rule made, so the song does not start by itself later. */
+  const forget = () => void (held = false);
+
+  return { fit, watch, check, moved, forget };
 }
 
 /** The functions stay the same for as long as the player is on the page. */

@@ -28,6 +28,7 @@ import { usePcs, useRemoteHost } from "@/features/remote/host";
 import { useSync } from "@/features/plist/use-sync";
 import type { MascotState } from "@/features/mas/prefs";
 import { away, useAway } from "../hooks/away";
+import { heardPlayer, inSight, useFloat } from "../hooks/float";
 import { full, useFull } from "../hooks/full";
 import { useRoom } from "../hooks/room";
 import { useSheet } from "./phone/sheet";
@@ -81,6 +82,7 @@ import "@/styles/phone.css";
 import "@/styles/web.css";
 import "@/styles/mini.css";
 import "@/styles/full.css";
+import "@/styles/float.css";
 import { Link } from "@/shared/nav";
 import AccountPanel from "@/features/auth/account";
 import InstallButton from "@/features/install/btn";
@@ -97,7 +99,7 @@ import PuffChat from "@/features/puff/chat";
 import type { Page as InfoPage } from "@/features/info/popup";
 import { UpdateNote } from "@/features/update/update";
 import { retryGuides } from "@/features/info/guides";
-import { YT_STATE, loadYouTubeApi, type YTPlayer } from "@/features/player/lib/iframe";
+import { YT_STATE, loadYouTubeApi, type VideoAt, type YTPlayer } from "@/features/player/lib/iframe";
 import { PLAIN, playerVars, resumeAt, startFor, watchUrl, type Look, type Resume } from "@/features/player/lib/look";
 import { isSounding } from "@/features/player/lib/away";
 import { makeClock } from "@/features/player/lib/clock";
@@ -116,6 +118,12 @@ const tabs: [Tab, string, LucideIcon][] = [
 ];
 const NO_ROOM = "Paused, as the video has no room on the screen. The song goes on when it fits again.";
 const SKIP_ERRORS = [2, 5, 100, 101, 150];
+
+/** Starts a song. While nobody can see the video, as in the Android app behind another one, it is only made ready. */
+function startSong(p: YTPlayer | null, song: string | VideoAt) {
+  if (inSight()) p?.loadVideoById(song);
+  else p?.cueVideoById(song);
+}
 
 export default function Player() {
   const auth = useAuth();
@@ -273,7 +281,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     loading.current = true;
     away.play();
     setStarted(true);
-    p?.loadVideoById(track.id);
+    startSong(p, track.id);
   }, []);
 
   /** Takes the player away, as at the end of the queue: the page shows the cover art until a song starts. */
@@ -355,7 +363,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               if (start.how === "cue") created.cueVideoById(start.arg);
               else {
                 loading.current = true;
-                created.loadVideoById(start.arg);
+                startSong(created, start.arg);
               }
             },
             onStateChange: (e) => {
@@ -377,6 +385,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 setPlaying(false);
                 goNext(true);
               }
+              heardPlayer();
             },
             onError: (e) => {
               loading.current = false;
@@ -439,7 +448,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       return;
     }
     if (p.getPlayerState() === YT_STATE.PLAYING) p.pauseVideo();
-    else {
+    else if (inSight()) {
       away.play();
       p.playVideo();
     }
@@ -453,7 +462,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       return;
     }
     if (!p || loadedId.current !== t.id) playIndex(live.current.current, undefined, false);
-    else {
+    else if (inSight()) {
       away.play();
       p.playVideo();
     }
@@ -483,7 +492,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     loading.current = true;
     away.play();
     setStarted(true);
-    playerRef.current?.loadVideoById(t.id);
+    startSong(playerRef.current, t.id);
   };
 
   const addToQueue = (tracks: Track[]) => {
@@ -755,6 +764,17 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     pause: () => playerRef.current?.pauseVideo(),
     resume,
   });
+  useFloat(
+    {
+      track,
+      ready: hydrated && ready,
+      sounding,
+      run: { play: resume, pause: () => playerRef.current?.pauseVideo(), next: () => goNext(), prev: goPrev },
+      moved: room.moved,
+      gone: room.forget,
+    },
+    playing,
+  );
   const mute = () => {
     if (phoneVolume && onPhone !== null) return phoneVolume.mute();
     if (vol) prevVol.current = vol;

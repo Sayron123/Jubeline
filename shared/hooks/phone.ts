@@ -11,7 +11,12 @@ const NARROW = "(max-width: 749px)";
 function watch(update: () => void) {
   const media = matchMedia(NARROW);
   media.addEventListener("change", update);
-  return () => media.removeEventListener("change", update);
+  // Sent when the floating window opens and closes (features/player/hooks/float.ts).
+  window.addEventListener("jubeline-hidden", update);
+  return () => {
+    media.removeEventListener("change", update);
+    window.removeEventListener("jubeline-hidden", update);
+  };
 }
 
 let handheld: boolean | undefined;
@@ -24,8 +29,15 @@ function read(): Screen {
 
 const no = () => false;
 
+let layout = false;
+/** The Android app's floating window is narrow, and the page behind its video keeps the layout it had. */
+function phoneLayout() {
+  if (!document.documentElement.hasAttribute("data-float")) layout = isPhoneLayout(read());
+  return layout;
+}
+
 /** Whether the player uses the phone layout. False on the server, which never renders the player itself. */
-export const usePhone = () => useSyncExternalStore(watch, () => isPhoneLayout(read()), no);
+export const usePhone = () => useSyncExternalStore(watch, phoneLayout, no);
 
 /** Whether effects that are heavy to draw stay off. True on phones and tablets. See `data-lite` in styles/glass.css. */
 export const useLite = () => useSyncExternalStore(watch, () => isLite(read()), no);

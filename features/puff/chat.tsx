@@ -21,6 +21,7 @@ import { authHeaders } from "@/features/auth/headers";
 import { api } from "@/shared/lib/site";
 import type { MascotState } from "@/features/mas/prefs";
 import PlaylistCard from "./card";
+import { desktop } from "@/features/dev/bridge";
 import Talk from "./talk";
 import { STATE_TEXT, type LiveState } from "./live";
 import { readDraft } from "./tools";
@@ -241,6 +242,10 @@ export default function PuffChat({
       say("puff", "I need microphone access to hear you.");
       return;
     }
+    // In the Android app's floating window, or out of sight, the microphone never stays on.
+    if (document.documentElement.hasAttribute("data-float")) return stream.getTracks().forEach((t) => t.stop());
+    const gone = (ev: Event) => !desktop() && (ev as CustomEvent<unknown>).detail === true && stopVoice();
+    window.addEventListener("jubeline-hidden", gone);
     stopSpeaking();
     const type = VOICE_TYPES.find((t) => MediaRecorder.isTypeSupported(t));
     const gate = 0.06 * Math.pow(0.1, cfg.sens / 60);
@@ -272,6 +277,7 @@ export default function PuffChat({
     const chunks: Blob[] = [];
     mr.ondataavailable = (ev) => ev.data.size > 0 && chunks.push(ev.data);
     mr.onstop = async () => {
+      window.removeEventListener("jubeline-hidden", gone);
       clearInterval(meter);
       void audioCtx?.close();
       stream.getTracks().forEach((t) => t.stop());
