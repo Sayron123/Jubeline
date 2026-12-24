@@ -75,10 +75,10 @@ export function parsePlaylistItems(json: {
   return out;
 }
 
-export function parseVideos(json: { items?: { id?: string; snippet?: Snippet }[] }): Track[] {
+export function parseVideos(json: { items?: { id?: string; snippet?: Snippet; status?: { madeForKids?: boolean } }[] }): Track[] {
   const out: Track[] = [];
   for (const it of json.items ?? []) {
-    if (it.id && it.snippet) out.push(toTrack(it.id, it.snippet));
+    if (it.id && it.snippet) out.push({ ...toTrack(it.id, it.snippet), ...(it.status?.madeForKids && { kids: true }) });
   }
   return out;
 }

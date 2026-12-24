@@ -28,7 +28,9 @@ const newest = (a: HistoryItem, b: HistoryItem) => b.at - a.at || a.track.id.loc
 export function mergeHistory(local: HistoryItem[], remote: HistoryItem[]): HistoryItem[] {
   const out: HistoryItem[] = [];
   for (const h of [...local, ...remote].sort(newest)) {
-    if (out.at(-1)?.track.id === h.track.id) out[out.length - 1] = h;
+    const last = out.at(-1);
+    // The first time, with the newest details of the song.
+    if (last?.track.id === h.track.id) out[out.length - 1] = (last.track.checked ?? 0) > (h.track.checked ?? 0) ? { ...h, track: last.track } : h;
     else if (out.length >= HISTORY_MAX) break;
     else out.push(h);
   }

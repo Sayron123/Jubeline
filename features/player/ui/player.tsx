@@ -26,6 +26,8 @@ import { useAuth } from "@/features/auth/auth";
 import { AskPc } from "@/features/remote/control";
 import { usePcs, useRemoteHost } from "@/features/remote/host";
 import { useSync } from "@/features/plist/use-sync";
+import { renew, swap } from "@/features/plist/fresh";
+import { useFresh } from "@/features/plist/use-fresh";
 import type { MascotState } from "@/features/mas/prefs";
 import { away, useAway } from "../hooks/away";
 import { heardPlayer, inSight, useFloat } from "../hooks/float";
@@ -708,6 +710,17 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       setLikes(m.likes);
       setPlays(m.history);
     },
+  });
+
+  useFresh(hydrated ? { queue: q, playlists: allPlaylists, likes, history: plays } : null, (known) => {
+    const one = swap(known);
+    const next = renew({ playlists: allPlaylists, likes, history: plays }, known);
+    setQ((list) => list.map(one));
+    // "Start next" finds its songs in the queue by reference.
+    soon.current = soon.current.map(one);
+    setPlaylists(next.playlists);
+    setLikes(next.likes);
+    setPlays(next.history);
   });
 
   useEffect(() => {

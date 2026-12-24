@@ -20,10 +20,14 @@ Copy `.env.example` to `.env.local` for local development or `.env` for Docker. 
 | `LINK_DAILY_CAP`         | 9000 units for pasted links    |
 | `LINK_USER_DAILY_CAP`    | 400 units per account          |
 | `LINK_GUEST_DAILY_CAP`   | 100 units per guest network    |
+| `FRESH_USER_DAILY_CAP`   | 200 units per account          |
+| `FRESH_GUEST_DAILY_CAP`  | 100 units per guest network    |
 | `PUFF_DAILY_CAP`         | 200 Gemini calls               |
 | `PUFF_RPM`               | 10 Gemini calls per minute     |
 | `PUFF_USER_DAILY_CAP`    | 40 per account                 |
 | `PUFF_GUEST_DAILY_CAP`   | 10 per guest network           |
+
+The two `FRESH` limits are for looking at saved songs again, 50 songs for each unit. They also count toward `LINK_DAILY_CAP`.
 
 ## Live voice
 

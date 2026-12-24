@@ -26,6 +26,8 @@ export const geminiRest = { until: 0 };
 const PER_PERSON = {
   search: { user: () => intEnv("SEARCH_USER_DAILY_CAP", 20, 100), guest: () => intEnv("SEARCH_GUEST_DAILY_CAP", 5, 100) },
   links: { user: () => intEnv("LINK_USER_DAILY_CAP", 400, 10_000), guest: () => intEnv("LINK_GUEST_DAILY_CAP", 100, 10_000) },
+  /** Looking at saved songs again, 50 for each unit. */
+  fresh: { user: () => intEnv("FRESH_USER_DAILY_CAP", 200, 10_000), guest: () => intEnv("FRESH_GUEST_DAILY_CAP", 100, 10_000) },
   puff: { user: () => intEnv("PUFF_USER_DAILY_CAP", 40, 5000), guest: () => intEnv("PUFF_GUEST_DAILY_CAP", 10, 5000) },
   live: { user: () => intEnv("PUFF_LIVE_USER_DAILY_CAP", 5, 100), guest: () => intEnv("PUFF_LIVE_GUEST_DAILY_CAP", 2, 100) },
   speak: { user: () => intEnv("PUFF_VOICE_USER_DAILY_CAP", 30, 1000), guest: () => intEnv("PUFF_VOICE_GUEST_DAILY_CAP", 10, 1000) },
