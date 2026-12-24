@@ -32,7 +32,7 @@ let played = false;
 let sent = "";
 /** A button that opened the app, until the video is in sight. */
 let waiting: Pressed | null = null;
-/** The sizes of the page and of the video on it, from before the floating window. */
+/** The sizes of the page and of the video's place on it, from before the floating window. */
 let kept = { page: { width: 0, height: 0 }, deck: { width: 0, height: 0 } };
 
 /** Whether the page shows nothing but the video (styles/float.css). */

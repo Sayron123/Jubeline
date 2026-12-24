@@ -33,16 +33,18 @@ function makeRoom(player: () => Player) {
   function check() {
     if (!shell) return;
     const el = shell.querySelector(".screen");
+    // The video's place. A small video leaves room in it for the cover, which pop-ups must not squeeze beside either.
+    const place = el?.closest(".deck") ?? el;
     // In full screen the page is behind the video, and nothing on it matters. YouTube's own full screen is only its
     // frame, which then has the whole screen while the place it came from stays as small as it was.
     const top = document.fullscreenElement;
     // In the floating window the page keeps its old size, out of sight behind the video.
     const alone = floating();
-    if (!alone) keep(shell, el);
+    if (!alone) keep(shell, place ?? null);
     const page = top || alone ? new DOMRect(0, 0, window.innerWidth, window.innerHeight) : shell.getBoundingClientRect();
     const video = (top && el?.contains(top) ? top : el)?.getBoundingClientRect() ?? null;
     if (!top && !alone && shell.matches(".phone")) {
-      const clear = clearOf(video, page);
+      const clear = clearOf(place?.getBoundingClientRect() ?? null, page);
       set("--clear-top", clear.top);
       set("--clear-left", clear.left);
       // When the keyboard opens the page gets smaller, and the field can end up below its edge.
