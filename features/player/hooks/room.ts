@@ -51,7 +51,7 @@ function makeRoom(player: () => Player) {
       const field = document.activeElement;
       if (field?.matches("input, textarea") && shell.contains(field)) field.scrollIntoView({ block: "nearest" });
     }
-    const r = onRoom(!video || fits(video, page), { sounding: player().sounding(), held, floating: alone });
+    const r = onRoom(!video || fits(video, page), { sounding: player().sounding(), held });
     held = r.held;
     if (r.step === "pause") player().pause();
     else if (r.step === "resume") player().resume();

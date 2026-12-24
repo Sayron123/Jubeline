@@ -52,12 +52,10 @@ export function clearOf(video: Box | null, page: Box): { top: number; left: numb
  * Music never plays from a video that has no room, for example under the keyboard of a phone held sideways. The song
  * pauses, and goes on when the room is back.
  * @param held - this rule paused the song
- * @param floating - the video is in the Android app's floating window. There the song goes on only when the app is
- *   opened again, so pinching the window smaller and larger never makes it flicker.
  */
-export function onRoom(room: boolean, { sounding, held, floating = false }: { sounding: boolean; held: boolean; floating?: boolean }) {
+export function onRoom(room: boolean, { sounding, held }: { sounding: boolean; held: boolean }) {
   if (!room && sounding) return { step: "pause", held: true } as const;
-  if (room && held && !floating) return { step: "resume", held: false } as const;
+  if (room && held) return { step: "resume", held: false } as const;
   return { step: "none", held } as const;
 }
 
