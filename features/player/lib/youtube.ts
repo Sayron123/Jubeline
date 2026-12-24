@@ -44,7 +44,8 @@ function toTrack(id: string, s: Snippet): Track {
   return {
     id,
     title: decodeEntities(s.title ?? "Untitled"),
-    channel: decodeEntities((s.videoOwnerChannelTitle ?? s.channelTitle ?? "").replace(/ - Topic$/, "")),
+    // As YouTube gives it, also with " - Topic": search results must not be changed (Developer Policies III.C).
+    channel: decodeEntities(s.videoOwnerChannelTitle ?? s.channelTitle ?? ""),
     thumb: thumbOf(s, id),
   };
 }
