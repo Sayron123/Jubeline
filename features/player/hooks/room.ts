@@ -10,8 +10,9 @@ type Player = {
 };
 
 /**
- * Fits the phone layout into the part of the screen that is free, and keeps the video in sight there. It sets these
- * on <html>, for styles/phone.css:
+ * Pauses the music while the video has no room on the screen (onRoom in ../lib/phone.ts). `watch` does only that, for
+ * the website on a PC. `fit` also fits the phone layout into the part of the screen that is free, and sets these on
+ * <html>, for styles/phone.css:
  *
  * - `data-phone`: the phone layout is on screen.
  * - `--view` and `--view-top`: height and top of the free part. The keyboard makes it smaller, and Safari also moves it.
@@ -31,23 +32,43 @@ function makeRoom(player: () => Player) {
     if (!shell) return;
     const page = shell.getBoundingClientRect();
     const video = shell.querySelector(".screen")?.getBoundingClientRect() ?? null;
-    const clear = clearOf(video, page);
-    set("--clear-top", clear.top);
-    set("--clear-left", clear.left);
-    // When the keyboard opens the page gets smaller, and the field can end up below its edge.
-    const field = document.activeElement;
-    if (field?.matches("input, textarea") && shell.contains(field)) field.scrollIntoView({ block: "nearest" });
+    if (shell.matches(".phone")) {
+      const clear = clearOf(video, page);
+      set("--clear-top", clear.top);
+      set("--clear-left", clear.left);
+      // When the keyboard opens the page gets smaller, and the field can end up below its edge.
+      const field = document.activeElement;
+      if (field?.matches("input, textarea") && shell.contains(field)) field.scrollIntoView({ block: "nearest" });
+    }
     const r = onRoom(!video || fits(video, page), { sounding: player().sounding(), held });
     held = r.held;
     if (r.step === "pause") player().pause();
     else if (r.step === "resume") player().resume();
   }
 
+  /** Looks again whenever the page or a part around the video changes size, until the returned function is called. */
+  function observe(el: HTMLElement) {
+    shell = el;
+    const eye = new ResizeObserver(check);
+    eye.observe(el);
+    for (const part of el.querySelectorAll(".deck, .stack")) eye.observe(part);
+    return () => {
+      eye.disconnect();
+      shell = null;
+      if (held) {
+        held = false;
+        player().resume();
+      }
+    };
+  }
+
+  /** A ref for the outermost element of the website's layout on a PC. */
+  const watch = (el: HTMLElement | null) => (el ? observe(el) : undefined);
+
   /** A ref for the outermost element of the phone layout. */
   function fit(el: HTMLElement | null) {
     const view = window.visualViewport;
     if (!el || !view) return;
-    shell = el;
     document.documentElement.dataset.phone = "";
     const measure = () => {
       if (view.scale > 1.01) return; // zoomed in with two fingers: the page keeps its size
@@ -57,28 +78,20 @@ function makeRoom(player: () => Player) {
     measure();
     view.addEventListener("resize", measure);
     view.addEventListener("scroll", measure);
-    // The page under the video changes size whenever anything around it does.
-    const eye = new ResizeObserver(check);
-    eye.observe(el);
-    for (const part of el.querySelectorAll(".deck, .stack")) eye.observe(part);
+    const leave = observe(el);
     return () => {
       view.removeEventListener("resize", measure);
       view.removeEventListener("scroll", measure);
-      eye.disconnect();
-      shell = null;
       delete document.documentElement.dataset.phone;
       for (const name of ["--view", "--view-top", "--clear-top", "--clear-left"]) root().removeProperty(name);
-      if (held) {
-        held = false;
-        player().resume();
-      }
+      leave();
     };
   }
 
-  return { fit, check };
+  return { fit, watch, check };
 }
 
-/** Both functions stay the same for as long as the player is on the page. */
+/** The functions stay the same for as long as the player is on the page. */
 export function useRoom(latest: Player) {
   const now = useRef(latest);
   now.current = latest;

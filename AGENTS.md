@@ -26,7 +26,7 @@ Do not add `useEffect` or `useLayoutEffect`. Use, in this order:
 - a `key` that resets a component's state
 - a React 19 ref callback that returns a cleanup, for work on a DOM node
 
-`shared/effects.test.ts` fails when the number of calls in `features/`, `app/` and `shared/` goes above 29.
+`shared/effects.test.ts` fails when the number of calls in `features/`, `app/` and `shared/` goes above 25.
 
 ## Website and apps
 

@@ -1,0 +1,612 @@
+/* The website on a PC or tablet, 750px and wider (`web` in features/player/ui/player.tsx). It fills the browser: a
+   sidebar, the chosen view, the video with its song, and one player bar. They are cells of one grid, so nothing can lie
+   over the video. Only the view scrolls. Narrower pages use styles/phone.css, the desktop app styles/player.css. */
+
+.desk.web {
+  --gap: 12px;
+  --side: 212px;
+  --off: calc(var(--gap) + env(safe-area-inset-top, 0px)); /* free space above the video */
+  /* The video, always 16:9. YouTube asks for at least 200 by 200 pixels, which is 356 wide. */
+  --vw: max(360px, min(30vw, 620px, (100dvh - 280px) * 16 / 9));
+  --vh: calc(var(--vw) * 9 / 16);
+  --vx: calc(100vw - var(--gap) - env(safe-area-inset-right, 0px) - var(--vw));
+  position: fixed;
+  inset: 0;
+  display: block;
+  min-height: 0;
+  padding: 0;
+}
+.web .widget {
+  display: grid;
+  grid-template:
+    "side page video" var(--vh)
+    "side page now" minmax(0, 1fr)
+    "bar bar bar" auto / var(--side) minmax(0, 1fr) var(--vw);
+  gap: var(--gap);
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  max-height: none;
+  padding: var(--off) calc(var(--gap) + env(safe-area-inset-right, 0px)) calc(var(--gap) + env(safe-area-inset-bottom, 0px))
+    calc(var(--gap) + env(safe-area-inset-left, 0px));
+  overflow: clip; /* or the browser could scroll the video away to show a field */
+}
+.web .decks {
+  display: contents;
+}
+.web .deck {
+  grid-area: video;
+  display: block;
+}
+/* The two glass panels. There is no blur: only the soft background lies behind them, and it looks the same blurred. */
+.web :is(.stack, .play-bar) {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--fill);
+  box-shadow: inset 0 1px 0 #ffffff1f;
+}
+.web :is(.link-btn, .side-item, .now-panel button):focus-visible {
+  outline-offset: -3px; /* or the ring is cut off at the edge of what scrolls */
+}
+
+/* Sidebar */
+.side-bar {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+.side-logo {
+  flex: none;
+  align-self: flex-start;
+  margin: 6px 0 4px 10px;
+  line-height: 0;
+  border-radius: 8px;
+}
+.side-logo .brand {
+  width: 112px;
+}
+.side-bar nav {
+  display: grid;
+  gap: 2px;
+}
+.side-end {
+  margin-top: auto;
+}
+.side-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 550;
+  text-align: left;
+}
+.side-item:hover {
+  background: var(--panel);
+}
+.side-item[aria-current] {
+  background: color-mix(in srgb, var(--accent) 20%, var(--panel));
+  font-weight: 650;
+}
+.side-item[aria-current] svg:not(.puff) {
+  color: var(--tint);
+}
+.side-item i {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+/* The mascot in place of Puff's icon. It is larger than the other icons and has the same middle. */
+.side-item b {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  aspect-ratio: 1;
+}
+.side-item b > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.side-links {
+  display: flex;
+  gap: 14px;
+  padding: 8px 12px 4px;
+}
+.side-links a {
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: none;
+}
+.side-links a:hover {
+  text-decoration: underline;
+}
+
+/* The chosen view, or Settings */
+.web .stack {
+  grid-area: page;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  container: page / inline-size;
+}
+/* The text keeps a readable width in the middle, and the scroll bar stays at the edge. */
+.web :is(.stack-body, .web-news, .pref-pane, .pref-top, .pref-rail) {
+  padding-inline: max(18px, (100% - 880px) / 2);
+}
+.web .stack-body {
+  grid-row: 2;
+  padding-block: 18px 24px;
+  font-size: 14px;
+}
+.web .stack-body.flush {
+  padding-bottom: 16px;
+}
+.web .stack-body[hidden] {
+  display: none;
+}
+.web .stack-body:focus-visible {
+  outline-offset: -4px;
+}
+.web .stack-body h2 {
+  margin-bottom: 14px;
+  font-size: 24px;
+}
+.web-news:not(:empty) {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+}
+.web .stack .web-news .notice {
+  position: static;
+  margin: 0;
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+.web .ask-pc {
+  position: static;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  box-shadow: none;
+}
+.web .stack .row input:not([type="checkbox"]) {
+  min-height: 40px;
+  padding-inline: 14px;
+}
+.web .stack .row .btn {
+  min-height: 40px;
+  padding-inline: 14px;
+}
+.web .ph-links {
+  display: none;
+}
+.web .stack .list {
+  gap: 2px;
+}
+.web .stack .list > li {
+  padding: 8px;
+  background: none;
+}
+.web .stack .list > li:hover {
+  background: var(--panel);
+}
+.web .stack .list > li.cur {
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+}
+/* A full list of rows is calmer when only the row under the pointer has a strong button. */
+.web .list .acts .btn {
+  border-color: transparent;
+  background: var(--panel);
+  color: var(--text);
+}
+.web .list > li:is(:hover, :focus-within) .acts .btn.solid {
+  background: var(--text);
+  color: var(--solid);
+}
+@container page (min-width: 600px) {
+  .web .stack .track {
+    grid-template-columns: 56px minmax(0, 1fr) auto auto;
+  }
+  .web .track .acts {
+    grid-column: 4;
+    flex-wrap: nowrap;
+  }
+}
+
+/* Settings, in place of the view */
+.web .prefs {
+  grid-row: 2;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-refraction] .web .prefs::before {
+  content: none;
+}
+.web .prefs .pref-rail {
+  flex-direction: row;
+  padding-block: 10px;
+  border-right: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+}
+.web .pref-rail strong {
+  display: none; /* the heading of the page says where this is */
+}
+.web .prefs .pref-rail nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+}
+.web .prefs h2 {
+  margin: 0 auto 0 0;
+}
+.web .prefs .pref-rail .tab {
+  padding: 6px 12px;
+}
+.web .prefs .pref-top {
+  padding-block: 12px;
+}
+
+/* All six tabs still fit on one line in a 1280px window. */
+@container page (max-width: 700px) {
+  .web .prefs .pref-rail .tab {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+}
+@container page (max-width: 600px) {
+  .web .prefs .pref-rail nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .web .prefs .pref-rail .tab {
+    flex: none;
+  }
+  .web .pref-rail .tab:focus-visible {
+    outline-offset: -3px;
+  }
+  .web .pref-note {
+    flex-wrap: wrap;
+  }
+}
+.web .chat.empty .bubble {
+  justify-self: center;
+}
+
+/* The song under the video */
+.now-panel {
+  grid-area: now;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+}
+.now-panel .now-title {
+  flex: none;
+  align-items: flex-start;
+  padding: 0 4px;
+}
+.now-panel .meta {
+  margin: 0;
+}
+.now-panel .title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 17px;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+  white-space: normal;
+}
+.now-panel .chan {
+  margin-top: 2px;
+  font-size: 14px;
+}
+.now-panel .now-tools {
+  margin-top: -5px;
+}
+.soon {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.soon header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 4px;
+}
+.soon h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.soon ul {
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  list-style: none;
+}
+.soon li button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  text-align: left;
+}
+.soon li button:hover:enabled {
+  background: var(--panel);
+}
+.soon img {
+  flex: none;
+  border-radius: 6px;
+  background: var(--line);
+  object-fit: cover;
+}
+:is(.soon li, .play-song) span {
+  display: grid;
+  line-height: 1.35;
+}
+:is(.soon li, .play-song) :is(strong, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.soon strong {
+  font-size: 13px;
+  font-weight: 550;
+}
+:is(.soon li, .play-song) small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Player bar */
+.play-bar {
+  grid-area: bar;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 1.35fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 8px 14px;
+}
+.play-song {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.play-song img {
+  flex: none;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.play-song img[data-none] {
+  background: linear-gradient(160deg, #191841, #433575 65%, #b171bb);
+  padding: 4px;
+  object-fit: contain;
+}
+.play-song strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+.play-mid {
+  display: grid;
+  gap: 2px;
+}
+.play-bar .transport {
+  gap: 10px;
+}
+.play-bar .transport .main-play,
+.play-bar .transport .main-play:hover:enabled {
+  width: 42px;
+  height: 42px;
+  box-shadow: none;
+}
+.play-bar .seek {
+  color: var(--muted);
+  font-size: 11px;
+}
+.play-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.play-end .level {
+  flex: 0 1 200px;
+  gap: 6px;
+}
+.play-end .level input[type="range"] {
+  flex: 1;
+  width: 40px;
+}
+
+/* Icons only */
+@media (max-width: 1099px) {
+  .desk.web {
+    --side: 56px;
+  }
+  .web .side-logo {
+    align-self: center;
+    margin: 4px 0;
+  }
+  .side-logo .brand {
+    width: auto;
+    height: 40px;
+    aspect-ratio: 146 / 227;
+  }
+  .side-logo .brand-text {
+    display: none;
+  }
+  .side-item {
+    justify-content: center;
+    padding: 0;
+  }
+  /* Out of sight, but still the button's name. */
+  .side-item span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .side-links {
+    display: none;
+  }
+  .web .ph-links {
+    display: flex;
+  }
+}
+/* A tall, narrow window: the video lies above the view, with the song beside it. */
+@media (max-width: 899px) and (min-height: 600px) {
+  .desk.web {
+    --vx: calc(var(--side) + 2 * var(--gap) + env(safe-area-inset-left, 0px));
+  }
+  .web .widget {
+    grid-template:
+      "side video now" var(--vh)
+      "side page page" minmax(0, 1fr)
+      "bar bar bar" auto / var(--side) var(--vw) minmax(0, 1fr);
+  }
+  .now-panel .now-title {
+    display: grid;
+    gap: 10px;
+  }
+  .now-panel .now-tools {
+    margin: 0 0 0 -8px;
+  }
+  .soon {
+    display: none; /* less than one whole song would fit */
+  }
+}
+@media (max-width: 899px) {
+  .play-bar {
+    gap: 10px;
+    padding-inline: 10px;
+  }
+  .play-end .level span {
+    display: none;
+  }
+}
+/* A short window */
+@media (max-height: 599px) {
+  .side-links {
+    display: none;
+  }
+  .web .ph-links {
+    display: flex;
+  }
+  .side-bar {
+    gap: 6px;
+  }
+  .side-item {
+    min-height: 38px;
+  }
+  .now-panel {
+    gap: 8px;
+  }
+}
+/* Such as a PC at 200% zoom. Every button of the sidebar still fits. */
+@media (max-height: 499px) {
+  .side-logo {
+    margin-block: 0;
+  }
+  .side-bar,
+  .side-bar nav {
+    gap: 0;
+  }
+  .side-item {
+    min-height: 34px;
+  }
+}
+@media (pointer: coarse) {
+  .web .tool,
+  .web .transport .tool {
+    width: 44px;
+    height: 44px;
+  }
+  .web :is(.side-item, .btn, .link-btn) {
+    min-height: 44px;
+  }
+}
+
+/* Pop-ups open beside the video, or below it where it lies above the view. The dimmed part leaves it out too. */
+.web .dlg {
+  right: calc(100vw - var(--vx));
+  max-width: calc(var(--vx) - 24px);
+}
+.web .modal.wide {
+  width: min(820px, var(--vx) - 24px);
+  height: min(680px, 100dvh - 24px);
+}
+.web .info-scroll {
+  container: guide / inline-size;
+}
+@container guide (max-width: 440px) {
+  .web .info-docs {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    gap: 10px;
+  }
+  .web .info-docs nav {
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+  }
+}
+.web .dlg::backdrop {
+  --r: calc(var(--vx) + var(--vw));
+  --b: calc(var(--off) + var(--vh));
+  clip-path: polygon(
+    evenodd,
+    0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+    var(--vx) var(--off), var(--vx) var(--b), var(--r) var(--b), var(--r) var(--off), var(--vx) var(--off)
+  );
+}
+@media (max-width: 899px) and (min-height: 600px) {
+  .web .dlg {
+    top: calc(var(--off) + var(--vh));
+    right: 0;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - var(--off) - var(--vh) - 24px);
+  }
+  .web .modal.wide {
+    width: calc(100vw - 48px);
+    height: 100%;
+    max-height: calc(100dvh - var(--off) - var(--vh) - 24px); /* features/info/popup.css takes the one above away */
+  }
+}

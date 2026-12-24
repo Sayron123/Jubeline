@@ -33,7 +33,12 @@ const tabs = [
   ["Customize", Palette, Customize],
 ] as const;
 
-type Props = { onClose?: () => void; beforeLeave?: () => Promise<boolean> };
+type Props = {
+  onClose?: () => void;
+  /** With onClose: a page beside the rest of the player instead of a dialog on top of it. */
+  page?: boolean;
+  beforeLeave?: () => Promise<boolean>;
+};
 
 /** Moves the focus into the dialog when it opens. */
 function enter(el: HTMLButtonElement) {
@@ -41,7 +46,7 @@ function enter(el: HTMLButtonElement) {
   return () => {};
 }
 
-export default function Settings({ onClose, beforeLeave }: Props) {
+export default function Settings({ onClose, page = false, beforeLeave }: Props) {
   const [tab, setTab] = useState(0);
   const [title, , View] = tabs[tab];
   const { status } = useCfg();
@@ -53,8 +58,8 @@ export default function Settings({ onClose, beforeLeave }: Props) {
     <Glass
       data-settings=""
       className={inline ? "prefs inline" : "prefs"}
-      role={inline ? "dialog" : "region"}
-      aria-modal={inline ? true : undefined}
+      role={inline && !page ? "dialog" : "region"}
+      aria-modal={inline && !page ? true : undefined}
       aria-label="Settings"
       onKeyDown={(ev) => {
         if (ev.key === "Escape" && !ev.defaultPrevented) onClose?.();

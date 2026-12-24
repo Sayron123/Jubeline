@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
 /** See "Effects" in AGENTS.md. Removing effects never needs a change here. */
-const MAX = 26;
+const MAX = 25;
 
 test("no new useEffect or useLayoutEffect calls", () => {
   const found = ["features", "app", "shared"].flatMap((dir) =>

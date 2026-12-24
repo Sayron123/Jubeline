@@ -1,6 +1,6 @@
 # Puff
 
-Select the mascot above the player to chat. Try **next**, **pause**, **resume**, **louder** or **volume 40**. These typed commands work without a Gemini call. Type **play** or **queue** followed by a title for a search.
+Select **Puff** in the sidebar, or the mascot above the player in the desktop app, to chat. Try **next**, **pause**, **resume**, **louder** or **volume 40**. These typed commands work without a Gemini call. Type **play** or **queue** followed by a title for a search.
 
 ## Ask for a mood
 
@@ -24,7 +24,7 @@ If you use your own OpenAI or Groq key, the recording goes straight from your de
 
 If the site owner turned it on, a Talk button sits next to the microphone. Press it, allow the microphone, and talk with Puff out loud, back and forth. Puff can do the same things as in typed chat: play, queue, change the volume and suggest a playlist card that you save yourself. Talk over Puff to cut it off. The music gets quieter while either of you talks and comes back to the same volume.
 
-Press **Stop** at any time. The chat also ends when you close Puff's chat, switch to the mini player, hide the window or tab, after 3 minutes, or on an error. The microphone is released each time. What you and Puff said shows in the chat as text and is gone when you reload.
+Press **Stop** at any time. The chat also ends when you close Puff's chat, open Settings in the browser, switch to the mini player, hide the window or tab, after 3 minutes, or on an error. The microphone is released each time. What you and Puff said shows in the chat as text and is gone when you reload.
 
 Live audio goes straight from your device to Google Gemini. See [Privacy](/privacy).
 

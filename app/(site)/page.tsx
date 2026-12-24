@@ -21,7 +21,7 @@ const features = [
     icon: MonitorPlay,
     title: "Compact player",
     slug: "player",
-    text: "Keep YouTube and the controls together in one resizable window.",
+    text: "Keep YouTube and the controls together, in your browser or in one resizable window.",
   },
   {
     icon: ListMusic,
