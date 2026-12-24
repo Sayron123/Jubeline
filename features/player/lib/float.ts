@@ -56,10 +56,10 @@ export function answer(press: Pressed, { seen, ready, sounding }: { seen: Seen; 
 }
 
 /**
- * The floating window starts at 242 by 202 (the smallest size in AndroidManifest.xml and the shape in Floating.java) and
- * people can make it larger. No other window of the app is this small.
+ * The floating window starts at 288 by 240 (the smallest size in AndroidManifest.xml and the shape in Floating.java) and
+ * people can make it larger. No other window of the app is this small: the narrowest phones are 320 wide.
  */
-const SMALL = { width: 312, height: 260 };
+const SMALL = { width: 319, height: 266 };
 
 /**
  * Whether the page shows only the video. Android can resize the window a moment before or after it says that it floats,

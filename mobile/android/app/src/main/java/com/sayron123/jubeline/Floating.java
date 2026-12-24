@@ -19,7 +19,7 @@ import android.util.Rational;
 final class Floating {
 
     /**
-     * Together with the smallest size of 202 by 202 this makes 242 by 202. A wider window would not fit on a small phone,
+     * Together with the smallest size of 240 by 240 this makes 288 by 240. A wider window would not fit on a small phone,
      * where Android 14 also limits how large it can be.
      */
     private static final Rational SHAPE = new Rational(6, 5);

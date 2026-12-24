@@ -140,13 +140,14 @@ html[data-phone] body {
   height: auto;
   position: relative;
   display: grid;
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr); /* the library's chips stay above what scrolls */
   padding: 0;
   border: 0;
   border-radius: 0;
   background: none;
 }
 .phone .stack-body {
+  grid-row: 2;
   padding: 8px var(--pad) calc(20px + var(--bottom));
   overscroll-behavior: contain;
   font-size: 14px;
@@ -284,8 +285,7 @@ html[data-phone] body {
 .ph-chips {
   display: flex;
   gap: 8px;
-  margin: 0 calc(-1 * var(--pad)) 10px;
-  padding: 0 var(--pad);
+  padding: 8px var(--pad) 2px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -837,7 +837,7 @@ html[data-phone] .modal .inp {
     min-height: 46px;
   }
   /* While typing, the video and the field are what matters. */
-  .widget:has(:is(input:not([type="range"], [type="checkbox"]), textarea):focus) > :is(.ph-top, .ph-nav) {
+  .widget:has(:is(input:not([type="range"], [type="checkbox"]), textarea):focus) :is(.ph-top, .ph-nav, .ph-chips) {
     display: none;
   }
 }
