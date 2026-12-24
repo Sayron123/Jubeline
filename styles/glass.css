@@ -17,10 +17,11 @@ body {
   background-attachment: fixed;
   color: var(--text);
   font:
-    450 15px/1.5 "Inter Variable",
+    500 15px/1.5 "Nunito Variable",
+    "Inter Variable", /* Greek, which Nunito does not have */
     system-ui,
     sans-serif;
-  letter-spacing: -0.018em;
+  letter-spacing: -0.006em; /* rounded letters crowd each other sooner */
   min-height: 100dvh;
 }
 .sky {
