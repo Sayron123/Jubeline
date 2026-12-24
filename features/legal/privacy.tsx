@@ -113,6 +113,21 @@ export default function PrivacyBody() {
         Only choose services you trust.
       </p>
 
+      <h2>Hum search</h2>
+      <p>
+        If this server offers hum search, a recording starts only when you press Hum a song and allow the microphone. It
+        lasts at most 12 seconds, with any background sound, and stops sooner when you press Search now or Cancel, leave
+        the page or hide the app. A cancelled recording is not sent. Otherwise it goes through Jubeline’s server to
+        ACRCloud, a music recognition service, which answers with the songs it may be. Jubeline does not keep or log the
+        recording, and does not send ACRCloud your name, account or IP address.
+      </p>
+      <p>
+        ACRCloud’s public documentation and privacy policy do not say how long it keeps the recordings it gets, or what
+        else it uses them for. Don’t say private things while you record. See the{" "}
+        <a href="https://www.acrcloud.com/privacy-policy/">ACRCloud Privacy Policy</a>. When you pick a song, its video
+        ID, or its title and artist, go to YouTube as described above.
+      </p>
+
       <h2>Keys and usage limits</h2>
       <p>
         Personal YouTube and Gemini keys are stored in web localStorage or the desktop operating system’s secure store.
