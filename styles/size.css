@@ -1,0 +1,108 @@
+/* The small video (features/player/lib/size.ts): YouTube's frame as a square of the smallest size allowed, with the
+   song's cover as a picture of its own beside it, or below it on a phone held sideways. Never over or behind it.
+
+   Nothing here moves or animates the video. It is at once one size or the other, so it is never smaller than allowed
+   on the way. Full screen and the Android app's floating window draw the video as they always do. */
+.art {
+  display: none;
+}
+
+html:not([data-float]) .desk[data-video="small"] .deck:not(:fullscreen) {
+  --little: 200px;
+}
+html:not([data-float]) .desk[data-video="small"] .deck:not(:fullscreen) > .screen {
+  flex: none;
+  width: var(--little);
+  height: var(--little);
+}
+html:not([data-float]) .desk[data-video="small"] .deck:not(:fullscreen) > .art {
+  display: block;
+  min-width: 0;
+  width: var(--little);
+  aspect-ratio: 1;
+  border-radius: 13px;
+  object-fit: cover;
+  object-view-box: inset(12.5% 0); /* YouTube's 4:3 thumbnails have a black band above and below */
+  animation: art-in 0.25s ease-out;
+}
+@keyframes art-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-float]) .desk[data-video="small"] .deck:not(:fullscreen) > .art {
+    animation: none;
+  }
+}
+
+/* A phone held upright, and the website: side by side, in the middle of the video's place. */
+html:not([data-float]) .desk:is(.phone, .web)[data-video="small"] .deck:not(:fullscreen) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: var(--little);
+}
+html:not([data-float]) .desk.web[data-video="small"] {
+  --vh: 200px; /* the video's row on the page. The space under it goes to the song and the queue. */
+}
+/* Room for a cover that is worth seeing on the narrowest phones. */
+html:not([data-float]) .desk.phone[data-video="small"] .deck:not(:fullscreen) {
+  gap: 10px;
+  padding: 0 8px;
+}
+/* The other pages of an upright phone have the video at this height already, so only Home changes there. */
+@container phone (min-height: 501px) or (max-width: 479px) {
+  html:not([data-float]) .desk.phone[data-video="small"]:not([data-page="home"]) .deck:not(:fullscreen) {
+    padding: 0;
+  }
+  html:not([data-float]) .desk.phone[data-video="small"]:not([data-page="home"]) .deck:not(:fullscreen) > .screen {
+    width: 100%;
+    height: 100%;
+  }
+  html:not([data-float]) .desk.phone[data-video="small"]:not([data-page="home"]) .deck:not(:fullscreen) > .art {
+    display: none;
+  }
+  .phone .ph-top .size-go {
+    display: none;
+  }
+}
+
+/* A phone held sideways: the column gets narrow, the page beside it wide, and the cover goes below the video. */
+@container phone (min-width: 480px) and (max-height: 500px) {
+  html:not([data-float]) .desk.phone[data-video="small"] .widget .deck:not(:fullscreen) {
+    flex-direction: column;
+    justify-content: safe center;
+    width: 224px;
+    height: 100%;
+    padding: 0 12px;
+  }
+  html:not([data-float]) .desk.phone[data-video="small"] .widget .deck:not(:fullscreen) > .art {
+    width: clamp(0px, 100cqh - 240px, var(--little));
+  }
+}
+
+/* The desktop app's window. The video keeps its row, above the song's buttons, and shares it with the cover. */
+html:not([data-float]) .desk.native[data-video="small"] .deck:not(:fullscreen) {
+  grid-template-columns: var(--little) minmax(0, var(--little));
+  justify-content: center;
+  column-gap: 12px;
+}
+html:not([data-float]) .desk.native[data-video="small"] .deck:not(:fullscreen) > * {
+  grid-column: 1 / -1;
+}
+html:not([data-float]) .desk.native[data-video="small"] .deck:not(:fullscreen) > .screen {
+  grid-area: 1 / 1;
+}
+html:not([data-float]) .desk.native[data-video="small"] .deck:not(:fullscreen) > .art {
+  grid-area: 1 / 2;
+  width: 100%;
+}
+
+/* One more button beside the song's name, which needs the room on a narrow phone. */
+@media (max-width: 359px) {
+  .phone .now-tools:has(.size-go) .tool {
+    width: 40px;
+  }
+}
