@@ -6,12 +6,12 @@
 
 In a browser, the player fills the whole window:
 
-- The **sidebar** on the left opens Search, Queue, Playlists, Likes, History and Puff. Account, Settings, Docs, Privacy and Terms are at its bottom.
-- The **middle** shows what you picked. Settings opens here too, so the video stays in sight.
-- The **video** is on the right, with the song's name, its buttons and what is next in the queue. Press a song there to start it.
+- The **sidebar** on the left opens Search, Queue, Playlists, Likes, History and Puff. Account, Settings, Docs, Privacy and Terms are at its bottom. **Close sidebar** at its top leaves only the icons, and **Open sidebar** brings the names back. Your device remembers the choice.
+- The **video** is in the middle and grows with the window. Under it are the song's name, its buttons and, where there is room, what is next in the queue. Press a song there to start it. While the Queue page is open, the songs are only there.
+- The **right side** shows what you picked. Settings opens here too, so the video stays in sight.
 - The **player bar** at the bottom has the song, the playing buttons, the progress bar, the volume and the mini player.
 
-In a narrower window the sidebar shows only icons; point at one to see its name. Docs, Privacy and Terms are then at the end of Account. In a tall, narrow window the video moves above the page. The song keeps playing while you resize the window. If the window gets too small for the video, the song pauses and goes on when the video fits again.
+In a narrower window the sidebar starts closed; point at an icon to see its name, or open the sidebar. While it is closed, Docs, Privacy and Terms are at the end of Account. When the window is too narrow for everything side by side, the video moves above the page. The song keeps playing while you resize the window. If the window gets too small for the video, the song pauses and goes on when the video fits again.
 
 The desktop app has its own window with the same views as tabs.
 

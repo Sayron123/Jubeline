@@ -31,6 +31,7 @@ import { away, useAway } from "../hooks/away";
 import { heardPlayer, inSight, useFloat } from "../hooks/float";
 import { full, useFull } from "../hooks/full";
 import { useRoom } from "../hooks/room";
+import { useSide } from "../hooks/side";
 import { useSmallVideo } from "../hooks/size";
 import { offersSmall } from "../lib/size";
 import { useSheet } from "./phone/sheet";
@@ -153,6 +154,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const littleVideo = useSmallVideo();
   // The three layouts: the phone's, the desktop app's window, and the website's page on a PC or tablet.
   const web = !phone && !native;
+  const side = useSide();
   const { maximized, mini: shrunk } = useWindowState();
   const [started, setStarted] = useState(false);
   const prevVol = useRef(80);
@@ -1018,6 +1020,8 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       data-page={phone ? pageOf(view) : undefined}
       data-video={sizable && littleVideo ? "small" : undefined}
       data-still={(phone && still) || undefined}
+      data-side={web ? (side.open ? "open" : "closed") : undefined}
+      data-stack={(web && side.stacked) || undefined}
       className={"desk" + (phone ? " phone" : "") + (web ? " web" : "") + (native ? " native" : "") + (cut ? " cut" : "") + (lift ? " lift" : "")}
     >
       <div
@@ -1051,6 +1055,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
           <TopBar view={view} video={started} sizable={sizable} onGo={open} gear={gear} settings={prefs} onSettings={() => setPrefs(!prefs)} />
         ) : web ? (
           <Sidebar
+            open={side.open}
             tabs={tabs.filter(([id]) => id !== "puff" && id !== "account")}
             at={prefs ? "settings" : tabOf(view)}
             onGo={open}
@@ -1122,6 +1127,19 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               />
             )}
           </section>
+          {web && (
+            <NowPanel
+              queue={q}
+              cur={cur}
+              shuffle={shf}
+              ready={ready}
+              onStart={playIndex}
+              onQueue={() => open("queue")}
+              list={started && (asPage || tab !== "queue")}
+            >
+              {nowTitle}
+            </NowPanel>
+          )}
           <section className="stack" ref={stack} aria-label={phone ? titleOf(view) : asPage ? "Settings" : web ? title : "Library"} hidden={small}>
             {web && (
               <div className="web-news">
@@ -1508,14 +1526,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             )}
           </section>
         </div>
-        {web && (
-          <>
-            <NowPanel queue={q} cur={cur} shuffle={shf} ready={ready} onStart={playIndex} onQueue={() => open("queue")}>
-              {nowTitle}
-            </NowPanel>
-            <PlayBar track={track} transport={transport} seek={seek} level={level} mini={miniButton} />
-          </>
-        )}
+        {web && <PlayBar track={track} transport={transport} seek={seek} level={level} mini={miniButton} />}
         {phone && track && parts.mini && (
           <MiniBar
             bar={bar}
