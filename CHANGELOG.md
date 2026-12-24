@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.0 (2026-12-24)
+
+### Phones
+
+- The controls on **Home** are now a sheet you can pull up. Down, it shows the song with Like and Share, the progress bar and the playing buttons. Up, it also shows volume, captions, YouTube controls and the queue.
+- Drag the sheet, flick it or tap its handle. Back lowers it. A phone held sideways or a very short screen keeps one page that scrolls.
+- Tapping no longer shows a blue box. Buttons press in and spring back, and links fade while you press them.
+- Pages, playlists and pop-ups slide in, and the highlight in the bottom bar glides to the page you choose. If your phone is set to reduce motion, they stay still.
+
+### Look
+
+- Like is now a thumbs-up instead of a heart, on phones and PCs.
+
 ## 0.5.0 (2026-12-24)
 
 ### Phones
