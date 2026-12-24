@@ -33,7 +33,7 @@ html[data-phone] body {
 }
 .phone .widget {
   display: grid;
-  grid-template: "top" auto "video" auto "page" minmax(0, 1fr) "ask" auto "mini" auto "nav" auto / minmax(0, 1fr);
+  grid-template: "top" auto "video" auto "page" minmax(0, 1fr) "mini" auto "ask" auto "nav" auto / minmax(0, 1fr);
   width: 100% !important;
   height: 100% !important;
   min-width: 0;
@@ -136,7 +136,7 @@ html[data-phone] body {
 
 /* Page */
 .phone .stack {
-  grid-area: page;
+  grid-area: page / page / mini; /* down behind the song bar, see .ph-dock */
   height: auto;
   position: relative;
   display: grid;
@@ -147,13 +147,13 @@ html[data-phone] body {
   background: none;
 }
 .phone .stack-body {
-  padding: 8px var(--pad) 20px;
+  padding: 8px var(--pad) calc(20px + var(--bottom));
   overscroll-behavior: contain;
   font-size: 14px;
   outline: none;
 }
 .phone .stack-body.flush {
-  padding-bottom: 10px;
+  padding-bottom: calc(10px + var(--bottom));
 }
 .phone .stack h2 {
   margin: 4px 0 10px;
@@ -461,12 +461,12 @@ html[data-phone] body {
 }
 /* Room at the end of the page, so the floating button never hides the last tile. */
 .phone .stack-body:has(.ph-new) {
-  padding-bottom: 80px;
+  padding-bottom: calc(80px + var(--bottom));
 }
 .ph-new {
   position: absolute;
   right: 14px;
-  bottom: 12px;
+  bottom: calc(12px + var(--bottom));
   display: flex;
   align-items: center;
   gap: 8px;
@@ -487,7 +487,7 @@ html[data-phone] body {
 @container phone (max-height: 600px) {
   .ph-new {
     right: 10px;
-    bottom: 6px;
+    bottom: calc(6px + var(--bottom));
     min-height: 44px;
     font-size: 14px;
   }
@@ -508,15 +508,96 @@ html[data-phone] body {
   color: var(--muted);
 }
 
-/* The small player */
-.ph-mini {
+/* The small player, which swipes hide (ui/phone/tuck.ts). The page reaches down behind it all the time and is only cut
+   off above it, so nothing is laid out again when the bar hides: things move, fade and stop being cut off. --bar is
+   the bar's height, and --bottom the room a page keeps free at its end, which is 0 where no bar is. */
+.ph-dock {
   grid-area: mini;
+  position: relative;
+  clip-path: inset(-16px 0 0); /* it sinks behind the main buttons, and its spring may rise a little */
+}
+.phone[data-low] .ph-dock {
+  pointer-events: none;
+}
+.phone .stack {
+  --bottom: var(--bar, 0px);
+  /* How far down the parts at the page's end move. The rest is for the handle. */
+  --sink: max(0px, var(--bottom) - 14px);
+}
+.phone:not([data-page="home"], [data-low], [data-rise]) .stack {
+  clip-path: inset(0 0 var(--bottom));
+}
+.phone .stack-body {
+  scroll-padding-bottom: var(--bottom);
+}
+/* Every part has its class here: a "*" would make the browser look at each song again whenever the bar hides. */
+.phone :is(.ph-mini, .ph-new, :where(.chat) > .hint, .chat-form) {
+  will-change: translate;
+  transition:
+    translate 0.36s cubic-bezier(0.3, 1.3, 0.5, 1),
+    opacity 0.16s;
+}
+.phone[data-low] :is(.ph-mini, .ph-new, :where(.chat) > .hint, .chat-form) {
+  transition:
+    translate 0.24s cubic-bezier(0.3, 0, 0.4, 1),
+    opacity 0.2s;
+}
+.phone[data-low] .ph-mini {
+  opacity: 0;
+  translate: 0 100%;
+}
+.phone[data-low] :is(.ph-new, :where(.chat) > .hint, .chat-form) {
+  translate: 0 var(--sink);
+}
+/* The chat's messages scroll by themselves, above the text field. */
+.phone .chat:not(.empty) .chat-log {
+  margin-bottom: calc(-1 * var(--sink));
+  padding-bottom: var(--sink);
+  scroll-padding-bottom: var(--sink);
+}
+.phone:not([data-low], [data-rise]) .chat:not(.empty) .chat-log {
+  clip-path: inset(0 0 var(--sink));
+}
+.phone .ph-peek {
+  visibility: hidden;
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - 56px);
+  display: grid;
+  place-content: end center;
+  width: 112px;
+  height: 24px;
+  padding: 0 0 5px;
+  border: 0;
+  background: none;
+  opacity: 0;
+}
+.phone[data-low] .ph-peek {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.2s 0.1s;
+}
+.ph-peek::before {
+  content: "";
+  width: 40px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--muted);
+  box-shadow: 0 0 0 3px var(--solid); /* an edge of its own over a list */
+}
+.ph-mini {
   display: flex;
   align-items: center;
   margin: 4px 10px 6px;
   padding: 5px 8px 5px 5px;
   border-radius: 99px;
-  background: var(--gloss) color-mix(in srgb, var(--accent) 20%, var(--panel));
+  /* Below the tint, the same colors as the sheet it lies on, but solid: the list is behind it while it moves. */
+  background:
+    var(--gloss),
+    linear-gradient(color-mix(in srgb, var(--accent) 20%, var(--panel)) 0 0),
+    linear-gradient(var(--fill) 0 0),
+    var(--sky-bottom);
   box-shadow: var(--shine);
 }
 .ph-mini-song {
@@ -744,9 +825,13 @@ html[data-phone] .modal .inp {
 }
 
 @container phone (max-height: 480px) {
-  .phone .ph-mini,
+  .phone .ph-dock,
   .phone .ask-pc {
     display: none;
+  }
+  /* At once, not when the bar's height is next measured: hooks/room.ts scrolls the field into sight before that. */
+  .phone .stack {
+    --bottom: 0px;
   }
   .phone .ph-nav button {
     min-height: 46px;
@@ -763,8 +848,8 @@ html[data-phone] .modal .inp {
     grid-template:
       "nav video top" auto
       "nav video page" minmax(0, 1fr)
-      "nav video ask" auto
-      "nav video mini" auto / auto auto minmax(0, 1fr);
+      "nav video mini" auto
+      "nav video ask" auto / auto auto minmax(0, 1fr);
     padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   }
   .phone .widget::before {
@@ -776,8 +861,11 @@ html[data-phone] .modal .inp {
     width: max(200px, 42cqw);
     height: 100%;
   }
-  .phone .widget .ph-mini {
-    display: flex;
+  .phone .widget .ph-dock {
+    display: block;
+  }
+  .phone .widget .stack {
+    --bottom: var(--bar, 0px);
   }
   .phone .ph-glide {
     transform: translateY(calc(var(--i) * (100% + 6px)));
@@ -906,8 +994,14 @@ html[data-phone] .modal .inp {
 .desk.phone:not([data-still]) :is(.song-go, .ph-mini-song, .ph-new):not(:disabled):active {
   transform: scale(0.97);
 }
+/* New playlist also makes way for the song bar. */
+.desk.phone .ph-new {
+  transition:
+    transform 0.28s cubic-bezier(0.34, 1.7, 0.64, 1),
+    translate 0.36s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
 /* A tile's shine lies on its picture, and a bottom button's on its pill. */
-.desk.phone :is(.ph-tiles button, .ph-nav button, .ph-grip):active {
+.desk.phone :is(.ph-tiles button, .ph-nav button, .ph-grip, .ph-peek):active {
   background-image: none;
 }
 .desk.phone .ph-tiles button:active .ph-art::after {
@@ -942,7 +1036,7 @@ html[data-phone] .dlg[open] {
   animation: ph-up 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 html[data-phone] .phone[data-still] :is(.ph-enter, .dlg[open], .prefs, .prefs-scrim),
-.phone[data-still] :is(.ph-glide, .ph-chips button::before, .deck, .stack-body) {
+.phone[data-still] :is(.ph-glide, .ph-chips button::before, .deck, .stack-body, .ph-mini, .ph-new, .ph-peek, :where(.chat) > .hint, .chat-form) {
   animation: none !important;
   transition: none !important;
 }
