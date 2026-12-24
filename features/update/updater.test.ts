@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mayAsk } from "./ask.ts";
 import { offer, readManifest } from "./manifest.ts";
 import { describe, updater, type Port } from "./updater.ts";
 
@@ -19,11 +20,12 @@ test("a broken manifest is an error, never an update", () => {
 });
 
 /** An app at 1.0.0 whose native side answers as told. */
-function app(port: Partial<Port>, closed = "") {
+function app(port: Partial<Port>, closed = "", at = 0) {
   let saved = closed;
   const store = updater(
     { current: async () => "1.0.0", check: async () => "1.1.0", install: async () => {}, ...port },
-    { get: () => saved, set: (version) => (saved = version) },
+    { get: () => saved, set: (answer) => (saved = answer) },
+    () => at,
   );
   return { store, saved: () => saved, step: () => store.get().step };
 }
@@ -107,12 +109,46 @@ test("after Android's permission is given, the update still waits for a press", 
   assert.deepEqual([step(), runs], ["ready", 1]);
 });
 
-test("a closed notice stays closed for that version only", async () => {
-  const { store, saved } = app({});
+const DAY = 24 * 60 * 60 * 1000;
+/** Opens the app at a time and says whether it asks about the version. */
+async function asks(saved: string, at: number, version = "1.1.0") {
+  const { store } = app({ check: async () => version }, saved, at);
+  await store.check();
+  return store.get().closed !== store.get().next;
+}
+
+test("Not now asks once more, a day later at the earliest", async () => {
+  const first = app({}, "", 1000);
+  await first.store.check();
+  first.store.close();
+  assert.equal(first.store.get().closed, "1.1.0");
+  assert.equal(await asks(first.saved(), 1000 + DAY - 1), false);
+  assert.equal(await asks(first.saved(), 1000 + DAY), true);
+  const second = app({}, first.saved(), 1000 + DAY);
+  await second.store.check();
+  second.store.close();
+  assert.equal(await asks(second.saved(), 1000 + 400 * DAY), false);
+});
+
+test("a newer version is asked about at once", async () => {
+  const { store, saved } = app({}, "", 1000);
   await store.check();
   store.close();
-  assert.deepEqual([store.get().closed, saved()], ["1.1.0", "1.1.0"]);
-  const later = app({ check: async () => "1.2.0" }, saved()).store;
-  await later.check();
-  assert.notEqual(later.get().closed, later.get().next);
+  assert.equal(await asks(saved(), 1001, "1.2.0"), true);
+});
+
+test("the version an older app saved still counts, as one Not now", async () => {
+  const now = 1_800_000_000_000;
+  assert.equal(await asks("1.1.0", now), true);
+  assert.equal(await asks("1.0.5", now), true);
+  const old = app({}, "1.1.0", now);
+  await old.store.check();
+  old.store.close();
+  assert.equal(await asks(old.saved(), now + 400 * DAY), false);
+});
+
+test("the pop-up opens only when nothing is in its way", () => {
+  const clear = { video: false, intro: false, popup: false, mini: false, voice: false };
+  assert.equal(mayAsk(clear), true);
+  for (const thing of Object.keys(clear)) assert.equal(mayAsk({ ...clear, [thing]: true }), false, thing);
 });

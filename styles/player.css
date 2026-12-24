@@ -328,6 +328,28 @@ a.tool:hover,
 .update-note progress {
   width: 100%;
 }
+.update-ask {
+  display: grid;
+  gap: 12px;
+}
+.update-ask p {
+  margin: 0;
+}
+.update-ask small {
+  display: block;
+  color: var(--muted);
+}
+.update-ask progress {
+  width: 100%;
+}
+.update-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.update-choices .btn {
+  flex: 1 1 120px;
+}
 /* The Account tab: one card per subject, read as title, current state, action, then help. */
 .card {
   display: grid;
