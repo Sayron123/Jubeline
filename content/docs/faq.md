@@ -10,7 +10,13 @@ Desktop and Android packages require a published release and permission to acces
 
 ## What happens when search runs out?
 
-Daily limits reset at midnight Pacific time. Try a direct YouTube video or playlist link, which uses a different request. A provider may still enforce its own quota. Personal API keys go in **Settings → AI**.
+Searches come back at midnight Pacific time. The message shows that in your own time. Until then you can:
+
+- paste a YouTube video or playlist link, which does not use a search
+- play songs from your playlists, likes and history. **Search** shows matching ones while you type
+- search for something that someone searched for in the last 7 days. The saved results still work, and they don't count toward your limit
+
+YouTube gives Jubeline a fixed number of searches a day for everyone, so each person has a limit too. You can't add your own YouTube key. Your own AI key goes in **Settings → AI**.
 
 ## Can Puff hear me in the background?
 

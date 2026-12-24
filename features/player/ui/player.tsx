@@ -19,6 +19,7 @@ import { buildState, type RemoteCmd } from "@/features/remote/protocol";
 import { move, nextIndex, prevIndex, removeAt, soonIndex } from "@/features/queue/queue";
 import { PhoneSong, PhoneSortable, Songs } from "@/features/queue/phone-row";
 import { SongActs, TrackRow, type SongActions } from "@/features/queue/row";
+import { MineFirst } from "@/features/queue/mine-list";
 import { Finder, SearchForm, Seeking, useSearch } from "@/features/queue/search";
 import { EMPTY, load, save } from "@/features/player/lib/storage";
 import type { HistoryItem, Like, Plist, RepeatMode, Track } from "@/shared/lib/types";
@@ -1289,6 +1290,14 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                       <Seeking label={seeking} />
                     ) : (
                       <div className="seek-results">
+                        <MineFirst
+                          query={find.query}
+                          likes={likes}
+                          playlists={allPlaylists}
+                          history={plays}
+                          row={song}
+                          results={!!found?.tracks.length}
+                        />
                         {!found && (
                           <div className="discovery">
                             <p>Paste a video or playlist link to add music without using a search.</p>

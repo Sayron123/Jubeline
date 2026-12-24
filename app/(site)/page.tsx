@@ -70,7 +70,7 @@ const faq = [
   ],
   [
     "What if I reach a daily limit?",
-    "Try a direct YouTube link if search runs out. Shared limits reset at midnight Pacific time. You can also add your own API keys in Settings.",
+    "If search runs out, paste a YouTube link or play songs from your library. Limits reset at midnight Pacific time. For Puff, you can add your own AI key in Settings.",
   ],
 ];
 

@@ -14,10 +14,14 @@ export function keyStatus(own: Found, built: Found): string {
   return built ? "Built-in key in use" : "No key yet";
 }
 
-/** The line above the statuses. It promises a built-in key only when the server has one. */
-export function keyNote(built: { youtube: boolean; gemini: boolean } | null | undefined): string {
-  if (!built) return "Your own keys are optional when Jubeline has a built-in one.";
-  if (built.youtube && built.gemini) return "You don’t need an API key. Jubeline has built-in keys for YouTube and Gemini.";
-  if (!built.youtube && !built.gemini) return "This server has no built-in keys. Add your own below.";
-  return `This server has a built-in key for ${built.youtube ? "YouTube" : "Gemini"} only. Add your own ${built.youtube ? "Gemini" : "YouTube"} key below.`;
+/**
+ * The line above the status. It promises a built-in key only when the server has one.
+ *
+ * @param built - whether the server has a Gemini key
+ */
+export function keyNote(built: Found): string {
+  if (built === undefined || built === null) return "Your own AI key is optional when Jubeline has a built-in one.";
+  return built
+    ? "You don’t need an API key. Jubeline has a built-in Gemini key."
+    : "This server has no built-in Gemini key. Add your own AI key below.";
 }

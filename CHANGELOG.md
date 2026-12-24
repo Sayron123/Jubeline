@@ -9,6 +9,14 @@
 - Settings opens in the middle, and pop-ups open beside or below the video, so nothing covers it.
 - The pop-out mini player fills its own window and changes its layout when you resize it. It follows your theme and colors while it is open.
 
+### Search
+
+- Search shows matching songs from your likes, playlists and history while you type. They don't use a search.
+- The same search by different people now counts once in 7 days, so the daily searches last longer. Saved results don't count toward your limit.
+- An account now has 10 new searches a day instead of 20, so more people get a turn. Guests keep 5.
+- When searches run out, the message says when they come back in your own time, and what still works.
+- You can no longer add your own YouTube key. A saved one is deleted from your device. Your AI keys stay.
+
 ### Windows, Mac and Android apps
 
 - Jubeline asks about a new version in a pop-up when it opens, with **Update now** and **Not now**. **Not now** asks once more, a day later at the earliest. While a video is on screen, the small note in the player asks instead. Versions up to 0.6.0 still show only the note.

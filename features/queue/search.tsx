@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Search } from "lucide-react";
 import { authHeaders } from "@/features/auth/headers";
 import { api } from "@/shared/lib/site";
+import { inLocalTime } from "@/shared/lib/quota";
 import type { Track } from "@/shared/lib/types";
 import { Btn, Icn } from "@/shared/ui";
 import { foundText, holdFor, plan } from "./find";
@@ -43,17 +44,13 @@ export function useSearch(notify: (msg: string) => void) {
         setRemaining(typeof body.remaining === "number" ? body.remaining : null);
         setSaid(foundText(count));
         setFound(res.ok ? { tracks, kind } : null);
-        if (!res.ok) notify(body.message ?? "Something went wrong.");
+        if (!res.ok) notify(inLocalTime(body.message ?? "Something went wrong."));
         else if (count === 0) notify("No songs found.");
       };
-    } catch (err) {
+    } catch {
       show = () => {
         setSaid("");
-        notify(
-          err instanceof Error && err.message === "Personal API keys require HTTPS."
-            ? err.message
-            : "You look offline. Try again.",
-        );
+        notify("You look offline. Try again.");
       };
     }
     await new Promise((r) => setTimeout(r, holdFor(Date.now() - started)));

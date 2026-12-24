@@ -27,7 +27,7 @@ test("pasted links stop at the person's limit, then at the app's, before YouTube
     asked++;
     return Response.json({ items: [] });
   });
-  const ask = (who: Who | null, own: string | null = null) => linkFetch("videos", { id: "x" }, who, own);
+  const ask = (who: Who | null) => linkFetch("videos", { id: "x" }, who);
   const guest = (n: number): Who => ({ key: `g:${n}`, kind: "guest" });
   const user: Who = { key: "u:1", kind: "user" };
 
@@ -37,9 +37,6 @@ test("pasted links stop at the person's limit, then at the app's, before YouTube
   for (let i = 0; i < 4; i++) await ask(user);
   await assert.rejects(ask(user), (e) => e instanceof LinkLimitError && !/Sign in/.test(e.message));
   assert.equal(asked, 6, "refused requests never reach YouTube");
-
-  await ask(guest(0), "personal-key-placeholder");
-  assert.equal(asked, 7, "a personal key skips the limits");
 
   let n = 0;
   while (n < 10_000) {

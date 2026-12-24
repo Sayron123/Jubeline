@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/features/auth/auth";
+import { forgetYouTubeKey } from "@/features/auth/keys";
 import { getSupabase } from "@/features/auth/supabase";
 import { desktop, invoke } from "@/features/dev/bridge";
 import { info } from "@/features/dev/info";
@@ -200,6 +201,7 @@ export function Prefs({ children }: { children: ReactNode }) {
       value={{ cfg, setCfg, dev, status: blocked ? "Local storage blocked" : status, pinErr, light, sky }}
     >
       <i hidden ref={dress} />
+      <i hidden ref={forgetYouTubeKey} />
       {children}
     </Context.Provider>
   );

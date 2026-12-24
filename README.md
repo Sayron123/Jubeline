@@ -20,7 +20,7 @@ npm ci
 npm run dev
 ```
 
-Open [the local player](http://localhost:3000/player). Without Supabase, use guest mode. Without shared provider keys, use personal keys on HTTPS or play tracks already saved on the device. The install script copies the Rive runtime to `public/vendor`.
+Open [the local player](http://localhost:3000/player). Without Supabase, use guest mode. Without `YOUTUBE_API_KEY`, search and YouTube links are off, and tracks already saved on the device still play. The install script copies the Rive runtime to `public/vendor`.
 
 The App Router groups site and app pages under `app`. Shared UI, browser hooks and common libraries live in `shared`. Feature folders hold their own logic and tests. `spa` bundles the same features with Vite for the desktop and mobile apps. The user guides are Markdown files in [content/docs](content/docs). See [environment variables](content/docs/env.md) for the full list.
 
@@ -28,11 +28,11 @@ The App Router groups site and app pages under `app`. Shared UI, browser hooks a
 
 1. Enable YouTube Data API v3 in a Google Cloud project. Restrict a key to that API and set `YOUTUBE_API_KEY` on the server. A YouTube video or public playlist URL uses a metadata lookup without spending an app search. Each lookup has its own daily limit: a video costs 1 unit and a playlist up to 4. The defaults are 9,000 units in total, 400 per account and 100 per guest network.
 2. For Gemini chat and microphone input, set `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/apikey). Optionally override `GEMINI_MODEL`. Review [Google's Gemini terms](https://ai.google.dev/gemini-api/terms), including eligibility and free-tier data use, before making the service available.
-3. Set the same variables on your deployment host. Only the Supabase project URL and publishable or anon key belong in public configuration. Keep service keys in server environment settings and never log request headers. Personal API keys require HTTPS. Configure reverse proxies to overwrite untrusted forwarding headers and preserve the referrer for YouTube embeds.
+3. Set the same variables on your deployment host. Only the Supabase project URL and publishable or anon key belong in public configuration. Keep service keys in server environment settings and never log request headers. Personal AI keys require HTTPS. Configure reverse proxies to overwrite untrusted forwarding headers and preserve the referrer for YouTube embeds.
 
-Search uses a shared cache of up to 24 hours and a six-hour playlist cache. Limits reset at midnight Pacific time. The defaults are 90 uncached searches per day, 20 per account and 5 per guest network. Gemini defaults to 200 calls per day and 10 per minute, with 40 per account and 10 per guest network per day. One Puff request can involve several calls and at most two uncached searches, a playlist request too. The shared mode also limits messages per minute and pauses after a provider rate limit. Guest limits use an IP hash.
+Search uses a shared cache of up to 7 days and a six-hour playlist cache. Limits reset at midnight Pacific time. The defaults are 90 uncached searches per day, 10 per account and 5 per guest network. Gemini defaults to 200 calls per day and 10 per minute, with 40 per account and 10 per guest network per day. One Puff request can involve several calls and at most two uncached searches, a playlist request too. The shared mode also limits messages per minute and pauses after a provider rate limit. Guest limits use an IP hash.
 
-The service role key enables shared counters, caching and per-person limits. Without the shared backend, global limits and caches run per server instance. A personal provider key uses that provider's quota and skips its shared limits. Personal keys are stored in web localStorage or the desktop operating system’s credential store. They are never part of settings sync. Remove them before sharing a device.
+The service role key enables shared counters, caching and per-person limits. Without the shared backend, global limits and caches run per server instance. A personal AI key uses that provider's quota and skips its shared limits. There are no personal YouTube keys: every search and link uses `YOUTUBE_API_KEY`. Personal keys are stored in web localStorage or the desktop operating system’s credential store. They are never part of settings sync. Remove them before sharing a device.
 
 ## Configure Supabase
 

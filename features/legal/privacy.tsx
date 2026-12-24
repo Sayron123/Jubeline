@@ -44,8 +44,9 @@ export default function PrivacyBody() {
       <h2>YouTube and search</h2>
       <p>
         Jubeline uses YouTube API Services. Search terms and video or playlist IDs pass through the server to YouTube as
-        needed. The server can cache queries and results in memory and Supabase. Shared search results have a 24-hour
-        cache lifetime and playlists have six hours.
+        needed. The server can cache queries and results in memory and Supabase, without who searched. Shared search
+        results have a 7-day cache lifetime and playlists have six hours. Matches from your own library are found on your
+        device.
       </p>
       <p>
         Your device contacts Google to load thumbnails and the YouTube player, which can serve ads. These requests
@@ -130,11 +131,12 @@ export default function PrivacyBody() {
 
       <h2>Keys and usage limits</h2>
       <p>
-        Personal YouTube and Gemini keys are stored in web localStorage or the desktop operating system’s secure store.
-        Jubeline sends them in HTTPS request headers to its server for the relevant provider call. The app excludes
+        Personal Gemini keys are stored in web localStorage or the desktop operating system’s secure store.
+        Jubeline sends them in HTTPS request headers to its server for the call to Gemini. The app excludes
         these keys from settings sync, server storage and application logs. Keys for other AI services are stored the same
         way, and go only from your device to the service you chose, never to Jubeline’s server. On a shared device,
-        remove them before giving someone else access.
+        remove them before giving someone else access. Jubeline no longer uses personal YouTube keys. One saved by an
+        older version is deleted from the device when a newer version opens.
       </p>
       <p>
         Daily counters use account IDs for signed-in listeners and a hash of the network IP address for guests. Guest

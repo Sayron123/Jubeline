@@ -1395,6 +1395,15 @@ html:has(.cut) .dlg::backdrop {
 .seek-results:empty {
   display: none;
 }
+.mine {
+  display: grid;
+  gap: 6px;
+}
+.mine h3,
+.mine-next {
+  margin: 0;
+  font-size: 14px;
+}
 .finder .seek-results {
   gap: 8px;
 }

@@ -14,8 +14,8 @@ Copy `.env.example` to `.env.local` for local development or `.env` for Docker. 
 
 | Variable                 | Default                        |
 | ------------------------ | ------------------------------ |
-| `SEARCH_DAILY_CAP`       | 90 uncached calls, maximum 100 |
-| `SEARCH_USER_DAILY_CAP`  | 20 per account                 |
+| `SEARCH_DAILY_CAP`       | 90 new searches for everyone   |
+| `SEARCH_USER_DAILY_CAP`  | 10 per account                 |
 | `SEARCH_GUEST_DAILY_CAP` | 5 per guest network            |
 | `LINK_DAILY_CAP`         | 9000 units for pasted links    |
 | `LINK_USER_DAILY_CAP`    | 400 units per account          |
@@ -24,6 +24,8 @@ Copy `.env.example` to `.env.local` for local development or `.env` for Docker. 
 | `PUFF_RPM`               | 10 Gemini calls per minute     |
 | `PUFF_USER_DAILY_CAP`    | 40 per account                 |
 | `PUFF_GUEST_DAILY_CAP`   | 10 per guest network           |
+
+By default, YouTube allows a project 100 searches a day, and counts video and playlist links apart. Raise `SEARCH_DAILY_CAP` only after Google gave your project more. Search results are saved for 7 days, so the same search by several people counts once.
 
 ## Live voice
 
