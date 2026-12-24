@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import type { Cfg } from "@/features/settings/cfg";
 import { useCfg } from "@/features/settings/provider";
 import { useArt } from "./art";
-import { SPRITES, moveOf, type MascotState } from "./prefs";
+import { SPRITES, mascotWidth, moveOf, type MascotState } from "./prefs";
 import PenguSkin from "./pengu";
 import PuffSvg from "./puff";
 import SpriteSkin from "./sprite";
@@ -58,7 +58,7 @@ export default function Mascot({ state, open, hidden = false }: { state: MascotS
   const drag = useRef<number | null>(null);
   const moved = useRef(false);
   if (!mas.visible || !puff || hidden) return null;
-  const width = Math.round(56 + (mas.size - 80) * 0.21);
+  const width = mascotWidth(mas.size);
   return (
     <button
       type="button"

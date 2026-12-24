@@ -1,0 +1,87 @@
+import { useRef, useState } from "react";
+import { clearOf, fits, onRoom } from "../lib/phone";
+
+/** What the rule needs from the player, from its latest render. */
+type Player = {
+  /** Read live: a song plays or loads. */
+  sounding: () => boolean;
+  pause: () => void;
+  resume: () => void;
+};
+
+/**
+ * Fits the phone layout into the part of the screen that is free, and keeps the video in sight there. It sets these
+ * on <html>, for styles/phone.css:
+ *
+ * - `data-phone`: the phone layout is on screen.
+ * - `--view` and `--view-top`: height and top of the free part. The keyboard makes it smaller, and Safari also moves it.
+ * - `--clear-top` and `--clear-left`: the space pop-ups leave free, so they never cover the video.
+ */
+function makeRoom(player: () => Player) {
+  let shell: HTMLElement | null = null;
+  let held = false;
+  const root = () => document.documentElement.style;
+  const set = (name: string, px: number) => {
+    const value = Math.round(px * 100) / 100 + "px";
+    if (root().getPropertyValue(name) !== value) root().setProperty(name, value);
+  };
+
+  /** Looks where the video is now. Call it when music starts, too: that can happen while there is no room. */
+  function check() {
+    if (!shell) return;
+    const page = shell.getBoundingClientRect();
+    const video = shell.querySelector(".screen")?.getBoundingClientRect() ?? null;
+    const clear = clearOf(video, page);
+    set("--clear-top", clear.top);
+    set("--clear-left", clear.left);
+    // When the keyboard opens the page gets smaller, and the field can end up below its edge.
+    const field = document.activeElement;
+    if (field?.matches("input, textarea") && shell.contains(field)) field.scrollIntoView({ block: "nearest" });
+    const r = onRoom(!video || fits(video, page), { sounding: player().sounding(), held });
+    held = r.held;
+    if (r.step === "pause") player().pause();
+    else if (r.step === "resume") player().resume();
+  }
+
+  /** A ref for the outermost element of the phone layout. */
+  function fit(el: HTMLElement | null) {
+    const view = window.visualViewport;
+    if (!el || !view) return;
+    shell = el;
+    document.documentElement.dataset.phone = "";
+    const measure = () => {
+      if (view.scale > 1.01) return; // zoomed in with two fingers: the page keeps its size
+      set("--view", view.height);
+      set("--view-top", view.offsetTop);
+    };
+    measure();
+    view.addEventListener("resize", measure);
+    view.addEventListener("scroll", measure);
+    // The page under the video changes size whenever anything around it does.
+    const eye = new ResizeObserver(check);
+    eye.observe(el);
+    for (const part of el.querySelectorAll(".deck, .stack")) eye.observe(part);
+    return () => {
+      view.removeEventListener("resize", measure);
+      view.removeEventListener("scroll", measure);
+      eye.disconnect();
+      shell = null;
+      delete document.documentElement.dataset.phone;
+      for (const name of ["--view", "--view-top", "--clear-top", "--clear-left"]) root().removeProperty(name);
+      if (held) {
+        held = false;
+        player().resume();
+      }
+    };
+  }
+
+  return { fit, check };
+}
+
+/** Both functions stay the same for as long as the player is on the page. */
+export function useRoom(latest: Player) {
+  const now = useRef(latest);
+  now.current = latest;
+  const [room] = useState(() => makeRoom(() => now.current));
+  return room;
+}

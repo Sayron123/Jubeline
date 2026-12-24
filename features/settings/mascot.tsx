@@ -1,9 +1,9 @@
 import { useCallback, useState } from "react";
-import { useLite } from "@/shared/hooks/phone";
+import { useLite, usePhone } from "@/shared/hooks/phone";
 import { Btn, Seg, Slider, Sw } from "@/shared/ui";
 import { MascotArt } from "@/features/mas/mas";
 import { MOVES } from "@/features/mas/sprite";
-import { ACCESSORIES, COLORS, PENGU_MOVES, SPRITES, clearUpload, loadManifest, loadUpload, moveOf, saveUpload, shownMove } from "@/features/mas/prefs";
+import { ACCESSORIES, COLORS, PENGU_MOVES, SPRITES, clearUpload, loadManifest, loadUpload, mascotWidth, moveOf, saveUpload, shownMove } from "@/features/mas/prefs";
 import type { Cfg } from "./cfg";
 import { useCfg } from "./provider";
 import { Choice, Colors, Field } from "./field";
@@ -22,6 +22,7 @@ export default function Mascot() {
   const { cfg, setCfg } = useCfg();
   const mas = cfg.mas;
   const lite = useLite();
+  const phone = usePhone();
   const [skins, setSkins] = useState<Awaited<ReturnType<typeof loadManifest>>>([]);
   const [file, setFile] = useState("");
   const [msg, setMsg] = useState("");
@@ -157,7 +158,7 @@ export default function Mascot() {
           />
         </>
       )}
-      <Field name="Size" hint={Math.round(56 + (mas.size - 80) * 0.21) + " px"}>
+      <Field name="Size" hint={mascotWidth(mas.size, phone) + " px"}>
         <Slider min={80} max={260} value={mas.size} onChange={(ev) => set({ size: Number(ev.target.value) })} />
       </Field>
       <label className="pref-stack">

@@ -2,6 +2,19 @@
 
 [Open the player](/player) and enter a song or artist in search. You can also paste a YouTube video link or a public playlist URL. Playlist imports read up to 200 items and skip entries marked private or deleted.
 
+## On a phone
+
+On a phone, the player fills the screen. The bar at the bottom has four pages:
+
+- **Home** has the video, the song's controls and the queue.
+- **Search** finds songs, artists and links.
+- **Library** has your liked songs, history, queue and playlists. Show them as tiles or as a list, sort them, or find one by name. **New playlist** adds one.
+- **Puff** opens the chat. The button is gone when Puff is turned off in Settings.
+
+History, Account and Settings are at the top right. Docs, Privacy and Terms are at the end of Account.
+
+While a song is loaded, the video stays at the top of every page, because YouTube's rules say it must be on screen while it plays. A small bar above the page buttons has the song's name and its buttons. Press the name to go back to Home. If the keyboard leaves too little room for the video, the song pauses and goes on when the video fits again.
+
 ## Listen and save
 
 Use **Start** on a result to hear it now, or **Add to queue** to keep the current song going. The Queue view has its own search: **Add to queue** puts a song at the end and **Start next** puts it after the current song. Neither one stops, restarts or starts playback. A song is in the queue only once: adding one that is already there keeps the one you have and says so, and **Start next** moves it to just after the current song. **Start** on a queued song jumps to it. When you add several songs, the ones already queued are skipped and Jubeline tells you how many were added and skipped. A queue saved before this change loses its repeats the first time it loads, and the song that is playing stays as it is. Reorder tracks with the move controls. Remove a track to skip it in this queue.
@@ -30,7 +43,7 @@ When paused, YouTube may still show the title and one suggestion inside the vide
 
 ## Mini player
 
-On the web, the minimize and close buttons switch to a smaller player. Where available, **Pop out mini player** opens separate controls using Document Picture-in-Picture. Keep the main tab open for the video.
+On the web on a computer, the minimize and close buttons switch to a smaller player. Where available, **Pop out mini player** opens separate controls using Document Picture-in-Picture. Keep the main tab open for the video.
 
 On desktop, **Mini player** shrinks the window to a small player that stays on top of other apps, with the video, the song and its buttons. The song keeps playing. It starts in the bottom right corner; move it anywhere and it goes back there next time, until you quit Jubeline. **Open the full player** brings back the window's size and place, and its own always-on-top setting. If you quit while it is small, Jubeline opens as the full player next time.
 

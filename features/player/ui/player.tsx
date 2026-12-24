@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   addedNotice,
   addMany,
@@ -16,6 +16,7 @@ import { addHistory, isLiked, setLike } from "@/features/plist/merge";
 import type { PuffAction, PuffContext } from "@/features/puff/types";
 import { buildState, type RemoteCmd } from "@/features/remote/protocol";
 import { move, nextIndex, prevIndex, removeAt, soonIndex } from "@/features/queue/queue";
+import { PhoneSong, PhoneSortable, Songs } from "@/features/queue/phone-row";
 import { SongActs, TrackRow, type SongActions } from "@/features/queue/row";
 import { Finder, SearchForm, useSearch } from "@/features/queue/search";
 import { EMPTY, load, save } from "@/features/player/lib/storage";
@@ -27,6 +28,7 @@ import { useSync } from "@/features/plist/use-sync";
 import type { MascotState } from "@/features/mas/prefs";
 import { away, useAway } from "../hooks/away";
 import { useFrame } from "../hooks/frame";
+import { useRoom } from "../hooks/room";
 import { useShortcuts } from "../hooks/shortcuts";
 import { useTaskbar } from "../hooks/taskbar";
 import Lists from "@/features/plist/lists";
@@ -71,12 +73,16 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import "@/styles/player.css";
+import "@/styles/phone.css";
 import { Link } from "@/shared/nav";
 import AccountPanel from "@/features/auth/account";
 import InstallButton from "@/features/install/btn";
 import Mascot from "@/features/mas/mas";
 import MiniPlayer, { useMiniWindow } from "./mini";
+import { BottomBar, MiniBar, titleOf, TopBar } from "./phone/bars";
+import PhoneLibrary, { Chips, type Opened } from "./phone/library";
 import Seek from "./seek";
+import Tool from "./tool";
 import PuffChat from "@/features/puff/chat";
 import type { Page as InfoPage } from "@/features/info/popup";
 import { UpdateNote } from "@/features/update/update";
@@ -85,8 +91,8 @@ import { YT_STATE, loadYouTubeApi, type YTPlayer } from "@/features/player/lib/i
 import { PLAIN, playerVars, resumeAt, startFor, watchUrl, type Look, type Resume } from "@/features/player/lib/look";
 import { isSounding } from "@/features/player/lib/away";
 import { makeClock } from "@/features/player/lib/clock";
-
-type Tab = "search" | "queue" | "playlists" | "likes" | "history" | "puff" | "account";
+import { pageOf, partsOf, tabOf, type Tab, type View } from "@/features/player/lib/phone";
+import { usePhone } from "@/shared/hooks/phone";
 
 const tabs: [Tab, string, LucideIcon][] = [
   ["search", "Search", Search],
@@ -97,6 +103,7 @@ const tabs: [Tab, string, LucideIcon][] = [
   ["puff", "Puff", MessageCircle],
   ["account", "Account", UserRound],
 ];
+const NO_ROOM = "Paused, as the video has no room on the screen. The song goes on when it fits again.";
 const SKIP_ERRORS = [2, 5, 100, 101, 150];
 
 export default function Player() {
@@ -118,6 +125,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const gear = useRef<HTMLButtonElement>(null);
   const { cfg } = useCfg();
   const native = useDesktop();
+  const phone = usePhone();
   const { maximized, mini: shrunk } = useWindowState();
   const [started, setStarted] = useState(false);
   const prevVol = useRef(80);
@@ -154,8 +162,22 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
 
   const [playing, setPlaying] = useState(false);
   const [clock] = useState(makeClock);
+  const room = useRoom({
+    sounding: () => sounding(),
+    pause: () => {
+      playerRef.current?.pauseVideo();
+      setNotice(NO_ROOM);
+    },
+    resume: () => {
+      setNotice((n) => (n === NO_ROOM ? "" : n));
+      resume();
+    },
+  });
 
-  const [tab, setTab] = useState<Tab>("search");
+  const [view, setView] = useState<View>("home");
+  // What is on screen: a PC has no Home and no library overview, so it shows the tab that fits.
+  const tab: View = phone ? view : tabOf(view);
+  const [opened, setOpened] = useState<Opened>({ id: "", open: false });
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState<Track[] | null>(null);
   const find = useSearch(setNotice);
@@ -304,7 +326,10 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             },
             onStateChange: (e) => {
               if (e.data === YT_STATE.PLAYING || e.data === YT_STATE.PAUSED) pickUp.current = null;
-              if (e.data === YT_STATE.PLAYING || e.data === YT_STATE.BUFFERING) away.sound();
+              if (e.data === YT_STATE.PLAYING || e.data === YT_STATE.BUFFERING) {
+                away.sound();
+                room.check();
+              }
               if (e.data !== YT_STATE.BUFFERING && e.data !== YT_STATE.UNSTARTED) loading.current = false;
               if (e.data === YT_STATE.PLAYING) {
                 setPlaying(true);
@@ -344,7 +369,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       holder?.remove();
       playerRef.current = null;
     };
-  }, [goNext, started, captions, controls]);
+  }, [goNext, started, captions, controls, room]);
 
   // While Puff's voice chat ducks the music, a new volume stays ducked until the chat lets go.
   const ducked = useRef(false);
@@ -364,6 +389,8 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     }, 500);
     return () => clearInterval(t);
   }, [playing, clock]);
+
+  const sounding = () => isSounding(playerRef.current?.getPlayerState() ?? null, loading.current);
 
   const togglePlay = () => {
     const p = playerRef.current;
@@ -450,12 +477,29 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     return true;
   };
 
+  /** Shows a page or a tab. A phone's page starts at its top, and takes the focus when the pressed button is gone. */
+  const go = (to: View) => {
+    setView(to);
+    if (!phone) return;
+    const body = stack.current?.querySelector<HTMLElement>(".stack-body");
+    body?.scrollTo(0, 0);
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body) body?.focus({ preventScroll: true });
+    });
+  };
+  /** The same, for a press on a tab, a tile or a bar. */
+  const open = (to: View) => {
+    setNotice("");
+    setOpened((o) => ({ ...o, open: false }));
+    go(to);
+  };
+
   const playAll = (tracks: Track[]) => {
     const list = unique(tracks);
     if (list.length === 0) return;
     setQ(list);
     playIndex(0, list);
-    setTab("queue");
+    go(phone ? "home" : "queue");
   };
 
   const dropFromQueue = (i: number) => {
@@ -589,7 +633,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   });
 
   useEffect(() => {
-    if (auth.recovering) setTab("account");
+    if (auth.recovering) setView("account");
   }, [auth.recovering]);
 
   const signOut = async () => {
@@ -665,7 +709,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   useTaskbar({ track, playing, play: ready && q.length > 0, prev: !!track, next: q.length > 0 });
   useAway({
     small: shrunk,
-    sounding: () => isSounding(playerRef.current?.getPlayerState() ?? null, loading.current),
+    sounding,
     pause: () => playerRef.current?.pauseVideo(),
     resume,
   });
@@ -677,15 +721,16 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const shuffleQ = () => setShf((s) => !s);
   const next = () => goNext();
   useEffect(() => {
-    if (!cfg.puff && tab === "puff") setTab("search");
-  }, [cfg.puff, tab]);
+    if (!cfg.puff && view === "puff") setView("home");
+  }, [cfg.puff, view]);
   const openChat = () => {
     if (!cfg.puff) return;
     setNotice("");
     frame.restore();
     if (shrunk) shrink(false);
-    setTab("puff");
-    requestAnimationFrame(() => stack.current?.querySelector<HTMLInputElement>(".chat input")?.focus());
+    go("puff");
+    // On a phone the keyboard would cover half the chat before anything is read.
+    if (!phone) requestAnimationFrame(() => stack.current?.querySelector<HTMLInputElement>(".chat input")?.focus());
   };
   useShortcuts(cfg.keys, {
     play: togglePlay,
@@ -697,9 +742,9 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     down: () => setVol(Math.max(0, vol - 5)),
     mute,
   });
-  const title = tabs.find(([id]) => id === tab)![1];
+  const title = tab === "home" ? "Queue" : phone && tab === "likes" ? "Liked" : tabs.find(([id]) => id === tab)?.[1];
   const count =
-    tab === "queue"
+    tab === "queue" || tab === "home"
       ? q.length
       : tab === "playlists"
         ? playlists.length
@@ -710,6 +755,126 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             : null;
   const liked = !!track && isLiked(likes, track.id);
 
+  const looksTools = looks && (
+    <>
+      <Tool
+        name="Captions"
+        icon={Captions}
+        className="look"
+        aria-pressed={captions}
+        onClick={() => {
+          relook({ captions: !captions });
+          // YouTube documents no way to force captions off, and it remembers them once they were on.
+          setNotice(
+            captions
+              ? "Captions are no longer forced on. If YouTube still shows them, turn on YouTube controls and press CC."
+              : "",
+          );
+        }}
+      />
+      <Tool
+        name="YouTube controls"
+        icon={SlidersHorizontal}
+        className="look"
+        aria-pressed={controls}
+        onClick={() => relook({ controls: !controls })}
+      />
+    </>
+  );
+  /** The song and its controls. They sit under the video on a PC, and at the top of Home on a phone. */
+  const now = (
+    <>
+      <div className="now-title">
+        <div className="meta">
+          <strong className="title" title={track?.title}>
+            {track?.title ?? "Nothing playing"}
+          </strong>
+          <span className="chan">{track?.channel ?? "Search for a song or ask Puff"}</span>
+        </div>
+        <div className="now-tools">
+          {!phone && looksTools}
+          {track && (
+            <>
+              <Tool name="Share: copy YouTube link" icon={Share2} onClick={() => void share(track)} />
+              <Tool
+                name={liked ? "Unlike" : "Like"}
+                icon={Heart}
+                className="like"
+                aria-pressed={liked}
+                onClick={() => toggleLike(track)}
+              />
+            </>
+          )}
+        </div>
+      </div>
+      <Seek clock={clock} off={!track} onSeek={seekTo} />
+      <div className="transport">
+        <Tool name="Shuffle" icon={Shuffle} aria-pressed={shf} onClick={shuffleQ} />
+        <Tool name="Previous" icon={SkipBack} disabled={!track} onClick={goPrev} />
+        <Tool
+          name={playing ? "Pause" : "Start"}
+          icon={playing ? Pause : Play}
+          className="main-play"
+          disabled={!ready || !q.length}
+          onClick={togglePlay}
+        />
+        <Tool name="Next" icon={SkipForward} disabled={!q.length} onClick={next} />
+        <Tool
+          name={"Repeat " + rep}
+          icon={rep === "one" ? Repeat1 : Repeat}
+          aria-pressed={rep !== "off"}
+          onClick={cycle}
+        />
+      </div>
+      <div className="level">
+        <Tool name={vol ? "Mute" : "Unmute"} icon={vol ? Volume2 : VolumeX} onClick={mute} />
+        <Slider
+          aria-label="Volume"
+          min={0}
+          max={100}
+          value={vol}
+          onChange={(ev) => setVol(Number(ev.target.value))}
+        />
+        <span>{vol}%</span>
+        {phone && looksTools}
+      </div>
+    </>
+  );
+  const links = (["docs", "privacy", "terms"] as const).map((to) => (
+    <Link
+      key={to}
+      href={"/" + to}
+      onClick={(ev) => {
+        // A plain click opens the pop-up. Ctrl, Shift and middle clicks still open the page.
+        if (ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+        ev.preventDefault();
+        retryGuides();
+        setInfo({ to });
+      }}
+    >
+      {to === "docs" ? "Docs" : to === "privacy" ? "Privacy" : "Terms"}
+    </Link>
+  ));
+  /** A song in Search, Likes and History. */
+  const song = (t: Track, note?: string, corner?: ReactNode) =>
+    phone ? (
+      <PhoneSong t={t} note={note} corner={corner} songs={songs} />
+    ) : (
+      <TrackRow t={t} note={note} corner={corner}>
+        <SongActs t={t} {...songs} />
+      </TrackRow>
+    );
+  const parts = partsOf(view, started, !!track);
+  // The phone's page with tiles. It is the library as a whole, or only the playlists.
+  const isShelf = phone && (view === "library" || view === "playlists");
+  const ask = <AskPc me={auth.usr?.id} pcs={pcs} playing={playing} />;
+  const heading = (
+    <h2>
+      {title}
+      {count !== null && <small className="count">{count}</small>}
+    </h2>
+  );
+
   // Windows desktop app: a see-through window shaped to the player, with Puff half above it (features/dev/shape.tsx).
   // A maximized window has no room above, so it stays a plain rectangle with Puff in the bar.
   const shaped = native && popOut();
@@ -717,15 +882,20 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const lift = cut && cfg.mas.visible && cfg.puff;
   // The small player: on the website a corner of the page (useFrame), in the desktop app the whole window,
   // shrunk by Rust (desktop/src-tauri/src/shrink.rs). Only classes change, so the YouTube player stays put.
-  const small = frame.mini || shrunk;
+  const small = (frame.mini && !phone) || shrunk;
   return (
     <main
-      ref={shaped ? shapeTo : undefined}
-      className={"desk" + (native ? " native" : "") + (cut ? " cut" : "") + (lift ? " lift" : "")}
+      ref={shaped ? shapeTo : phone ? room.fit : undefined}
+      data-page={phone ? pageOf(view) : undefined}
+      className={"desk" + (phone ? " phone" : "") + (native ? " native" : "") + (cut ? " cut" : "") + (lift ? " lift" : "")}
     >
-      <div ref={frame.ref} style={frame.style} className={small ? "widget glass compact" : "widget glass"}>
+      <div
+        ref={frame.ref}
+        style={phone ? undefined : frame.style}
+        className={phone ? "widget" : small ? "widget glass compact" : "widget glass"}
+      >
         {cut && <TopEdge />}
-        {!small && !native && (
+        {!small && !native && !phone && (
           <button
             type="button"
             className="resize"
@@ -756,158 +926,89 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
           onRepeat={cycle}
           onVolume={setVol}
         />
-        <header
-          className="bar"
-          onPointerDown={native ? undefined : (ev) => frame.drag(ev)}
-          onMouseDown={native ? (ev) => grab(ev, !small) : undefined}
-          onDoubleClick={native ? undefined : frame.reset}
-        >
-          <Link href="/" aria-label="Jubeline home">
-            <Brand />
-          </Link>
-          <Mascot
-            open={openChat}
-            hidden={tab === "puff" && !chatStarted}
-            state={chatState ?? (playing ? "listening" : "idle")}
-          />
-          <div className="window-actions">
-            {small && native ? (
-              <>
-                <Tool name="Open the full player" icon={Maximize2} onClick={() => shrink(false)} />
-                <Tool name="Close" icon={X} onClick={() => frame.hide("close")} />
-              </>
-            ) : small ? (
-              <Tool name="Restore player" icon={Maximize2} onClick={frame.restore} />
-            ) : (
-              <>
-                <Tool name="Minimize" icon={Minus} onClick={native ? away.minimize : () => frame.hide("minimize")} />
-                {native && (
-                  <Tool
-                    name={maximized ? "Restore" : "Maximize"}
-                    icon={maximized ? Copy : Square}
-                    className="max"
-                    onClick={toggleMaximize}
-                  />
-                )}
-                <Tool name="Close" icon={X} onClick={() => frame.hide("close")} />
-              </>
-            )}
-          </div>
-        </header>
+        {phone ? (
+          <TopBar view={view} onGo={open} gear={gear} settings={prefs} onSettings={() => setPrefs(!prefs)} />
+        ) : (
+          <header
+            className="bar"
+            onPointerDown={native ? undefined : (ev) => frame.drag(ev)}
+            onMouseDown={native ? (ev) => grab(ev, !small) : undefined}
+            onDoubleClick={native ? undefined : frame.reset}
+          >
+            <Link href="/" aria-label="Jubeline home">
+              <Brand />
+            </Link>
+            <Mascot
+              open={openChat}
+              hidden={tab === "puff" && !chatStarted}
+              state={chatState ?? (playing ? "listening" : "idle")}
+            />
+            <div className="window-actions">
+              {small && native ? (
+                <>
+                  <Tool name="Open the full player" icon={Maximize2} onClick={() => shrink(false)} />
+                  <Tool name="Close" icon={X} onClick={() => frame.hide("close")} />
+                </>
+              ) : small ? (
+                <Tool name="Restore player" icon={Maximize2} onClick={frame.restore} />
+              ) : (
+                <>
+                  <Tool name="Minimize" icon={Minus} onClick={native ? away.minimize : () => frame.hide("minimize")} />
+                  {native && (
+                    <Tool
+                      name={maximized ? "Restore" : "Maximize"}
+                      icon={maximized ? Copy : Square}
+                      className="max"
+                      onClick={toggleMaximize}
+                    />
+                  )}
+                  <Tool name="Close" icon={X} onClick={() => frame.hide("close")} />
+                </>
+              )}
+            </div>
+          </header>
+        )}
         <div className="decks">
-          <section className="deck" aria-label="Player">
+          <section className="deck" aria-label={phone ? "Video" : "Player"} hidden={phone && !parts.video}>
+            {/* The only place the video is ever drawn. YouTube's frame starts the song over when it moves to another
+                parent, so both layouts, and every page of the phone, only change its size and place with CSS. */}
             {started ? (
               <div className="screen" ref={stageRef} />
+            ) : phone && track ? (
+              <img className="cover" src={track.thumb} alt="" />
             ) : (
               <div className="sleeve">
                 <img src="/mascots/chill.webp" alt="" />
               </div>
             )}
-            <div className="now-title">
-              <div className="meta">
-                <strong className="title" title={track?.title}>
-                  {track?.title ?? "Nothing playing"}
-                </strong>
-                <span className="chan">{track?.channel ?? "Search for a song or ask Puff"}</span>
-              </div>
-              <div className="now-tools">
-                {looks && (
-                  <>
-                    <Tool
-                      name="Captions"
-                      icon={Captions}
-                      className="look"
-                      aria-pressed={captions}
-                      onClick={() => {
-                        relook({ captions: !captions });
-                        // YouTube documents no way to force captions off, and it remembers them once they were on.
-                        setNotice(
-                          captions
-                            ? "Captions are no longer forced on. If YouTube still shows them, turn on YouTube controls and press CC."
-                            : "",
-                        );
-                      }}
-                    />
-                    <Tool
-                      name="YouTube controls"
-                      icon={SlidersHorizontal}
-                      className="look"
-                      aria-pressed={controls}
-                      onClick={() => relook({ controls: !controls })}
-                    />
-                  </>
-                )}
-                {track && (
-                  <>
-                    <Tool name="Share: copy YouTube link" icon={Share2} onClick={() => void share(track)} />
-                    <Tool
-                      name={liked ? "Unlike" : "Like"}
-                      icon={Heart}
-                      className="like"
-                      aria-pressed={liked}
-                      onClick={() => toggleLike(track)}
-                    />
-                  </>
-                )}
-              </div>
-            </div>
-            <Seek clock={clock} off={!track} onSeek={seekTo} />
-            <div className="transport">
-              <Tool name="Shuffle" icon={Shuffle} aria-pressed={shf} onClick={shuffleQ} />
-              <Tool name="Previous" icon={SkipBack} disabled={!track} onClick={goPrev} />
-              <Tool
-                name={playing ? "Pause" : "Start"}
-                icon={playing ? Pause : Play}
-                className="main-play"
-                disabled={!ready || !q.length}
-                onClick={togglePlay}
-              />
-              <Tool name="Next" icon={SkipForward} disabled={!q.length} onClick={next} />
-              <Tool
-                name={"Repeat " + rep}
-                icon={rep === "one" ? Repeat1 : Repeat}
-                aria-pressed={rep !== "off"}
-                onClick={cycle}
-              />
-            </div>
-            <div className="level">
-              <Tool name={vol ? "Mute" : "Unmute"} icon={vol ? Volume2 : VolumeX} onClick={mute} />
-              <Slider
-                aria-label="Volume"
-                min={0}
-                max={100}
-                value={vol}
-                onChange={(ev) => setVol(Number(ev.target.value))}
-              />
-              <span>{vol}%</span>
-            </div>
+            {!phone && now}
           </section>
-          <section className="stack" ref={stack} aria-label="Library" hidden={small}>
-            <nav aria-label="Library views">
-              {tabs.filter(([id]) => cfg.puff || id !== "puff").map(([id, name, icon]) => (
-                <Tool
-                  key={id}
-                  name={name}
-                  icon={icon}
-                  aria-pressed={tab === id}
-                  onClick={() => {
-                    setTab(id);
-                    setNotice("");
-                  }}
-                />
-              ))}
-            </nav>
-            <div className={tab === "puff" ? "stack-body flush" : "stack-body"}>
+          <section className="stack" ref={stack} aria-label={phone ? titleOf(view) : "Library"} hidden={small}>
+            {!phone && (
+              <nav aria-label="Library views">
+                {tabs.filter(([id]) => cfg.puff || id !== "puff").map(([id, name, icon]) => (
+                  <Tool
+                    key={id}
+                    name={name}
+                    icon={icon}
+                    aria-pressed={tab === id}
+                    onClick={() => open(id)}
+                  />
+                ))}
+              </nav>
+            )}
+            <div className={tab === "puff" ? "stack-body flush" : "stack-body"} tabIndex={phone ? -1 : undefined}>
               <UpdateNote />
-              <h2>
-                {title}
-                {count !== null && <small className="count">{count}</small>}
-              </h2>
+              {!phone && heading}
               {notice && (
                 <p className="notice" role="status">
                   {notice}
                 </p>
               )}
+              {tab === "home" && <section className="ph-now" aria-label="Player">{now}</section>}
+              {phone && pageOf(view) === "library" && !(opened.open && isShelf) && <Chips view={view} onGo={open} />}
+              {/* The other pages of a phone have their name in the top bar. */}
+              {phone && count !== null && !isShelf && heading}
 
               <div className="chat-wrap" hidden={tab !== "puff"}>
                 <PuffChat
@@ -956,6 +1057,12 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                   <InstallButton />
                 </div>
               )}
+              {phone && tab === "account" && (
+                <footer className="ph-links">
+                  <Link href="/">About Jubeline</Link>
+                  {links}
+                </footer>
+              )}
 
               {tab === "likes" && (
                 <div className="panel">
@@ -976,18 +1083,13 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                           Add all to queue
                         </button>
                       </div>
-                      <ul className="list">
-                        {likedTracks.map((t) => (
+                      <Songs items={likedTracks}>
+                        {(t) => (
                           <li key={t.id}>
-                            <TrackRow
-                              t={t}
-                              corner={<Tool name="Unlike" icon={Heart} className="heart" onClick={() => toggleLike(t)} />}
-                            >
-                              <SongActs t={t} {...songs} />
-                            </TrackRow>
+                            {song(t, undefined, <Tool name="Unlike" icon={Heart} className="heart" onClick={() => toggleLike(t)} />)}
                           </li>
-                        ))}
-                      </ul>
+                        )}
+                      </Songs>
                     </>
                   )}
                 </div>
@@ -998,23 +1100,21 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                   {plays.length === 0 ? (
                     <p className="hint">Songs you start show up here.</p>
                   ) : (
-                    <ul className="list">
-                      {plays.map((h) => (
+                    <Songs items={plays}>
+                      {(h) => (
                         <li key={`${h.track.id}-${h.at}`}>
-                          <TrackRow
-                            t={h.track}
-                            note={new Date(h.at).toLocaleString([], {
+                          {song(
+                            h.track,
+                            new Date(h.at).toLocaleString([], {
                               month: "short",
                               day: "numeric",
                               hour: "numeric",
                               minute: "2-digit",
-                            })}
-                          >
-                            <SongActs t={h.track} {...songs} />
-                          </TrackRow>
+                            }),
+                          )}
                         </li>
-                      ))}
-                    </ul>
+                      )}
+                    </Songs>
                   )}
                 </div>
               )}
@@ -1045,51 +1145,49 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
 
                   <ul className="list">
                     {found?.tracks.map((t, i) => (
-                      <li key={`${t.id}-${i}`}>
-                        <TrackRow t={t}>
-                          <SongActs t={t} {...songs} />
-                        </TrackRow>
-                      </li>
+                      <li key={`${t.id}-${i}`}>{song(t)}</li>
                     ))}
                   </ul>
                 </div>
               )}
 
-              {tab === "queue" && (
+              {(tab === "queue" || tab === "home") && (
                 <div className="panel">
-                  <Finder
-                    label="Find songs for the queue"
-                    notify={setNotice}
-                    all={(tracks) => (
-                      <button type="button" className="btn solid" onClick={() => addToQueue(tracks)}>
-                        Add all ({tracks.length})
-                      </button>
-                    )}
-                  >
-                    {(t) => (
-                      <>
-                        <button
-                          type="button"
-                          className="btn solid"
-                          onClick={() => addToQueue([t])}
-                          aria-label={`Add to queue: ${t.title}`}
-                        >
-                          Add to queue
+                  {tab === "queue" && (
+                    <Finder
+                      label="Find songs for the queue"
+                      notify={setNotice}
+                      all={(tracks) => (
+                        <button type="button" className="btn solid" onClick={() => addToQueue(tracks)}>
+                          Add all ({tracks.length})
                         </button>
-                        <button
-                          type="button"
-                          className="btn"
-                          onClick={() => {
-                            queueNext(t);
-                            setNotice(rep === "one" ? "Added. Repeat one is on, so tap Next to start it." : "Added. It starts next.");
-                          }}
-                          aria-label={`Start next: ${t.title}`}
-                        >
-                          Start next
-                        </button>
-                      </>
-                    )}
-                  </Finder>
+                      )}
+                    >
+                      {(t) => (
+                        <>
+                          <button
+                            type="button"
+                            className="btn solid"
+                            onClick={() => addToQueue([t])}
+                            aria-label={`Add to queue: ${t.title}`}
+                          >
+                            Add to queue
+                          </button>
+                          <button
+                            type="button"
+                            className="btn"
+                            onClick={() => {
+                              queueNext(t);
+                              setNotice(rep === "one" ? "Added. Repeat one is on, so tap Next to start it." : "Added. It starts next.");
+                            }}
+                            aria-label={`Start next: ${t.title}`}
+                          >
+                            Start next
+                          </button>
+                        </>
+                      )}
+                    </Finder>
+                  )}
                   {q.length === 0 ? (
                     <p className="hint">The queue is empty. Search to add songs.</p>
                   ) : (
@@ -1102,64 +1200,92 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                           Save as playlist
                         </button>
                       </div>
-                      <ul className="list">
-                        {q.map((t, i) => (
-                          <li key={`${t.id}-${i}`} className={i === cur ? "cur" : ""}>
-                            <TrackRow t={t}>
-                              <button
-                                type="button"
-                                className="btn"
-                                onClick={() => playIndex(i)}
-                                disabled={!ready}
-                                aria-label={`Start ${t.title}`}
-                              >
-                                Start
-                              </button>
-                              <button
-                                type="button"
-                                className="btn sq"
-                                onClick={() => shift(i, i - 1)}
-                                disabled={i === 0}
-                                aria-label="Move up"
-                              >
-                                ↑
-                              </button>
-                              <button
-                                type="button"
-                                className="btn sq"
-                                onClick={() => shift(i, i + 1)}
-                                disabled={i === q.length - 1}
-                                aria-label="Move down"
-                              >
-                                ↓
-                              </button>
-                              <button
-                                type="button"
-                                className="btn sq"
-                                onClick={() => setSaving([t])}
-                                aria-label={`Add to playlist: ${t.title}`}
-                                title="Add to playlist"
-                              >
-                                <Icn icon={ListPlus} size={16} />
-                              </button>
-                              <button
-                                type="button"
-                                className="btn sq"
-                                onClick={() => dropFromQueue(i)}
-                                aria-label="Remove"
-                              >
-                                ✕
-                              </button>
-                            </TrackRow>
-                          </li>
-                        ))}
-                      </ul>
+                      {phone ? (
+                        <PhoneSortable
+                          tracks={q}
+                          cur={cur}
+                          ready={ready}
+                          onStart={playIndex}
+                          onMove={shift}
+                          onRemove={dropFromQueue}
+                          onSave={songs.save}
+                        />
+                      ) : (
+                        <ul className="list">
+                          {q.map((t, i) => (
+                            <li key={`${t.id}-${i}`} className={i === cur ? "cur" : ""}>
+                              <TrackRow t={t}>
+                                <button
+                                  type="button"
+                                  className="btn"
+                                  onClick={() => playIndex(i)}
+                                  disabled={!ready}
+                                  aria-label={`Start ${t.title}`}
+                                >
+                                  Start
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn sq"
+                                  onClick={() => shift(i, i - 1)}
+                                  disabled={i === 0}
+                                  aria-label="Move up"
+                                >
+                                  ↑
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn sq"
+                                  onClick={() => shift(i, i + 1)}
+                                  disabled={i === q.length - 1}
+                                  aria-label="Move down"
+                                >
+                                  ↓
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn sq"
+                                  onClick={() => setSaving([t])}
+                                  aria-label={`Add to playlist: ${t.title}`}
+                                  title="Add to playlist"
+                                >
+                                  <Icn icon={ListPlus} size={16} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn sq"
+                                  onClick={() => dropFromQueue(i)}
+                                  aria-label="Remove"
+                                >
+                                  ✕
+                                </button>
+                              </TrackRow>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </>
                   )}
                 </div>
               )}
 
-              {tab === "playlists" && (
+              {isShelf && (
+                <PhoneLibrary
+                  view={view === "library" ? "library" : "playlists"}
+                  lists={playlists}
+                  counts={{ likes: likedTracks.length, history: plays.length, queue: q.length }}
+                  opened={opened}
+                  onOpen={setOpened}
+                  onGo={open}
+                  ready={ready}
+                  update={setPlaylists}
+                  start={playAll}
+                  startOne={playNow}
+                  add={addToQueue}
+                  notify={setNotice}
+                />
+              )}
+              {!phone && tab === "playlists" && (
                 <Lists
                   q={q}
                   lists={playlists}
@@ -1182,54 +1308,60 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 />
               )}
             </div>
-            <footer className="player-foot">
-              {(["docs", "privacy", "terms"] as const).map((to) => (
-                <Link
-                  key={to}
-                  href={"/" + to}
-                  onClick={(ev) => {
-                    // A plain click opens the pop-up. Ctrl, Shift and middle clicks still open the page.
-                    if (ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
-                    ev.preventDefault();
-                    retryGuides();
-                    setInfo({ to });
-                  }}
+            {!phone && (
+              <footer className="player-foot">
+                {links}
+                {native ? (
+                  <Tool name="Mini player" icon={PictureInPicture2} onClick={() => shrink(true)} />
+                ) : (
+                  mini.supported && (
+                    <Tool
+                      name={mini.isOpen ? "Close mini player" : "Pop out mini player"}
+                      icon={PictureInPicture2}
+                      aria-pressed={mini.isOpen}
+                      onClick={mini.isOpen ? mini.close : () => void mini.open()}
+                    />
+                  )
+                )}
+                <button
+                  className="tool gear"
+                  type="button"
+                  ref={gear}
+                  aria-label="Settings"
+                  aria-expanded={prefs}
+                  onClick={() => setPrefs(!prefs)}
                 >
-                  {to === "docs" ? "Docs" : to === "privacy" ? "Privacy" : "Terms"}
-                </Link>
-              ))}
-              {native ? (
-                <Tool name="Mini player" icon={PictureInPicture2} onClick={() => shrink(true)} />
-              ) : (
-                mini.supported && (
-                  <Tool
-                    name={mini.isOpen ? "Close mini player" : "Pop out mini player"}
-                    icon={PictureInPicture2}
-                    aria-pressed={mini.isOpen}
-                    onClick={mini.isOpen ? mini.close : () => void mini.open()}
-                  />
-                )
-              )}
-              <button
-                className="tool gear"
-                type="button"
-                ref={gear}
-                aria-label="Settings"
-                aria-expanded={prefs}
-                onClick={() => setPrefs(!prefs)}
-              >
-                <Icn icon={Settings} />
-              </button>
-            </footer>
+                  <Icn icon={Settings} />
+                </button>
+              </footer>
+            )}
           </section>
         </div>
+        {phone && ask}
+        {phone && track && parts.mini && (
+          <MiniBar
+            track={track}
+            playing={playing}
+            ready={ready}
+            onOpen={() => open("home")}
+            onPrev={goPrev}
+            onToggle={togglePlay}
+            onNext={next}
+          />
+        )}
+        {phone && (
+          <BottomBar
+            view={view}
+            onGo={open}
+            onChat={openChat}
+            mood={chatState ?? (playing ? "listening" : "idle")}
+            calm={view === "puff" && !chatStarted}
+          />
+        )}
         {info && (
           <Suspense fallback={null}>
             <Info page={info} onPage={setInfo} onClose={() => setInfo(null)} onSettings={() => setPrefs(true)}
-              onAccount={() => {
-                setTab("account");
-                setNotice("");
-              }}
+              onAccount={() => open("account")}
             />
           </Suspense>
         )}
@@ -1253,23 +1385,10 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
           </div>
         )}
       </div>
-      {!small && <AskPc me={auth.usr?.id} pcs={pcs} playing={playing} />}
+      {!small && !phone && ask}
     </main>
   );
 }
 
 /** Loaded when a pop-up is first opened, so the player itself stays light. */
 const Info = lazy(() => import("@/features/info/popup"));
-
-function Tool({
-  name,
-  icon,
-  className = "",
-  ...props
-}: React.ComponentProps<"button"> & { name: string; icon: LucideIcon }) {
-  return (
-    <button type="button" title={name} aria-label={name} className={"tool " + className} {...props}>
-      <Icn icon={icon} />
-    </button>
-  );
-}

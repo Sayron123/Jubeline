@@ -2,13 +2,15 @@ import { useState, type FormEvent } from "react";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Folder, Pencil, Trash2, X } from "lucide-react";
 import { Btn, Inp, Icn } from "@/shared/ui";
 import { move } from "@/features/queue/queue";
+import { PhoneSortable } from "@/features/queue/phone-row";
 import { TrackRow } from "@/features/queue/row";
 import { Finder } from "@/features/queue/search";
+import { usePhone } from "@/shared/hooks/phone";
 import type { Track, Plist } from "@/shared/lib/types";
 import { addSongs, addedNote, dropList, dropSong, editList, makeList, songs } from "./folder";
 import Modal from "./modal";
 
-type Shared = {
+export type ListActions = {
   ready: boolean;
   update: (change: (all: Plist[]) => Plist[]) => void;
   /** Starts these songs in place of the queue. */
@@ -17,7 +19,7 @@ type Shared = {
   add: (tracks: Track[]) => void;
   notify: (msg: string) => void;
 };
-type Props = Shared & {
+type Props = ListActions & {
   q: Track[];
   lists: Plist[];
   /** Opens the playlist picker for these songs. */
@@ -87,9 +89,10 @@ export default function Lists({ q, lists, save, ...rest }: Props) {
   );
 }
 
-function OpenList({ pl, back, ready, update, start, startOne, add, notify }: Shared & { pl: Plist; back: () => void }) {
+export function OpenList({ pl, back, ready, update, start, startOne, add, notify }: ListActions & { pl: Plist; back: () => void }) {
   const [name, setName] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
+  const phone = usePhone();
 
   function rename(ev: FormEvent) {
     ev.preventDefault();
@@ -107,6 +110,8 @@ function OpenList({ pl, back, ready, update, start, startOne, add, notify }: Sha
   function shift(i: number, to: number) {
     update((all) => editList(all, pl.id, (p) => ({ tracks: move(p.tracks, i, to, -1).list })));
   }
+
+  const drop = (i: number) => update((all) => dropSong(all, pl.id, i));
 
   return (
     <div className="panel">
@@ -183,35 +188,39 @@ function OpenList({ pl, back, ready, update, start, startOne, add, notify }: Sha
         )}
       </Finder>
       {!pl.tracks.length && <p className="hint">No songs yet. Search here, or use Add to playlist on any song.</p>}
-      <ol className="list">
-        {pl.tracks.map((t, i) => (
-          <li key={t.id + "-" + i}>
-            <TrackRow t={t}>
-              <Btn disabled={!ready} onClick={() => startOne(t)} aria-label={`Start ${t.title}`}>
-                Start
-              </Btn>
-              <Btn className="sq" aria-label={"Move up " + t.title} disabled={!i} onClick={() => shift(i, i - 1)}>
-                <Icn icon={ArrowUp} size={16} />
-              </Btn>
-              <Btn
-                className="sq"
-                aria-label={"Move down " + t.title}
-                disabled={i === pl.tracks.length - 1}
-                onClick={() => shift(i, i + 1)}
-              >
-                <Icn icon={ArrowDown} size={16} />
-              </Btn>
-              <Btn
-                className="sq"
-                aria-label={"Remove " + t.title + " from playlist"}
-                onClick={() => update((all) => dropSong(all, pl.id, i))}
-              >
-                <Icn icon={X} size={16} />
-              </Btn>
-            </TrackRow>
-          </li>
-        ))}
-      </ol>
+      {phone ? (
+        <PhoneSortable tracks={pl.tracks} ready={ready} onStart={(i) => startOne(pl.tracks[i])} onMove={shift} onRemove={drop} />
+      ) : (
+        <ol className="list">
+          {pl.tracks.map((t, i) => (
+            <li key={t.id + "-" + i}>
+              <TrackRow t={t}>
+                <Btn disabled={!ready} onClick={() => startOne(t)} aria-label={`Start ${t.title}`}>
+                  Start
+                </Btn>
+                <Btn className="sq" aria-label={"Move up " + t.title} disabled={!i} onClick={() => shift(i, i - 1)}>
+                  <Icn icon={ArrowUp} size={16} />
+                </Btn>
+                <Btn
+                  className="sq"
+                  aria-label={"Move down " + t.title}
+                  disabled={i === pl.tracks.length - 1}
+                  onClick={() => shift(i, i + 1)}
+                >
+                  <Icn icon={ArrowDown} size={16} />
+                </Btn>
+                <Btn
+                  className="sq"
+                  aria-label={"Remove " + t.title + " from playlist"}
+                  onClick={() => drop(i)}
+                >
+                  <Icn icon={X} size={16} />
+                </Btn>
+              </TrackRow>
+            </li>
+          ))}
+        </ol>
+      )}
       {asking && (
         <Modal title={`Delete “${pl.name}”?`} onClose={() => setAsking(false)}>
           <p className="hint modal-sub">This can’t be undone. Likes, history and the queue stay as they are.</p>

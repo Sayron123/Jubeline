@@ -1,0 +1,111 @@
+import type { Ref } from "react";
+import { History, House, Library, MessageCircle, Pause, Play, Search, Settings, SkipBack, SkipForward, UserRound } from "lucide-react";
+import { MascotArt } from "@/features/mas/mas";
+import { mascotWidth, type MascotState } from "@/features/mas/prefs";
+import { useCfg } from "@/features/settings/provider";
+import type { Track } from "@/shared/lib/types";
+import { Icn } from "@/shared/ui";
+import { pageOf, type Page, type View } from "../../lib/phone";
+import Tool from "../tool";
+
+const TITLES: Record<Page, string> = { home: "Home", search: "Search", library: "Library", puff: "Puff", account: "Account" };
+export const titleOf = (view: View) => TITLES[pageOf(view)];
+
+const here = (yes: boolean) => (yes ? ("page" as const) : undefined);
+
+type TopProps = {
+  view: View;
+  onGo: (view: View) => void;
+  gear: Ref<HTMLButtonElement>;
+  settings: boolean;
+  onSettings: () => void;
+};
+
+/** The title of the page, with History, Account and Settings beside it. */
+export function TopBar({ view, onGo, gear, settings, onSettings }: TopProps) {
+  return (
+    <header className="ph-top">
+      <h1>{titleOf(view)}</h1>
+      <Tool name="History" icon={History} aria-current={here(view === "history")} onClick={() => onGo("history")} />
+      <Tool name="Account" icon={UserRound} aria-current={here(view === "account")} onClick={() => onGo("account")} />
+      <Tool name="Settings" icon={Settings} ref={gear} aria-expanded={settings} onClick={onSettings} />
+    </header>
+  );
+}
+
+const MAIN = [
+  ["home", "Home", House],
+  ["search", "Search", Search],
+  ["library", "Library", Library],
+] as const;
+
+type NavProps = {
+  view: View;
+  onGo: (view: View) => void;
+  onChat: () => void;
+  mood: MascotState;
+  /** The chat shows a large Puff already, so the button gets a plain icon. */
+  calm: boolean;
+};
+
+/** The main pages, and Puff's chat unless Puff is turned off in Settings. */
+export function BottomBar({ view, onGo, onChat, mood, calm }: NavProps) {
+  const {
+    cfg: { puff, mas },
+  } = useCfg();
+  const page = pageOf(view);
+  return (
+    <nav className="ph-nav" aria-label="Main">
+      {MAIN.map(([id, name, icon]) => (
+        <button key={id} type="button" aria-current={here(page === id)} onClick={() => onGo(id)}>
+          <span>
+            <Icn icon={icon} size={22} />
+          </span>
+          {name}
+        </button>
+      ))}
+      {puff && (
+        <button type="button" aria-label="Puff, chat" aria-current={here(page === "puff")} onClick={onChat}>
+          <span>
+            {mas.visible && !calm ? (
+              <i style={{ width: mascotWidth(mas.size, true) }}>
+                <MascotArt state={mood} />
+              </i>
+            ) : (
+              <Icn icon={MessageCircle} size={22} />
+            )}
+          </span>
+          Puff
+        </button>
+      )}
+    </nav>
+  );
+}
+
+type MiniProps = {
+  track: Track;
+  playing: boolean;
+  ready: boolean;
+  onOpen: () => void;
+  onPrev: () => void;
+  onToggle: () => void;
+  onNext: () => void;
+};
+
+/** The song on every page except Home. */
+export function MiniBar({ track, playing, ready, onOpen, onPrev, onToggle, onNext }: MiniProps) {
+  return (
+    <section className="ph-mini" aria-label="Now playing">
+      <button type="button" className="ph-mini-song" aria-label={`Open the player: ${track.title}`} onClick={onOpen}>
+        <img src={track.thumb} alt="" width={44} height={44} />
+        <span>
+          <strong>{track.title}</strong>
+          <small>{track.channel}</small>
+        </span>
+      </button>
+      <Tool name="Previous" icon={SkipBack} onClick={onPrev} />
+      <Tool name={playing ? "Pause" : "Start"} icon={playing ? Pause : Play} className="main-play" disabled={!ready} onClick={onToggle} />
+      <Tool name="Next" icon={SkipForward} onClick={onNext} />
+    </section>
+  );
+}

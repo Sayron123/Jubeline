@@ -1,0 +1,759 @@
+/* The phone layout (usePhone in shared/hooks/phone.ts). Top to bottom: title, video, page, small player, main buttons.
+   They are rows of one grid, so nothing can lie over the video. Only the page scrolls.
+
+   features/player/hooks/room.ts sets data-phone, --view, --view-top, --clear-top and --clear-left on <html>. */
+
+.desk.phone {
+  --pad: 16px;
+  position: fixed;
+  top: var(--view-top, 0px);
+  right: 0;
+  left: 0;
+  display: block;
+  height: var(--view, 100dvh);
+  min-height: 0;
+  padding: 0;
+  container: phone / size;
+}
+/* Glass, as on a PC: the tint, a light rim and a shine along the top. There is no blur, and none is missing: only
+   the still background lies behind it, and a soft gradient looks the same blurred. */
+.phone {
+  --shine: inset 0 1px 0 #ffffff3d, inset 0 0 0 1px var(--rim);
+  --gloss: linear-gradient(#ffffff1f, #ffffff05 55%, #ffffff0f);
+  --glow: color-mix(in srgb, var(--accent) 34%, var(--panel));
+}
+:root[data-theme="light"] .phone {
+  --shine: inset 0 1px 0 #fff, inset 0 0 0 1px var(--line);
+  --gloss: linear-gradient(#ffffff8c, #ffffff1f 55%, #ffffff4d);
+}
+html[data-phone],
+html[data-phone] body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.phone .widget {
+  display: grid;
+  grid-template: "top" auto "video" auto "page" minmax(0, 1fr) "ask" auto "mini" auto "nav" auto / minmax(0, 1fr);
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  max-height: none;
+  padding: env(safe-area-inset-top, 0px) 0 0;
+  overflow: hidden;
+  overflow: clip; /* or the browser could scroll the video away to show a field */
+}
+.phone .decks {
+  display: contents;
+}
+/* One sheet of glass from under the video to the bottom of the screen. The page and the bars lie on it. */
+.phone .widget::before {
+  content: "";
+  grid-area: page / 1 / nav / -1;
+  border-radius: 24px 24px 0 0;
+  background: var(--fill);
+  box-shadow: inset 0 1px 0 var(--rim), inset 0 14px 22px -18px #ffffff40;
+}
+.phone .tool {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.phone .btn,
+.phone .row input:not([type="checkbox"]),
+.phone .stack .acts .btn {
+  min-height: 44px;
+  font-size: 14px;
+}
+.phone .stack .acts .sq {
+  width: 44px;
+}
+.phone .row input:not([type="checkbox"]) {
+  font-size: 16px; /* a smaller size makes iPhones zoom in */
+}
+
+.phone :is(.row > .btn, .chat-btn, .ph-links a, .pref-rail .tab) {
+  min-width: 44px;
+}
+.phone :is(.chat-btn, .chat-form input, .pick-btn) {
+  min-height: 44px;
+}
+.phone .prefs input[type="range"] {
+  height: 32px;
+}
+.phone :is(.ph-top, .pref-rail, .ph-nav, .ph-chips) :focus-visible {
+  outline-offset: -3px; /* or the ring is cut off at the edge of the bar */
+}
+
+/* Title */
+.ph-top {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  padding: 4px 6px 4px var(--pad);
+}
+.ph-top h1 {
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.035em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ph-top .tool {
+  color: var(--text);
+}
+.ph-top .tool[aria-current] {
+  background: var(--gloss) var(--glow);
+  box-shadow: var(--shine);
+}
+
+/* Video: large on Home, docked on every other page. YouTube asks for at least 200 by 200 pixels. */
+.phone .deck {
+  grid-area: video;
+  display: block;
+  height: 200px;
+}
+.phone .deck[hidden] {
+  display: none;
+}
+.phone[data-page="home"] .deck {
+  height: max(200px, min(56.25vw, 45cqh));
+}
+.phone .cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.phone .sleeve {
+  border-radius: 0;
+}
+
+/* Page */
+.phone .stack {
+  grid-area: page;
+  height: auto;
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.phone .stack-body {
+  padding: 8px var(--pad) 20px;
+  overscroll-behavior: contain;
+  font-size: 14px;
+  outline: none;
+}
+.phone .stack-body.flush {
+  padding-bottom: 10px;
+}
+.phone .stack h2 {
+  margin: 4px 0 10px;
+}
+.phone .stack .list > li {
+  padding: 0;
+  background: none;
+  contain-intrinsic-block-size: auto 60px;
+}
+.phone .stack .list > li.cur {
+  outline: 0;
+  background: var(--gloss) var(--panel);
+  box-shadow: var(--shine);
+}
+.phone .track {
+  padding: 6px 0;
+}
+.song {
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+}
+.song-go {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 4px 6px 6px;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  text-align: left;
+}
+.song-go img {
+  flex: none;
+  width: 56px;
+  height: 42px;
+  border-radius: 8px;
+  background: var(--line);
+  object-fit: cover;
+}
+.song-go .info {
+  flex: 1;
+}
+.song-go .t,
+.phone .now-title .title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.3;
+  white-space: normal;
+}
+.song-more {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 6px;
+  padding: 2px 6px 8px;
+}
+.phone .discovery {
+  margin-inline: auto;
+}
+.phone .discovery button {
+  min-height: 44px;
+  padding-inline: 18px;
+}
+
+/* Home */
+.ph-now {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+.phone .now-title .meta {
+  flex: 1;
+  margin: 0;
+}
+.phone .now-title .title {
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+.phone .now-title .chan {
+  font-size: 14px;
+}
+.phone .now-tools {
+  gap: 0;
+  margin-right: -10px;
+}
+.phone .seek {
+  color: var(--muted);
+  font-size: 12px;
+}
+.phone .ph-now input[type="range"] {
+  height: 32px;
+}
+.phone .transport {
+  justify-content: space-between;
+  max-width: 380px;
+  width: 100%;
+  margin: 0 auto;
+}
+.phone .transport .tool {
+  width: 48px;
+  height: 48px;
+}
+.phone .transport .main-play {
+  width: 60px;
+  height: 60px;
+}
+.phone .level {
+  max-width: 380px;
+  width: 100%;
+  margin: 0 auto;
+}
+.phone .level {
+  gap: 4px;
+}
+.phone .level input[type="range"] {
+  flex: 1;
+}
+.phone .level span {
+  width: auto;
+  margin-left: 6px;
+  white-space: nowrap;
+}
+
+/* Library */
+.ph-chips {
+  display: flex;
+  gap: 8px;
+  margin: 0 calc(-1 * var(--pad)) 10px;
+  padding: 0 var(--pad);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ph-chips button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--gloss) var(--panel);
+  box-shadow: var(--shine);
+  font-size: 14px;
+  font-weight: 600;
+}
+.ph-chips button[aria-pressed="true"] {
+  background: var(--gloss) var(--glow);
+  box-shadow: inset 0 1px 0 #ffffff52, inset 0 0 0 1.5px var(--tint);
+}
+.ph-shelf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.ph-sort {
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  margin-right: auto;
+}
+.ph-sort select {
+  appearance: none;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 36px 0 16px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--gloss) var(--panel);
+  box-shadow: var(--shine);
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.ph-sort svg {
+  position: absolute;
+  right: 14px;
+  pointer-events: none;
+}
+.phone .ph-shelf > .tool {
+  background: var(--gloss) var(--panel);
+  box-shadow: var(--shine);
+  color: var(--text);
+}
+.ph-views {
+  display: flex;
+  flex: none;
+  border-radius: 99px;
+  background: var(--gloss) var(--panel);
+  box-shadow: var(--shine);
+}
+.phone .ph-views .tool[aria-pressed="true"] {
+  background: var(--glow);
+  color: var(--text);
+  box-shadow: inset 0 1px 0 #ffffff52, inset 0 0 0 1.5px var(--tint);
+}
+.ph-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(88px, 6em), 1fr));
+  gap: 16px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ph-tiles button {
+  display: grid;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  text-align: left;
+}
+.ph-tiles :is(strong, small) {
+  padding: 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ph-tiles strong {
+  margin-top: 7px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ph-tiles small {
+  color: var(--muted);
+  font-size: 12px;
+}
+/* Tinted glass, lit from two corners in the colors of Jubeline's logo and mascots. */
+.ph-art {
+  --a: #b4a4ff;
+  --b: #7f6bff;
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 12% 0, color-mix(in srgb, var(--a) 62%, transparent), transparent 68%),
+    radial-gradient(circle at 96% 108%, color-mix(in srgb, var(--b) 82%, transparent), transparent 74%),
+    var(--panel);
+  color: var(--text);
+}
+/* The rim and the shine lie over a cover, too. */
+.ph-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(158deg, #ffffff42, #ffffff0a 38%, transparent 60%);
+  box-shadow: var(--shine);
+}
+.ph-art.liked {
+  --a: #ffab9e;
+  --b: #ff5fa8;
+}
+.ph-art.history {
+  --a: #a682fb;
+  --b: #5a78ff;
+}
+.ph-art.queue {
+  --a: #80ded0;
+  --b: #3fa3e8;
+}
+.ph-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ph-tiles.as-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.as-list button {
+  grid-template: "art name" auto "art note" auto / 56px minmax(0, 1fr);
+  column-gap: 12px;
+  padding: 4px 0;
+}
+.as-list .ph-art {
+  grid-area: art;
+  border-radius: 12px;
+}
+.as-list .ph-art svg {
+  width: 24px;
+}
+.as-list strong {
+  align-self: end;
+  margin: 0;
+}
+/* Room at the end of the page, so the floating button never hides the last tile. */
+.phone .stack-body:has(.ph-new) {
+  padding-bottom: 80px;
+}
+.ph-new {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 20px 0 16px;
+  border: 0;
+  border-radius: 99px;
+  background: linear-gradient(#ffffff4d, transparent 55%) var(--accent);
+  box-shadow: inset 0 1px 0 #ffffff80, inset 0 0 0 1px #ffffff47;
+  color: var(--on-accent);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.ph-tiles + .hint {
+  margin-top: 16px;
+}
+@container phone (max-height: 600px) {
+  .ph-new {
+    right: 10px;
+    bottom: 6px;
+    min-height: 44px;
+    font-size: 14px;
+  }
+}
+
+/* Account */
+.ph-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.ph-links a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--muted);
+}
+
+/* The small player */
+.ph-mini {
+  grid-area: mini;
+  display: flex;
+  align-items: center;
+  margin: 4px 10px 6px;
+  padding: 5px 8px 5px 5px;
+  border-radius: 99px;
+  background: var(--gloss) color-mix(in srgb, var(--accent) 20%, var(--panel));
+  box-shadow: var(--shine);
+}
+.ph-mini-song {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: none;
+  text-align: left;
+}
+.ph-mini img {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.ph-mini-song span {
+  display: grid;
+  flex: 1;
+  line-height: 1.3;
+}
+.ph-mini :is(strong, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ph-mini strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+.ph-mini small {
+  font-size: 12px;
+}
+.phone .ph-mini .tool,
+.phone .ph-mini .tool:hover:enabled {
+  background: none;
+  color: inherit;
+}
+.phone .ph-mini .main-play,
+.phone .ph-mini .main-play:hover:enabled {
+  background: var(--text);
+  color: var(--solid);
+}
+.ph-mini :focus-visible {
+  outline-offset: -4px;
+}
+
+/* Main buttons */
+.ph-nav {
+  grid-area: nav;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding: 2px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+}
+.ph-nav button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 54px;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ph-nav span {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 30px;
+  border-radius: 99px;
+}
+/* The mascot, in place of an icon. It may stand a little taller than the pill behind it. */
+.ph-nav i {
+  display: block;
+  margin-block: -6px;
+  aspect-ratio: 1;
+}
+.ph-nav i > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ph-nav button[aria-current] {
+  color: var(--text);
+}
+.ph-nav button[aria-current] span {
+  background: var(--gloss) var(--glow);
+  box-shadow: var(--shine);
+}
+
+/* The question about a PC has its own row, so it never covers the video. */
+.phone .ask-pc {
+  grid-area: ask;
+  position: static;
+  width: auto;
+  max-height: 40cqh;
+  max-width: none;
+  margin: 4px 10px 6px;
+  overflow: auto;
+  box-shadow: none;
+}
+
+/* Pop-ups open under the video, or beside it on a phone held sideways, and above the keyboard. */
+html[data-phone] .dlg,
+html[data-phone] .modal.wide {
+  position: fixed;
+  top: calc(var(--view-top, 0px) + var(--clear-top, 0px));
+  right: 0;
+  bottom: calc(100% - var(--view-top, 0px) - var(--view, 100%));
+  left: var(--clear-left, 0px);
+  width: auto;
+  max-width: none;
+  height: fit-content;
+  max-height: calc(var(--view, 100dvh) - var(--clear-top, 0px));
+  margin: auto 0 0;
+  border-width: 1px 0 0;
+  border-radius: 22px 22px 0 0;
+}
+html[data-phone] .modal.wide {
+  top: calc(var(--view-top, 0px) + max(var(--clear-top, 0px), env(safe-area-inset-top, 0px)));
+  height: auto;
+  margin: 0;
+}
+html[data-phone] .dlg::backdrop {
+  top: calc(var(--view-top, 0px) + var(--clear-top, 0px));
+  left: var(--clear-left, 0px);
+}
+html[data-phone] .modal-body {
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+html[data-phone] .modal :is(.tool, .btn, .inp, .folder) {
+  min-width: 44px;
+  min-height: 44px;
+}
+html[data-phone] .modal .inp {
+  font-size: 16px;
+}
+.phone .prefs-scrim {
+  top: max(var(--clear-top, 0px), env(safe-area-inset-top, 0px));
+  left: var(--clear-left, 0px);
+  padding: 0;
+  border-radius: 0;
+  background: var(--solid);
+}
+.phone .prefs-scrim .prefs {
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.phone .pref-pane {
+  padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+}
+.phone .prefs .pref-rail {
+  padding: 6px 10px;
+  border-right: 0;
+  border-bottom: 1px solid var(--line);
+}
+.phone .pref-rail strong {
+  display: none;
+}
+.phone .prefs .pref-rail nav {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.phone .prefs .pref-rail .tab {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+}
+.phone .pref-top {
+  padding-block: 6px;
+}
+.phone .pref-top .btn {
+  min-width: 44px;
+}
+
+/* A short window: the keyboard is open, or two apps share the screen. */
+/* The chat keeps its text field in sight before its large Puff. */
+@container phone (max-height: 600px) {
+  .phone .chat-wrap:not([hidden]) {
+    min-height: 0;
+  }
+  .phone .chat-hero {
+    display: none;
+  }
+  .phone .chat.empty .chat-log {
+    flex: 1;
+    overflow: auto;
+  }
+}
+
+@container phone (max-height: 480px) {
+  .phone .ph-mini,
+  .phone .ask-pc {
+    display: none;
+  }
+  .phone .ph-nav button {
+    min-height: 46px;
+  }
+  /* While typing, the video and the field are what matters. */
+  .widget:has(:is(input:not([type="range"], [type="checkbox"]), textarea):focus) > :is(.ph-top, .ph-nav) {
+    display: none;
+  }
+}
+
+/* A phone held sideways: main buttons, video and page side by side, each as tall as the screen. */
+@container phone (min-width: 480px) and (max-height: 500px) {
+  .phone .widget {
+    grid-template:
+      "nav video top" auto
+      "nav video page" minmax(0, 1fr)
+      "nav video ask" auto
+      "nav video mini" auto / auto auto minmax(0, 1fr);
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  }
+  .phone .widget::before {
+    grid-area: 1 / 3 / -1 / -1;
+    border-radius: 0;
+    box-shadow: inset 1px 0 0 var(--rim);
+  }
+  .phone .widget .deck {
+    width: max(200px, 42cqw);
+    height: 100%;
+  }
+  .phone .widget .ph-mini {
+    display: flex;
+  }
+  .phone .widget .ph-nav {
+    display: grid;
+    grid-auto-flow: row;
+    align-content: center;
+    gap: 6px;
+    width: 72px;
+    padding: 4px;
+  }
+  .phone .modal-body {
+    padding-right: calc(16px + env(safe-area-inset-right, 0px));
+  }
+}
