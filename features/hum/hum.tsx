@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { AudioWaveform } from "lucide-react";
 import { authHeaders } from "@/features/auth/headers";
+import { inApp } from "@/features/player/hooks/float";
 import { BackStep } from "@/features/player/ui/back";
 import { openPcm } from "@/features/puff/audio";
 import { stopSpeaking } from "@/features/puff/local";
@@ -116,9 +117,10 @@ export function useHum(player: Pick<HumDeps, "hold" | "resume" | "notify">): Hum
     });
   });
   const watch = useCallback(() => {
-    const shown = () => hum.seen(!document.hidden);
+    const shown = () => hum.seen(!document.hidden && inApp());
     const gone = () => hum.leave();
-    // The desktop app says when its window is minimized, which may not set document.hidden.
+    // The desktop app says when its window is minimized, and the Android app when it floats. Neither has to set
+    // document.hidden.
     const minimized = (ev: Event) => hum.seen((ev as CustomEvent<unknown>).detail !== true);
     document.addEventListener("visibilitychange", shown);
     window.addEventListener("pagehide", gone);

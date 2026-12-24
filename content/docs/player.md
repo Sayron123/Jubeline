@@ -87,6 +87,14 @@ YouTube's rules say a video must be on screen while it plays, so the desktop app
 
 The desktop window's buttons work like any other app: minimize, maximize or restore, and close. Double-click the top bar to maximize or restore. On Windows, Puff sits half above the player, with your desktop showing around it; you can click whatever is beside Puff. When the window is maximized, Puff moves into the top bar.
 
+### Android app
+
+Go to the home screen or another app while a song plays, and the video goes on in a small floating window. This needs Android 11 or later. Tap the window for previous, play or pause and next, pinch it to make it larger, and open it again to get back to the page you were on.
+
+The song pauses when nobody can see the video: when you close the window, push it off the edge of the screen, turn the screen off, or use a phone without the floating window. It also ends a recording or a voice chat, so the microphone is never on in the window.
+
+The notification shows the song and the same buttons. After the song paused because the video was out of sight, a button in it opens Jubeline first. If you don't want the floating window, turn off picture-in-picture for Jubeline in your phone's settings.
+
 ## Can't play a video?
 
 Check your connection and try the play button inside YouTube. Some videos block embedding or have regional restrictions. Choose another result if playback is unavailable.

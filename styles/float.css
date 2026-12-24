@@ -1,0 +1,51 @@
+/* The Android app's floating window (features/player/hooks/float.ts sets data-float on <html>). Only the video shows, and
+   it fills the window. The page behind it keeps the size it had, so its layout and scroll positions stay as they were. */
+html[data-float],
+html[data-float] body {
+  overflow: hidden;
+  background: #000;
+}
+/* The browser shows an open pop-up whatever the page behind it says. */
+html[data-float] :is(body, dialog, .ph-grip) {
+  visibility: hidden !important;
+}
+html[data-float] dialog::backdrop {
+  display: none;
+}
+html[data-float] .desk:is(.phone, .web) {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: var(--kept-page-width);
+  height: var(--kept-page-height);
+}
+/* Holds the video's place on the page. */
+html[data-float] .decks::before {
+  content: "";
+  grid-area: video;
+  width: var(--kept-deck-width);
+  height: var(--kept-deck-height);
+}
+html[data-float] .desk .widget .deck {
+  visibility: visible;
+  position: fixed;
+  z-index: 2;
+  inset: 0 auto auto 0;
+  display: block;
+  width: 100vw;
+  height: 100dvh;
+  padding: 0;
+  border-radius: 0;
+  background: #000;
+  transform: none !important;
+  transition: none !important;
+}
+html[data-float] .deck > :not(.screen, .cover) {
+  display: none;
+}
+html[data-float] .deck > :is(.screen, .cover) {
+  height: 100%;
+  border-radius: 0;
+}
+html[data-float] .deck > .cover {
+  object-fit: contain;
+}

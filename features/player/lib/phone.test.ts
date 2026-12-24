@@ -49,6 +49,8 @@ test("a song waits while the video has no room, and only then", () => {
   assert.deepEqual(onRoom(false, { sounding: false, held: false }), { step: "none", held: false });
   assert.deepEqual(onRoom(true, { sounding: false, held: false }), { step: "none", held: false }, "paused by the person");
   assert.deepEqual(onRoom(false, { sounding: true, held: true }), { step: "pause", held: true }, "started again meanwhile");
+  assert.deepEqual(onRoom(false, { sounding: true, held: false, floating: true }), { step: "pause", held: true });
+  assert.deepEqual(onRoom(true, { sounding: false, held: true, floating: true }), { step: "none", held: true }, "no flicker");
 });
 
 test("the library remembers how it is shown and survives bad data", () => {

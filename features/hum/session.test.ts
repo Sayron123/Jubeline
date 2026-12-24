@@ -116,6 +116,33 @@ test("cancel at every step closes the microphone and brings the music back", asy
   assert.deepEqual([hum.get().at, signal.aborted, log.stopped], ["off", true, 2]);
 });
 
+test("in the Android app's window or out of sight the microphone goes off, and forgotten music stays off", async () => {
+  let open!: (m: { stop: () => void }) => void;
+  for (const forgotten of [false, true]) {
+    const { hum, log, music, sing, taken } = setup();
+    hum.start();
+    await tick();
+    sing(2);
+    if (forgotten) hum.forget();
+    hum.seen(false);
+    assert.deepEqual([hum.get().at, log.stopped, music.on, taken()], ["off", 1, false, false]);
+    hum.seen(true);
+    assert.equal(music.on, !forgotten);
+
+    // The same while the question about the microphone is still open.
+    const late = setup({ mic: () => new Promise((r) => (open = r)) });
+    let stopped = 0;
+    late.hum.start();
+    if (forgotten) late.hum.forget();
+    late.hum.seen(false);
+    open({ stop: () => void stopped++ });
+    await tick();
+    assert.deepEqual([late.hum.get().at, stopped, late.music.on, late.taken()], ["off", 1, false, false]);
+    late.hum.seen(true);
+    assert.equal(late.music.on, !forgotten);
+  }
+});
+
 test("music that was not playing stays off, and music that starts meanwhile waits", async () => {
   const { hum, music } = setup({ playing: false });
   assert.equal(hum.mustWait(), false);

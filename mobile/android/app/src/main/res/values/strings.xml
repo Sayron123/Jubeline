@@ -4,4 +4,11 @@
     <string name="title_activity_main">Jubeline</string>
     <string name="package_name">com.sayron123.jubeline</string>
     <string name="custom_url_scheme">com.sayron123.jubeline</string>
+    <!-- The music notification (SongNote.java). -->
+    <string name="song_channel">Music</string>
+    <string name="song_paused">Paused · %1$s</string>
+    <string name="song_prev">Previous</string>
+    <string name="song_play">Play</string>
+    <string name="song_pause">Pause</string>
+    <string name="song_next">Next</string>
 </resources>

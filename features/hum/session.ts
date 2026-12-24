@@ -204,6 +204,8 @@ export function makeHum(d: HumDeps) {
       held = true;
       return true;
     },
+    /** The music stays paused, also after the microphone is closed. */
+    forget: () => void (held = false),
     /** The player is gone, so there is nothing to give back. */
     dispose() {
       held = false;
