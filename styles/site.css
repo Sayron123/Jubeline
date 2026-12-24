@@ -23,15 +23,15 @@
 }
 .site h1 {
   font-size: clamp(40px, 5vw, 64px);
-  font-weight: 680;
+  font-weight: 780;
 }
 .site h2 {
   font-size: clamp(28px, 3vw, 38px);
-  font-weight: 620;
+  font-weight: 730;
 }
 .site h3 {
   font-size: 21px;
-  font-weight: 630;
+  font-weight: 720;
   letter-spacing: -0.03em;
 }
 .site p {
@@ -194,7 +194,7 @@
 }
 .site-intro h1 {
   font-size: clamp(43px, 6.1vw, 80px);
-  font-weight: 640;
+  font-weight: 800;
   letter-spacing: -0.06em;
 }
 .site-intro h1 span {
@@ -825,7 +825,7 @@
   color: var(--muted);
 }
 .site-prose :is(strong, b) {
-  font-weight: 620;
+  font-weight: 750;
   color: var(--text);
 }
 .site-prose :is(ul, ol) {

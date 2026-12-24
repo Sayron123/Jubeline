@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import type { Metadata, Viewport } from "next";
 import RegisterSW from "@/features/install/sw";
+import "@fontsource-variable/nunito";
 import "@fontsource-variable/inter";
 import "./globals.css";
 import "@/styles/tokens.css";

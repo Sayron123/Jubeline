@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import "@fontsource-variable/nunito";
 import "@fontsource-variable/inter";
 import "@/app/globals.css";
 import "@/styles/tokens.css";
