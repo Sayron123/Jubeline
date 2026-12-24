@@ -28,7 +28,6 @@ import { usePcs, useRemoteHost } from "@/features/remote/host";
 import { useSync } from "@/features/plist/use-sync";
 import type { MascotState } from "@/features/mas/prefs";
 import { away, useAway } from "../hooks/away";
-import { useFrame } from "../hooks/frame";
 import { useRoom } from "../hooks/room";
 import { useSheet } from "./phone/sheet";
 import { Grip } from "./phone/grip";
@@ -40,7 +39,7 @@ import { duckedVolume } from "@/features/puff/live";
 import Picker from "@/features/plist/picker";
 import PrefPanel from "@/features/settings/panel";
 import { useCfg } from "@/features/settings/provider";
-import { useDesktop } from "@/features/dev/bridge";
+import { invoke, useDesktop } from "@/features/dev/bridge";
 import { grab, shrink, toggleMaximize, useWindowState } from "@/features/dev/window";
 import { popOut, shapeTo, TopEdge } from "@/features/dev/shape";
 import { Icn, Slider } from "@/shared/ui";
@@ -76,8 +75,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import "@/styles/player.css";
-import "@/styles/mini.css";
 import "@/styles/phone.css";
+import "@/styles/web.css";
+import "@/styles/mini.css";
 import { Link } from "@/shared/nav";
 import AccountPanel from "@/features/auth/account";
 import InstallButton from "@/features/install/btn";
@@ -88,6 +88,7 @@ import PhoneLibrary, { Chips, type Opened } from "./phone/library";
 import { back, BackPages, BackStep } from "./back";
 import Seek from "./seek";
 import Tool from "./tool";
+import { NowPanel, PlayBar, Sidebar } from "./web";
 import PuffChat from "@/features/puff/chat";
 import type { Page as InfoPage } from "@/features/info/popup";
 import { UpdateNote } from "@/features/update/update";
@@ -125,13 +126,14 @@ export default function Player() {
 
 function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const id = auth.usr?.id;
-  const frame = useFrame();
   const [prefs, setPrefs] = useState(false);
   const [info, setInfo] = useState<InfoPage | null>(null);
   const gear = useRef<HTMLButtonElement>(null);
   const { cfg } = useCfg();
   const native = useDesktop();
   const phone = usePhone();
+  // The three layouts: the phone's, the desktop app's window, and the website's page on a PC or tablet.
+  const web = !phone && !native;
   const { maximized, mini: shrunk } = useWindowState();
   const [started, setStarted] = useState(false);
   const prevVol = useRef(80);
@@ -487,13 +489,15 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     return true;
   };
 
-  /** Shows a page or a tab. A phone's page starts at its top, and takes the focus when the pressed button is gone. */
+  /** Shows a page or a tab. It starts at its top, and takes the focus when the pressed button is gone. */
   const go = (to: View) => {
     setView(to);
-    if (!phone) return;
+    if (native) return;
+    // On the website Settings is a page like the others. On a phone it lies on top and closes by itself.
+    if (web) setPrefs(false);
     const body = stack.current?.querySelector<HTMLElement>(".stack-body");
     body?.scrollTo(0, 0);
-    if (to !== view) {
+    if (phone && to !== view) {
       sheet.reset();
       // The new page comes in from below, so nothing passes over the video. `translate` adds to the sheet's place.
       if (!still) body?.animate([{ opacity: 0.2, translate: "0 14px" }, { opacity: 1, translate: "0 0" }], { duration: 200, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
@@ -745,7 +749,6 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const openChat = () => {
     if (!cfg.puff) return;
     setNotice("");
-    frame.restore();
     if (shrunk) shrink(false);
     go("puff");
     // On a phone the keyboard would cover half the chat before anything is read.
@@ -800,64 +803,87 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       />
     </>
   );
-  /** The song and its controls. They sit under the video on a PC, and at the top of Home on a phone. */
+  /** The song, with its buttons. */
+  const nowTitle = (
+    <div className="now-title">
+      <div className="meta">
+        <strong className="title" title={track?.title}>
+          {track?.title ?? "Nothing playing"}
+        </strong>
+        <span className="chan">{track?.channel ?? "Search for a song or ask Puff"}</span>
+      </div>
+      <div className="now-tools">
+        {!phone && looksTools}
+        {track && (
+          <>
+            <Tool name="Share: copy YouTube link" icon={Share2} onClick={() => void share(track)} />
+            <Tool
+              name={liked ? "Unlike" : "Like"}
+              icon={ThumbsUp}
+              className="like"
+              aria-pressed={liked}
+              onClick={() => toggleLike(track)}
+            />
+          </>
+        )}
+      </div>
+    </div>
+  );
+  const seek = <Seek clock={clock} off={!track} onSeek={seekTo} />;
+  const transport = (
+    <div className="transport">
+      <Tool name="Shuffle" icon={Shuffle} aria-pressed={shf} onClick={shuffleQ} />
+      <Tool name="Previous" icon={SkipBack} disabled={!track} onClick={goPrev} />
+      <Tool
+        name={playing ? "Pause" : "Start"}
+        icon={playing ? Pause : Play}
+        className="main-play"
+        disabled={!ready || !q.length}
+        onClick={togglePlay}
+      />
+      <Tool name="Next" icon={SkipForward} disabled={!q.length} onClick={next} />
+      <Tool
+        name={"Repeat " + rep}
+        icon={rep === "one" ? Repeat1 : Repeat}
+        aria-pressed={rep !== "off"}
+        onClick={cycle}
+      />
+    </div>
+  );
+  const level = (
+    <div className="level">
+      <Tool name={vol ? "Mute" : "Unmute"} icon={vol ? Volume2 : VolumeX} onClick={mute} />
+      <Slider
+        aria-label="Volume"
+        min={0}
+        max={100}
+        value={vol}
+        onChange={(ev) => setVol(Number(ev.target.value))}
+      />
+      <span>{vol}%</span>
+      {phone && looksTools}
+    </div>
+  );
+  /** All of them in one column: under the video in the desktop app, and at the top of Home on a phone. */
   const now = (
     <>
-      <div className="now-title">
-        <div className="meta">
-          <strong className="title" title={track?.title}>
-            {track?.title ?? "Nothing playing"}
-          </strong>
-          <span className="chan">{track?.channel ?? "Search for a song or ask Puff"}</span>
-        </div>
-        <div className="now-tools">
-          {!phone && looksTools}
-          {track && (
-            <>
-              <Tool name="Share: copy YouTube link" icon={Share2} onClick={() => void share(track)} />
-              <Tool
-                name={liked ? "Unlike" : "Like"}
-                icon={ThumbsUp}
-                className="like"
-                aria-pressed={liked}
-                onClick={() => toggleLike(track)}
-              />
-            </>
-          )}
-        </div>
-      </div>
-      <Seek clock={clock} off={!track} onSeek={seekTo} />
-      <div className="transport">
-        <Tool name="Shuffle" icon={Shuffle} aria-pressed={shf} onClick={shuffleQ} />
-        <Tool name="Previous" icon={SkipBack} disabled={!track} onClick={goPrev} />
-        <Tool
-          name={playing ? "Pause" : "Start"}
-          icon={playing ? Pause : Play}
-          className="main-play"
-          disabled={!ready || !q.length}
-          onClick={togglePlay}
-        />
-        <Tool name="Next" icon={SkipForward} disabled={!q.length} onClick={next} />
-        <Tool
-          name={"Repeat " + rep}
-          icon={rep === "one" ? Repeat1 : Repeat}
-          aria-pressed={rep !== "off"}
-          onClick={cycle}
-        />
-      </div>
-      <div className="level">
-        <Tool name={vol ? "Mute" : "Unmute"} icon={vol ? Volume2 : VolumeX} onClick={mute} />
-        <Slider
-          aria-label="Volume"
-          min={0}
-          max={100}
-          value={vol}
-          onChange={(ev) => setVol(Number(ev.target.value))}
-        />
-        <span>{vol}%</span>
-        {phone && looksTools}
-      </div>
+      {nowTitle}
+      {seek}
+      {transport}
+      {level}
     </>
+  );
+  const miniButton = native ? (
+    <Tool name="Mini player" icon={PictureInPicture2} onClick={() => shrink(true)} />
+  ) : (
+    mini.supported && (
+      <Tool
+        name={mini.isOpen ? "Close mini player" : "Pop out mini player"}
+        icon={PictureInPicture2}
+        aria-pressed={mini.isOpen}
+        onClick={mini.isOpen ? mini.close : () => void mini.open()}
+      />
+    )
   );
   const links = (["docs", "privacy", "terms"] as const).map((to) => (
     <Link
@@ -899,37 +925,28 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const shaped = native && popOut();
   const cut = shaped && !maximized;
   const lift = cut && cfg.mas.visible && cfg.puff;
-  // The small player: on the website a corner of the page (useFrame), in the desktop app the whole window,
-  // shrunk by Rust (desktop/src-tauri/src/shrink.rs). Only classes change, so the YouTube player stays put.
-  const small = (frame.mini && !phone) || shrunk;
+  // The desktop app's small player: the whole window, shrunk by Rust (desktop/src-tauri/src/shrink.rs). Only
+  // classes change, so the YouTube player stays put.
+  const small = shrunk;
+  const mood = chatState ?? (playing ? "listening" : "idle");
+  const asPage = web && prefs;
+  const news = notice && (
+    <p className="notice" role="status">
+      {notice}
+    </p>
+  );
   return (
     <main
-      ref={shaped ? shapeTo : phone ? room.fit : undefined}
+      ref={shaped ? shapeTo : phone ? room.fit : web ? room.watch : undefined}
       data-page={phone ? pageOf(view) : undefined}
       data-still={(phone && still) || undefined}
-      className={"desk" + (phone ? " phone" : "") + (native ? " native" : "") + (cut ? " cut" : "") + (lift ? " lift" : "")}
+      className={"desk" + (phone ? " phone" : "") + (web ? " web" : "") + (native ? " native" : "") + (cut ? " cut" : "") + (lift ? " lift" : "")}
     >
       <div
-        ref={frame.ref}
-        style={phone ? undefined : frame.style}
-        className={phone ? "widget" : small ? "widget glass compact" : "widget glass"}
+        className={!native ? "widget" : small ? "widget glass compact" : "widget glass"}
       >
         {cut && <TopEdge />}
         <BackPages phone={phone} view={view} onView={go} />
-        {!small && !native && !phone && (
-          <button
-            type="button"
-            className="resize"
-            title="Drag or use arrow keys to resize. Double-click to reset."
-            aria-label="Resize player or reset size"
-            onKeyDown={frame.resizeKey}
-            onDoubleClick={frame.reset}
-            onPointerDown={(ev) => frame.drag(ev, true)}
-            onClick={(ev) => {
-              if (!ev.detail) frame.reset();
-            }}
-          />
-        )}
         {/* The window itself is not a prop: React's development build reads every prop, and reading a window that
             leads to YouTube's frame throws. */}
         {mini.win &&
@@ -954,12 +971,22 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
           )}
         {phone ? (
           <TopBar view={view} onGo={open} gear={gear} settings={prefs} onSettings={() => setPrefs(!prefs)} />
+        ) : web ? (
+          <Sidebar
+            tabs={tabs.filter(([id]) => id !== "puff" && id !== "account")}
+            at={prefs ? "settings" : tabOf(view)}
+            onGo={open}
+            onChat={openChat}
+            onSettings={() => (prefs ? closePrefs() : setPrefs(true))}
+            gear={gear}
+            mood={mood}
+            calm={!prefs && view === "puff" && !chatStarted}
+            links={links}
+          />
         ) : (
           <header
             className="bar"
-            onPointerDown={native ? undefined : (ev) => frame.drag(ev)}
-            onMouseDown={native ? (ev) => grab(ev, !small) : undefined}
-            onDoubleClick={native ? undefined : frame.reset}
+            onMouseDown={(ev) => grab(ev, !small)}
           >
             <Link href="/" aria-label="Jubeline home">
               <Brand />
@@ -967,37 +994,30 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             <Mascot
               open={openChat}
               hidden={tab === "puff" && !chatStarted}
-              state={chatState ?? (playing ? "listening" : "idle")}
+              state={mood}
             />
             <div className="window-actions">
-              {small && native ? (
-                <>
-                  <Tool name="Open the full player" icon={Maximize2} onClick={() => shrink(false)} />
-                  <Tool name="Close" icon={X} onClick={() => frame.hide("close")} />
-                </>
-              ) : small ? (
-                <Tool name="Restore player" icon={Maximize2} onClick={frame.restore} />
+              {small ? (
+                <Tool name="Open the full player" icon={Maximize2} onClick={() => shrink(false)} />
               ) : (
                 <>
-                  <Tool name="Minimize" icon={Minus} onClick={native ? away.minimize : () => frame.hide("minimize")} />
-                  {native && (
-                    <Tool
-                      name={maximized ? "Restore" : "Maximize"}
-                      icon={maximized ? Copy : Square}
-                      className="max"
-                      onClick={toggleMaximize}
-                    />
-                  )}
-                  <Tool name="Close" icon={X} onClick={() => frame.hide("close")} />
+                  <Tool name="Minimize" icon={Minus} onClick={away.minimize} />
+                  <Tool
+                    name={maximized ? "Restore" : "Maximize"}
+                    icon={maximized ? Copy : Square}
+                    className="max"
+                    onClick={toggleMaximize}
+                  />
                 </>
               )}
+              <Tool name="Close" icon={X} onClick={() => void invoke("close")} />
             </div>
           </header>
         )}
         <div className="decks">
-          <section className="deck" aria-label={phone ? "Video" : "Player"} hidden={phone && !parts.video}>
+          <section className="deck" aria-label={native ? "Player" : "Video"} hidden={phone && !parts.video}>
             {/* The only place the video is ever drawn. YouTube's frame starts the song over when it moves to another
-                parent, so both layouts, and every page of the phone, only change its size and place with CSS. */}
+                parent, so all layouts, and every page of the phone, only change its size and place with CSS. */}
             {started ? (
               <div className="screen" ref={stageRef} />
             ) : phone && track ? (
@@ -1007,10 +1027,17 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 <img src="/mascots/chill.webp" alt="" />
               </div>
             )}
-            {!phone && now}
+            {native && now}
           </section>
-          <section className="stack" ref={stack} aria-label={phone ? titleOf(view) : "Library"} hidden={small}>
-            {!phone && (
+          <section className="stack" ref={stack} aria-label={phone ? titleOf(view) : asPage ? "Settings" : web ? title : "Library"} hidden={small}>
+            {web && (
+              <div className="web-news">
+                {news}
+                {ask}
+              </div>
+            )}
+            {asPage && <PrefPanel page beforeLeave={sync.flush} onClose={closePrefs} />}
+            {native && (
               <nav aria-label="Library views">
                 {tabs.filter(([id]) => cfg.puff || id !== "puff").map(([id, name, icon]) => (
                   <Tool
@@ -1023,17 +1050,13 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 ))}
               </nav>
             )}
-            <div ref={phone ? sheet.fit : undefined} className={tab === "puff" ? "stack-body flush" : "stack-body"} tabIndex={phone ? -1 : undefined}>
+            <div ref={phone ? sheet.fit : undefined} className={tab === "puff" ? "stack-body flush" : "stack-body"} tabIndex={native ? undefined : -1} hidden={asPage}>
               {/* Hidden by styles/phone.css where there is one position only. */}
               {phone && tab === "home" && <Grip sheet={sheet} />}
               <div className="ph-news">
                 <UpdateNote />
                 {!phone && heading}
-                {notice && (
-                  <p className="notice" role="status">
-                    {notice}
-                  </p>
-                )}
+                {!web && news}
               </div>
               {tab === "home" && <section className="ph-now" aria-label="Player">{now}</section>}
               {phone && pageOf(view) === "library" && !(opened.open && isShelf) && <Chips view={view} onGo={open} />}
@@ -1044,7 +1067,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 <PuffChat
                   getContext={puffContext}
                   onActions={runActions}
-                  mood={chatState ?? (playing ? "listening" : "idle")}
+                  mood={mood}
                   onState={setChatState}
                   onStarted={setChatStarted}
                   savePlaylist={(d) => {
@@ -1052,7 +1075,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                     setPlaylists((all) => [...all, r.made]);
                     return r.made.name;
                   }}
-                  open={tab === "puff" && !small}
+                  open={tab === "puff" && !small && !asPage}
                   duck={(on) => {
                     ducked.current = on;
                     playerRef.current?.setVolume(duckedVolume(live.current.volume, on));
@@ -1087,9 +1110,9 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                   <InstallButton />
                 </div>
               )}
-              {phone && tab === "account" && (
+              {!native && tab === "account" && (
                 <footer className="ph-links">
-                  <Link href="/">About Jubeline</Link>
+                  {phone && <Link href="/">About Jubeline</Link>}
                   {links}
                 </footer>
               )}
@@ -1338,21 +1361,10 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 />
               )}
             </div>
-            {!phone && (
+            {native && (
               <footer className="player-foot">
                 {links}
-                {native ? (
-                  <Tool name="Mini player" icon={PictureInPicture2} onClick={() => shrink(true)} />
-                ) : (
-                  mini.supported && (
-                    <Tool
-                      name={mini.isOpen ? "Close mini player" : "Pop out mini player"}
-                      icon={PictureInPicture2}
-                      aria-pressed={mini.isOpen}
-                      onClick={mini.isOpen ? mini.close : () => void mini.open()}
-                    />
-                  )
-                )}
+                {miniButton}
                 <button
                   className="tool gear"
                   type="button"
@@ -1367,6 +1379,14 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             )}
           </section>
         </div>
+        {web && (
+          <>
+            <NowPanel queue={q} cur={cur} shuffle={shf} ready={ready} onStart={playIndex} onQueue={() => open("queue")}>
+              {nowTitle}
+            </NowPanel>
+            <PlayBar track={track} transport={transport} seek={seek} level={level} mini={miniButton} />
+          </>
+        )}
         {phone && ask}
         {phone && track && parts.mini && (
           <MiniBar
@@ -1384,7 +1404,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             view={view}
             onGo={open}
             onChat={openChat}
-            mood={chatState ?? (playing ? "listening" : "idle")}
+            mood={mood}
             calm={view === "puff" && !chatStarted}
           />
         )}
@@ -1395,7 +1415,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             />
           </Suspense>
         )}
-        {prefs && (
+        {prefs && !web && (
           <div
             className="prefs-scrim"
             onPointerDown={(ev) => {
@@ -1407,7 +1427,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
           </div>
         )}
       </div>
-      {!small && !phone && ask}
+      {native && !small && ask}
     </main>
   );
 }

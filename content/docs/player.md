@@ -2,6 +2,19 @@
 
 [Open the player](/player) and enter a song or artist in search. You can also paste a YouTube video link or a public playlist URL. Playlist imports read up to 200 items and skip entries marked private or deleted.
 
+## On a computer
+
+In a browser, the player fills the whole window:
+
+- The **sidebar** on the left opens Search, Queue, Playlists, Likes, History and Puff. Account, Settings, Docs, Privacy and Terms are at its bottom.
+- The **middle** shows what you picked. Settings opens here too, so the video stays in sight.
+- The **video** is on the right, with the song's name, its buttons and what is next in the queue. Press a song there to start it.
+- The **player bar** at the bottom has the song, the playing buttons, the progress bar, the volume and the mini player.
+
+In a narrower window the sidebar shows only icons; point at one to see its name. Docs, Privacy and Terms are then at the end of Account. In a tall, narrow window the video moves above the page. The song keeps playing while you resize the window. If the window gets too small for the video, the song pauses and goes on when the video fits again.
+
+The desktop app has its own window with the same views as tabs.
+
 ## On a phone
 
 On a phone, the player fills the screen. The bar at the bottom has four pages:
@@ -43,7 +56,7 @@ When paused, YouTube may still show the title and one suggestion inside the vide
 
 ## Mini player
 
-On the web on a computer, the minimize and close buttons switch to a smaller player. Where available, **Pop out mini player** opens separate controls using Document Picture-in-Picture. Keep the main tab open for the video.
+On the web on a computer, **Pop out mini player** at the right end of the player bar opens a small window that stays on top. It needs a browser with Document Picture-in-Picture, such as Chrome or Edge. It shows the song's picture, Like and the controls. The video stays in the tab, so keep that tab open. Make the window larger or smaller as you like: when it is low, the picture gets small, then the volume goes, and at last only the song and the main buttons are left. It follows your theme and colors.
 
 On desktop, **Mini player** shrinks the window to a small player that stays on top of other apps, with the video, the song and its buttons. The song keeps playing. It starts in the bottom right corner; move it anywhere and it goes back there next time, until you quit Jubeline. **Open the full player** brings back the window's size and place, and its own always-on-top setting. If you quit while it is small, Jubeline opens as the full player next time.
 

@@ -1,6 +1,6 @@
 # Start
 
-[Open the player](/player) to listen as a guest. Jubeline plays YouTube videos in a compact window and keeps your queue on this device.
+[Open the player](/player) to listen as a guest. Jubeline plays YouTube videos next to your queue and keeps your queue on this device.
 
 ## Start a song
 

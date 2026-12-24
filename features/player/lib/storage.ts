@@ -30,6 +30,8 @@ const isTrack = (t: unknown): t is Track =>
 
 export function load(id?: string): Saved {
   try {
+    // Where the website's player used to float on the page, up to 0.6.0.
+    localStorage.removeItem("jubeline:frame");
     const owner = localStorage.getItem("jubeline:sync-owner");
     if (owner) {
       const old = localStorage.getItem(KEY);
