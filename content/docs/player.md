@@ -11,7 +11,7 @@ On a phone, the player fills the screen. The bar at the bottom has four pages:
 - **Library** has your liked songs, history, queue and playlists. Show them as tiles or as a list, sort them, or find one by name. **New playlist** adds one.
 - **Puff** opens the chat. The button is gone when Puff is turned off in Settings.
 
-History, Account and Settings are at the top right. Docs, Privacy and Terms are at the end of Account.
+History, Account and Settings are at the top right. Docs, Privacy and Terms are at the end of Account. Your phone’s Back button or gesture closes a pop-up or an open playlist first, then goes to the page before, and leaves Jubeline from Home.
 
 While a song is loaded, the video stays at the top of every page, because YouTube's rules say it must be on screen while it plays. A small bar above the page buttons has the song's name and its buttons. Press the name to go back to Home. If the keyboard leaves too little room for the video, the song pauses and goes on when the video fits again.
 

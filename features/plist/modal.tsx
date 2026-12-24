@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { Dlg, Icn } from "@/shared/ui";
+import { BackStep } from "@/features/player/ui/back";
 
 /** Outside the component, so the ref stays the same and the dialog opens once. Closing gives focus back. */
 function show(el: HTMLDialogElement | null) {
@@ -36,6 +37,7 @@ export default function Modal({
         if (ev.target === ev.currentTarget) onClose();
       }}
     >
+      <BackStep onBack={onClose} />
       <div className="modal-body">
         <header>
           <h3 id={id}>{title}</h3>
