@@ -19,7 +19,7 @@ import { buildState, type RemoteCmd } from "@/features/remote/protocol";
 import { move, nextIndex, prevIndex, removeAt, soonIndex } from "@/features/queue/queue";
 import { PhoneSong, PhoneSortable, Songs } from "@/features/queue/phone-row";
 import { SongActs, TrackRow, type SongActions } from "@/features/queue/row";
-import { Finder, SearchForm, useSearch } from "@/features/queue/search";
+import { Finder, SearchForm, Seeking, useSearch } from "@/features/queue/search";
 import { EMPTY, load, save } from "@/features/player/lib/storage";
 import type { HistoryItem, Like, Plist, RepeatMode, Track } from "@/shared/lib/types";
 import { useAuth } from "@/features/auth/auth";
@@ -33,6 +33,7 @@ import { full, useFull } from "../hooks/full";
 import { useRoom } from "../hooks/room";
 import { useSheet } from "./phone/sheet";
 import { Grip } from "./phone/grip";
+import { useBar } from "./phone/tuck";
 import { useShortcuts } from "../hooks/shortcuts";
 import { useTaskbar } from "../hooks/taskbar";
 import { phoneVolume, usePhoneVolume } from "../hooks/volume";
@@ -203,6 +204,8 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const [view, setView] = useState<View>(() => (phone ? back.page() : "home"));
   // Home on a phone: the sheet of controls. It keeps its own position, so moving it renders nothing here.
   const sheet = useSheet(room.check);
+  // The other pages: the bar with the song, which swipes hide. A new page, a new song and an error bring it back.
+  const bar = useBar();
   // Only the device's own setting. Animated background is locked on phones, so it could not be turned back on there.
   const still = useReducedMotion();
   // What is on screen: a PC has no Home and no library overview, so it shows the tab that fits.
@@ -211,7 +214,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState<Track[] | null>(null);
   const find = useSearch(setNotice);
-  const { found, busy, remaining } = find;
+  const { found, seeking, remaining } = find;
   const [chatState, setChatState] = useState<MascotState | null>(null);
   const [chatStarted, setChatStarted] = useState(false);
 
@@ -283,6 +286,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     }
     if (list) history.current = [];
     soon.current = soon.current.filter((t) => t !== track);
+    bar.show();
     setCur(i);
     setNotice("");
     pickUp.current = null;
@@ -293,7 +297,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     away.play();
     setStarted(true);
     startSong(p, track.id);
-  }, []);
+  }, [bar]);
 
   /** Takes the player away, as at the end of the queue: the page shows the cover art until a song starts. */
   const unload = useCallback(() => {
@@ -403,6 +407,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             },
             onError: (e) => {
               loading.current = false;
+              bar.show();
               if (!SKIP_ERRORS.includes(e.data)) {
                 setNotice("YouTube couldn’t start this video. Try another song or check your connection.");
                 return;
@@ -415,6 +420,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
         });
       })
       .catch((err: Error) => {
+        bar.show();
         setNotice(err.message);
         setStarted(false);
         setReady(true);
@@ -426,7 +432,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       holder?.remove();
       playerRef.current = null;
     };
-  }, [goNext, started, captions, controls, room, hum]);
+  }, [goNext, started, captions, controls, room, hum, bar]);
 
   // While Puff's voice chat ducks the music, a new volume stays ducked until the chat lets go.
   const ducked = useRef(false);
@@ -497,6 +503,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     setQ(next);
     if (c >= 0 && c !== at) history.current = [...history.current.slice(-49), c];
     soon.current = soon.current.filter((x) => x !== next[at]);
+    bar.show();
     setCur(at);
     setNotice("");
     pickUp.current = null;
@@ -536,6 +543,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
 
   /** Shows a page or a tab. It starts at its top, and takes the focus when the pressed button is gone. */
   const go = (to: View) => {
+    bar.show();
     setView(to);
     if (native) return;
     // On the website Settings is a page like the others. On a phone it lies on top and closes by itself.
@@ -1264,32 +1272,38 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                     songs={songs}
                     row={(t, note, acts) => song(t, note, undefined, acts)}
                   >
-                    {!found && !busy && (
-                      <div className="discovery">
-                        <p>Paste a video or playlist link to add music without using a search.</p>
-                        <button type="button" onClick={openChat}>
-                          <Icn icon={MessageCircle} /> Ask Puff
-                        </button>
+                    {seeking !== null ? (
+                      <Seeking label={seeking} />
+                    ) : (
+                      <div className="seek-results">
+                        {!found && (
+                          <div className="discovery">
+                            <p>Paste a video or playlist link to add music without using a search.</p>
+                            <button type="button" onClick={openChat}>
+                              <Icn icon={MessageCircle} /> Ask Puff
+                            </button>
+                          </div>
+                        )}
+                        {remaining !== null && <p className="hint">{remaining} searches left today</p>}
+
+                        {found && found.kind !== "search" && found.tracks.length > 0 && (
+                          <div className="row">
+                            <button type="button" className="btn solid" onClick={() => playAll(found.tracks)}>
+                              Start all ({found.tracks.length})
+                            </button>
+                            <button type="button" className="btn" onClick={() => addToQueue(found.tracks)}>
+                              Add all to queue
+                            </button>
+                          </div>
+                        )}
+
+                        <ul className="list">
+                          {found?.tracks.map((t, i) => (
+                            <li key={`${t.id}-${i}`}>{song(t)}</li>
+                          ))}
+                        </ul>
                       </div>
                     )}
-                    {remaining !== null && <p className="hint">{remaining} searches left today</p>}
-
-                    {found && found.kind !== "search" && found.tracks.length > 0 && (
-                      <div className="row">
-                        <button type="button" className="btn solid" onClick={() => playAll(found.tracks)}>
-                          Start all ({found.tracks.length})
-                        </button>
-                        <button type="button" className="btn" onClick={() => addToQueue(found.tracks)}>
-                          Add all to queue
-                        </button>
-                      </div>
-                    )}
-
-                    <ul className="list">
-                      {found?.tracks.map((t, i) => (
-                        <li key={`${t.id}-${i}`}>{song(t)}</li>
-                      ))}
-                    </ul>
                   </HumPanel>
                 </div>
               )}
@@ -1418,7 +1432,10 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                   lists={playlists}
                   counts={{ likes: likedTracks.length, history: plays.length, queue: q.length }}
                   opened={opened}
-                  onOpen={setOpened}
+                  onOpen={(next) => {
+                    bar.show();
+                    setOpened(next);
+                  }}
                   onGo={open}
                   ready={ready}
                   update={setPlaylists}
@@ -1477,9 +1494,9 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             <PlayBar track={track} transport={transport} seek={seek} level={level} mini={miniButton} />
           </>
         )}
-        {phone && ask}
         {phone && track && parts.mini && (
           <MiniBar
+            bar={bar}
             track={track}
             playing={playing}
             ready={ready}
@@ -1489,6 +1506,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             onNext={next}
           />
         )}
+        {phone && ask}
         {phone && (
           <BottomBar
             view={view}
