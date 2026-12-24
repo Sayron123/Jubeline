@@ -42,7 +42,7 @@ You can open and edit playlists offline, and changes sync later if you are signe
 
 ## Controls
 
-Shuffle changes what plays next. Repeat cycles through all tracks, one track and off. Drag the progress bar to seek or use the volume slider to adjust playback. [Keyboard shortcuts](/docs/shortcuts) are customizable.
+Shuffle changes what plays next. Repeat cycles through all tracks, one track and off. Drag the progress bar to seek or use the volume slider to adjust playback. [Keyboard shortcuts](/docs/shortcuts) are customizable. In the Android app, Jubeline's volume is your phone's music volume, so the phone's side buttons and the slider move together.
 
 ## The video
 
