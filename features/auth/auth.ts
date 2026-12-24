@@ -8,6 +8,7 @@ import { openBrowser } from "./native";
 import { getSupabase } from "./supabase";
 import { desktop } from "@/features/dev/bridge";
 import { inApp, siteUrl } from "@/shared/lib/site";
+import { replaceAddress } from "@/shared/lib/address";
 
 export type Auth = {
 
@@ -63,7 +64,7 @@ export function useAuth(): Auth {
     url.searchParams.delete("error_code");
     url.searchParams.delete("error_description");
     url.hash = "";
-    window.history.replaceState(null, "", url.pathname + url.search);
+    replaceAddress(url.pathname + url.search);
   }, []);
 
   useEffect(() => {
@@ -83,7 +84,7 @@ export function useAuth(): Auth {
         // The client has used its own answer by now. One it did not ask for must not stay: a phone app that
         // opened this page in a browser tab can read the address. Any earlier, Next.js would put it back.
         const clean = withoutAnswer(window.location.href);
-        if (clean) window.history.replaceState(null, "", clean);
+        if (clean) replaceAddress(clean);
         setReady(true);
       });
     const { data } = sb.auth.onAuthStateChange((ev, s) => {
