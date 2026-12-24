@@ -7,6 +7,7 @@ import type { Track } from "@/shared/lib/types";
 import { Icn } from "@/shared/ui";
 import { pageOf, type Page, type View } from "../../lib/phone";
 import Tool from "../tool";
+import type { Bar } from "./tuck";
 
 const TITLES: Record<Page, string> = { home: "Home", search: "Search", library: "Library", puff: "Puff", account: "Account" };
 export const titleOf = (view: View) => TITLES[pageOf(view)];
@@ -92,6 +93,7 @@ export function BottomBar({ view, onGo, onChat, mood, calm }: NavProps) {
 }
 
 type MiniProps = {
+  bar: Bar;
   track: Track;
   playing: boolean;
   ready: boolean;
@@ -101,20 +103,23 @@ type MiniProps = {
   onNext: () => void;
 };
 
-/** The song on every page except Home. */
-export function MiniBar({ track, playing, ready, onOpen, onPrev, onToggle, onNext }: MiniProps) {
+/** The song on every page except Home. A finger that swipes up hides it, and a small handle stays in its place. */
+export function MiniBar({ bar, track, playing, ready, onOpen, onPrev, onToggle, onNext }: MiniProps) {
   return (
-    <section className="ph-mini" aria-label="Now playing">
-      <button type="button" className="ph-mini-song" aria-label={`Open the player: ${track.title}`} onClick={onOpen}>
-        <img src={track.thumb} alt="" width={44} height={44} />
-        <span>
-          <strong>{track.title}</strong>
-          <small>{track.channel}</small>
-        </span>
-      </button>
-      <Tool name="Previous" icon={SkipBack} onClick={onPrev} />
-      <Tool name={playing ? "Pause" : "Start"} icon={playing ? Pause : Play} className="main-play" disabled={!ready} onClick={onToggle} />
-      <Tool name="Next" icon={SkipForward} onClick={onNext} />
-    </section>
+    <div className="ph-dock" ref={bar.fit}>
+      <section className="ph-mini" aria-label="Now playing">
+        <button type="button" className="ph-mini-song" aria-label={`Open the player: ${track.title}`} onClick={onOpen}>
+          <img src={track.thumb} alt="" width={44} height={44} />
+          <span>
+            <strong>{track.title}</strong>
+            <small>{track.channel}</small>
+          </span>
+        </button>
+        <Tool name="Previous" icon={SkipBack} onClick={onPrev} />
+        <Tool name={playing ? "Pause" : "Start"} icon={playing ? Pause : Play} className="main-play" disabled={!ready} onClick={onToggle} />
+        <Tool name="Next" icon={SkipForward} onClick={onNext} />
+      </section>
+      <button type="button" className="ph-peek" aria-label="Show the song bar" onClick={bar.show} />
+    </div>
   );
 }
