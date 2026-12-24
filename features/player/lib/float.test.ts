@@ -50,7 +50,7 @@ test("a button that started the app waits for the queue, and play never pauses",
 
 test("only the floating window shows nothing but the video", () => {
   const phone = { width: 390, height: 780 };
-  const small = { width: 242, height: 202 };
+  const small = { width: 288, height: 240 };
   assert.equal(onlyVideo("float", false, phone, true), true, "told before the window shrinks");
   assert.equal(onlyVideo("app", false, small, true), true, "shrunk before it is told");
   assert.equal(onlyVideo("app", true, phone, true), false, "opened again");
