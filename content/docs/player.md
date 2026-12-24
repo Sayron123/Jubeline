@@ -6,12 +6,12 @@
 
 On a phone, the player fills the screen. The bar at the bottom has four pages:
 
-- **Home** has the video, the song's controls and the queue.
+- **Home** has the video, the song's controls and the queue. The controls sit on a sheet with two positions. Down, it shows the song's name with Like and Share, the progress bar and the playing buttons. Drag it or swipe it up, or tap the handle at its top, for volume, captions, YouTube controls and the queue. Pull it down from the top of the list, tap the handle or press Back to lower it. A phone held sideways, or a very short screen, shows one page that scrolls instead.
 - **Search** finds songs, artists and links.
 - **Library** has your liked songs, history, queue and playlists. Show them as tiles or as a list, sort them, or find one by name. **New playlist** adds one.
 - **Puff** opens the chat. The button is gone when Puff is turned off in Settings.
 
-History, Account and Settings are at the top right. Docs, Privacy and Terms are at the end of Account. Your phone’s Back button or gesture closes a pop-up or an open playlist first, then goes to the page before, and leaves Jubeline from Home.
+History, Account and Settings are at the top right. Docs, Privacy and Terms are at the end of Account. Your phone’s Back button or gesture closes a pop-up or an open playlist first, lowers the sheet on Home, then goes to the page before, and leaves Jubeline from Home.
 
 While a song is loaded, the video stays at the top of every page, because YouTube's rules say it must be on screen while it plays. A small bar above the page buttons has the song's name and its buttons. Press the name to go back to Home. If the keyboard leaves too little room for the video, the song pauses and goes on when the video fits again.
 
@@ -19,7 +19,7 @@ While a song is loaded, the video stays at the top of every page, because YouTub
 
 Use **Start** on a result to hear it now, or **Add to queue** to keep the current song going. The Queue view has its own search: **Add to queue** puts a song at the end and **Start next** puts it after the current song. Neither one stops, restarts or starts playback. A song is in the queue only once: adding one that is already there keeps the one you have and says so, and **Start next** moves it to just after the current song. **Start** on a queued song jumps to it. When you add several songs, the ones already queued are skipped and Jubeline tells you how many were added and skipped. A queue saved before this change loses its repeats the first time it loads, and the song that is playing stays as it is. Reorder tracks with the move controls. Remove a track to skip it in this queue.
 
-Select the heart to like a song. You can return to earlier songs through history. A song that loops is listed once until a different song plays. The library keeps up to 200 recent plays.
+Press **Like** (the thumbs-up) to like a song. You can return to earlier songs through history. A song that loops is listed once until a different song plays. The library keeps up to 200 recent plays.
 
 ## Playlists
 

@@ -805,11 +805,15 @@ html:has(.cut) .dlg::backdrop {
 .stack .acts .sq {
   width: 34px;
 }
-.track .heart {
+.track .unlike {
   color: var(--tint);
 }
-.heart svg {
+.unlike svg {
   fill: currentColor;
+}
+/* The news above the player. On a PC it lays out as if it had no box. */
+.desk:not(.phone) .ph-news {
+  display: contents;
 }
 .finder {
   display: grid;

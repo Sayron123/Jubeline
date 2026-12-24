@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { ChevronDown, Heart, History, LayoutGrid, List, ListMusic, Music, Plus, Search, X, type LucideIcon } from "lucide-react";
+import { ChevronDown, History, LayoutGrid, List, ListMusic, Music, Plus, Search, ThumbsUp, X, type LucideIcon } from "lucide-react";
 import { makeList, songs } from "@/features/plist/folder";
 import { OpenList, type ListActions } from "@/features/plist/lists";
 import Modal from "@/features/plist/modal";
@@ -71,10 +71,10 @@ export default function PhoneLibrary({ view, lists, counts, opened, onOpen, onGo
   if (list) {
     const close = () => onOpen({ ...opened, open: false });
     return (
-      <>
+      <div className="ph-enter">
         <BackStep onBack={close} />
         <OpenList key={list.id} pl={list} back={close} {...rest} />
-      </>
+      </div>
     );
   }
 
@@ -102,7 +102,7 @@ export default function PhoneLibrary({ view, lists, counts, opened, onOpen, onGo
 
   return (
     <>
-      <div className="ph-shelf">
+      <div className={opened.id ? "ph-shelf ph-enter" : "ph-shelf"}>
         <label className="ph-sort">
           <select aria-label="Sort playlists" value={shelf.sort} onChange={(ev) => show({ sort: ev.target.value as Shelf["sort"] })}>
             {SORTS.map((s) => (
@@ -129,10 +129,10 @@ export default function PhoneLibrary({ view, lists, counts, opened, onOpen, onGo
           <Inp type="search" autoFocus value={find} onChange={(ev) => setFind(ev.target.value)} placeholder="Playlist name" aria-label="Find a playlist" />
         </div>
       )}
-      <ul className={shelf.grid ? "ph-tiles" : "ph-tiles as-list"}>
+      <ul className={"ph-tiles" + (shelf.grid ? "" : " as-list") + (opened.id ? " ph-enter" : "")}>
         {fixed && (
           <>
-            <Tile look="liked" icon={Heart} name="Liked" note={songs(counts.likes)} onClick={() => onGo("likes")} />
+            <Tile look="liked" icon={ThumbsUp} name="Liked" note={songs(counts.likes)} onClick={() => onGo("likes")} />
             <Tile look="history" icon={History} name="History" note={songs(counts.history)} onClick={() => onGo("history")} />
             <Tile look="queue" icon={ListMusic} name="Queue" note={songs(counts.queue)} onClick={() => onGo("queue")} />
           </>

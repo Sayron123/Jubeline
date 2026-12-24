@@ -1,4 +1,4 @@
-import type { Ref } from "react";
+import type { CSSProperties, Ref } from "react";
 import { History, House, Library, MessageCircle, Pause, Play, Search, Settings, SkipBack, SkipForward, UserRound } from "lucide-react";
 import { MascotArt } from "@/features/mas/mas";
 import { mascotWidth, type MascotState } from "@/features/mas/prefs";
@@ -39,6 +39,9 @@ const MAIN = [
   ["library", "Library", Library],
 ] as const;
 
+/** A bottom button's place in the bar: a column, or a row on a phone held sideways. */
+const cell = (i: number) => ({ "--at": i + 1 }) as CSSProperties;
+
 type NavProps = {
   view: View;
   onGo: (view: View) => void;
@@ -54,10 +57,16 @@ export function BottomBar({ view, onGo, onChat, mood, calm }: NavProps) {
     cfg: { puff, mas },
   } = useCfg();
   const page = pageOf(view);
+  const at = [...MAIN.map(([id]) => id), ...(puff ? ["puff"] : [])].indexOf(page);
   return (
     <nav className="ph-nav" aria-label="Main">
-      {MAIN.map(([id, name, icon]) => (
-        <button key={id} type="button" aria-current={here(page === id)} onClick={() => onGo(id)}>
+      {/* The pill behind the chosen button. One element, so it glides from button to button. */}
+      <div className="ph-glide" aria-hidden="true" style={{ "--i": Math.max(0, at), opacity: at < 0 ? 0 : 1 } as CSSProperties}>
+        <span />
+        <em>&nbsp;</em>
+      </div>
+      {MAIN.map(([id, name, icon], i) => (
+        <button key={id} type="button" style={cell(i)} aria-current={here(page === id)} onClick={() => onGo(id)}>
           <span>
             <Icn icon={icon} size={22} />
           </span>
@@ -65,7 +74,7 @@ export function BottomBar({ view, onGo, onChat, mood, calm }: NavProps) {
         </button>
       ))}
       {puff && (
-        <button type="button" aria-label="Puff, chat" aria-current={here(page === "puff")} onClick={onChat}>
+        <button type="button" style={cell(MAIN.length)} aria-label="Puff, chat" aria-current={here(page === "puff")} onClick={onChat}>
           <span>
             {mas.visible && !calm ? (
               <i style={{ width: mascotWidth(mas.size, true) }}>

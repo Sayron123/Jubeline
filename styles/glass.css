@@ -9,6 +9,10 @@ html[data-lite] body::before {
     radial-gradient(ellipse 85% 65% at 86% 96%, var(--sky-bottom), transparent 75%),
     linear-gradient(168deg, var(--sky-top) 12%, var(--sky-bottom) 88%);
 }
+html {
+  /* Android would paint a blue box over whatever is tapped, square even on a round button. */
+  -webkit-tap-highlight-color: transparent;
+}
 body {
   background-attachment: fixed;
   color: var(--text);
@@ -51,6 +55,13 @@ a {
 button:enabled:active,
 a.btn:active {
   transform: scale(0.96);
+}
+/* Links and fold-outs don't shrink, so on touch they fade while pressed. */
+@media (pointer: coarse) {
+  a:not(.btn):active,
+  summary:active {
+    opacity: 0.6;
+  }
 }
 :focus-visible {
   outline: 3px solid var(--focus);
@@ -256,6 +267,13 @@ input[type="checkbox"] {
   button:enabled:active,
   a.btn:active {
     transform: none;
+  }
+}
+/* With the shrinking off, a pressed button would show nothing on touch. */
+@media (prefers-reduced-motion: reduce) and (pointer: coarse) {
+  button:enabled:active,
+  a.btn:active {
+    opacity: 0.6;
   }
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
