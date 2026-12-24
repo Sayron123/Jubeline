@@ -10,7 +10,7 @@ If your device policy blocks the installer, use the [browser player](/player). T
 
 ## Update
 
-A note in the player tells you when a newer version is out. Press **Update to…** there or in **Settings → General → App version**. Jubeline downloads the update, checks that it is genuine, closes, installs it and opens again. Your library, settings and window size stay. If you used the MSI, Windows asks for permission first.
+When a newer version is out, Jubeline asks as it opens. Press **Update now**, or **Not now** to be asked once more a day later at the earliest. If a video is on screen or something else is open, a small note in the player asks instead. **Settings → General → App version** always has the button. Jubeline downloads the update, checks that it is genuine, closes, installs it and opens again. Your library, settings and window size stay. If you used the MSI, Windows asks for permission first.
 
 Versions from before this feature need one last manual install: run the new installer over the old one.
 

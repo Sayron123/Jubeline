@@ -1,3 +1,5 @@
+import { hidden, readAnswer } from "./ask.ts";
+
 /** Why something stopped. The apps' native code sends these words (desktop update.rs, Android AppUpdatePlugin). */
 const STOPS = ["offline", "failed", "bad", "off", "allow", "blocked", "cancelled"] as const;
 type Stop = (typeof STOPS)[number];
@@ -12,7 +14,7 @@ export type State = {
   next: string;
   step: Step;
   percent: number;
-  /** The version whose notice was closed. */
+  /** The version not to ask about for now: it got a "Not now". */
   closed: string;
 };
 
@@ -27,7 +29,7 @@ export type Port = {
   allow?: () => Promise<boolean>;
 };
 
-type Memory = { get: () => string; set: (version: string) => void };
+type Memory = { get: () => string; set: (answer: string) => void };
 
 function stopOf(err: unknown): Stop {
   const word = typeof err === "string" ? err : (err as Error | null)?.message;
@@ -38,9 +40,11 @@ function stopOf(err: unknown): Stop {
  * The update as a store for useSyncExternalStore. Its first watcher starts one quiet check: that one only ever
  * reports a newer version, never a problem. Nothing is downloaded or installed until install() is called.
  */
-export function updater(port: Port, memory: Memory) {
+export function updater(port: Port, memory: Memory, clock: () => number = Date.now) {
   const watchers = new Set<() => void>();
-  let state: State = { current: "", next: "", step: "idle", percent: 0, closed: memory.get() };
+  // Read once, as the app opens: a "Not now" never runs out while the app is in use.
+  let answer = readAnswer(memory.get());
+  let state: State = { current: "", next: "", step: "idle", percent: 0, closed: hidden(answer, clock()) };
   let started = false;
   let turn = 0; // a newer check or install makes older ones count for nothing
 
@@ -88,9 +92,10 @@ export function updater(port: Port, memory: Memory) {
     check: () => check(),
     install,
     allow,
-    /** Hides the notice until a version after this one comes out. */
+    /** "Not now": see hidden() in ask.ts. Settings keeps the button. */
     close() {
-      memory.set(state.next);
+      answer = { version: state.next, at: clock(), times: answer.version === state.next ? answer.times + 1 : 1 };
+      memory.set(JSON.stringify(answer));
       set({ closed: state.next });
     },
     subscribe(tell: () => void) {

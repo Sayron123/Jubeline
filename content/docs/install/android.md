@@ -10,7 +10,7 @@ Use the APK option on the [download page](/download#android) when a signed relea
 
 ### Update the package
 
-When a newer version is out, a note shows in the player. Press **Update to…** there or in **Settings → General → App version**. The first time, Android asks you to allow installs from Jubeline: turn on **Allow from this source**, go back and press Update again. Then confirm in Android's own window. Jubeline only accepts a newer copy of itself from the same maker.
+When a newer version is out, Jubeline asks as it opens. Press **Update now**, or **Not now** to be asked once more a day later at the earliest. If a video is on screen or something else is open, a small note in the player asks instead. **Settings → General → App version** always has the button. The first time, Android asks you to allow installs from Jubeline: turn on **Allow from this source**, go back and press Update again. Then confirm in Android's own window. Jubeline only accepts a newer copy of itself from the same maker.
 
 Versions from before this feature need one last manual install over the old one.
 
