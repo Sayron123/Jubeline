@@ -9,6 +9,7 @@ import { thisDevice } from "@/features/remote/me";
 import Phones from "@/features/remote/phones";
 import type { Player } from "@/features/remote/players";
 import { canRetry, SYNC_PURPOSE, SYNC_TEXT, type SyncStatus } from "@/features/plist/words";
+import SyncLine from "@/shared/ui/sync";
 
 type Props = {
   auth: Auth;
@@ -41,9 +42,12 @@ export default function AccountPanel({ auth, sync, onSyncNow, onSignOut, remote,
             <p className="card-state">
               <small>Signed in as</small> <strong>{auth.usr.email}</strong>
             </p>
-            <p className={syncFailed ? "card-warn" : "hint"} role="status">
-              {SYNC_TEXT[sync]}
-            </p>
+            <SyncLine
+              as="p"
+              className={syncFailed ? "card-warn" : "hint"}
+              look={sync === "syncing" ? "busy" : sync === "synced" ? "done" : sync === "off" ? "device" : "trouble"}
+              text={SYNC_TEXT[sync]}
+            />
             {canRetry(sync) && (
               <button type="button" className="btn solid" onClick={onSyncNow}>
                 Try again
