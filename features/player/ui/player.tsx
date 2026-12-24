@@ -29,6 +29,8 @@ import type { MascotState } from "@/features/mas/prefs";
 import { away, useAway } from "../hooks/away";
 import { useFrame } from "../hooks/frame";
 import { useRoom } from "../hooks/room";
+import { useSheet } from "./phone/sheet";
+import { Grip } from "./phone/grip";
 import { useShortcuts } from "../hooks/shortcuts";
 import { useTaskbar } from "../hooks/taskbar";
 import Lists from "@/features/plist/lists";
@@ -43,7 +45,7 @@ import { popOut, shapeTo, TopEdge } from "@/features/dev/shape";
 import { Icn, Slider } from "@/shared/ui";
 import Brand from "@/shared/ui/brand";
 import {
-  Heart,
+  ThumbsUp,
   MessageCircle,
   ListMusic,
   ListPlus,
@@ -94,12 +96,13 @@ import { isSounding } from "@/features/player/lib/away";
 import { makeClock } from "@/features/player/lib/clock";
 import { pageOf, partsOf, tabOf, type Tab, type View } from "@/features/player/lib/phone";
 import { usePhone } from "@/shared/hooks/phone";
+import { useReducedMotion } from "@/shared/hooks/motion";
 
 const tabs: [Tab, string, LucideIcon][] = [
   ["search", "Search", Search],
   ["queue", "Queue", ListMusic],
   ["playlists", "Playlists", Library],
-  ["likes", "Likes", Heart],
+  ["likes", "Likes", ThumbsUp],
   ["history", "History", History],
   ["puff", "Puff", MessageCircle],
   ["account", "Account", UserRound],
@@ -176,6 +179,11 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   });
 
   const [view, setView] = useState<View>(() => (phone ? back.page() : "home"));
+  // Home on a phone: the sheet of controls. It keeps its own position, so moving it renders nothing here.
+  const sheet = useSheet(room.check);
+  const reduced = useReducedMotion();
+  // Jubeline's own switch for movement, as well as the device's.
+  const still = reduced || !cfg.motion;
   // What is on screen: a PC has no Home and no library overview, so it shows the tab that fits.
   const tab: View = phone ? view : tabOf(view);
   const [opened, setOpened] = useState<Opened>({ id: "", open: false });
@@ -484,6 +492,11 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     if (!phone) return;
     const body = stack.current?.querySelector<HTMLElement>(".stack-body");
     body?.scrollTo(0, 0);
+    if (to !== view) {
+      sheet.reset();
+      // The new page comes in from below, so nothing passes over the video. `translate` adds to the sheet's place.
+      if (!still) body?.animate([{ opacity: 0.2, translate: "0 14px" }, { opacity: 1, translate: "0 0" }], { duration: 200, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+    }
     requestAnimationFrame(() => {
       if (document.activeElement === document.body) body?.focus({ preventScroll: true });
     });
@@ -803,7 +816,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               <Tool name="Share: copy YouTube link" icon={Share2} onClick={() => void share(track)} />
               <Tool
                 name={liked ? "Unlike" : "Like"}
-                icon={Heart}
+                icon={ThumbsUp}
                 className="like"
                 aria-pressed={liked}
                 onClick={() => toggleLike(track)}
@@ -892,6 +905,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     <main
       ref={shaped ? shapeTo : phone ? room.fit : undefined}
       data-page={phone ? pageOf(view) : undefined}
+      data-still={(phone && still) || undefined}
       className={"desk" + (phone ? " phone" : "") + (native ? " native" : "") + (cut ? " cut" : "") + (lift ? " lift" : "")}
     >
       <div
@@ -1003,14 +1017,18 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 ))}
               </nav>
             )}
-            <div className={tab === "puff" ? "stack-body flush" : "stack-body"} tabIndex={phone ? -1 : undefined}>
-              <UpdateNote />
-              {!phone && heading}
-              {notice && (
-                <p className="notice" role="status">
-                  {notice}
-                </p>
-              )}
+            <div ref={phone ? sheet.fit : undefined} className={tab === "puff" ? "stack-body flush" : "stack-body"} tabIndex={phone ? -1 : undefined}>
+              {/* Hidden by styles/phone.css where there is one position only. */}
+              {phone && tab === "home" && <Grip sheet={sheet} />}
+              <div className="ph-news">
+                <UpdateNote />
+                {!phone && heading}
+                {notice && (
+                  <p className="notice" role="status">
+                    {notice}
+                  </p>
+                )}
+              </div>
               {tab === "home" && <section className="ph-now" aria-label="Player">{now}</section>}
               {phone && pageOf(view) === "library" && !(opened.open && isShelf) && <Chips view={view} onGo={open} />}
               {/* The other pages of a phone have their name in the top bar. */}
@@ -1092,7 +1110,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                       <Songs items={likedTracks}>
                         {(t) => (
                           <li key={t.id}>
-                            {song(t, undefined, <Tool name="Unlike" icon={Heart} className="heart" onClick={() => toggleLike(t)} />)}
+                            {song(t, undefined, <Tool name="Unlike" icon={ThumbsUp} className="unlike" onClick={() => toggleLike(t)} />)}
                           </li>
                         )}
                       </Songs>

@@ -1,4 +1,4 @@
-import { Heart, Play } from "lucide-react";
+import { Play, ThumbsUp } from "lucide-react";
 import { Btn, Icn, Inp, Slider, Sw } from "@/shared/ui";
 import { useReducedMotion } from "@/shared/hooks/motion";
 import { useLite } from "@/shared/hooks/phone";
@@ -24,7 +24,7 @@ function Preview() {
             <strong>Title</strong>
             <small>Artist</small>
           </span>
-          <Icn icon={Heart} size={15} fill="currentColor" />
+          <Icn icon={ThumbsUp} size={15} fill="currentColor" />
           <span className="look-play">
             <Icn icon={Play} size={12} fill="currentColor" />
           </span>

@@ -2,7 +2,7 @@
 
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { Heart, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, type LucideIcon } from "lucide-react";
+import { ThumbsUp, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, type LucideIcon } from "lucide-react";
 import Brand from "@/shared/ui/brand";
 import { MascotArt } from "@/features/mas/mas";
 import { useCfg } from "@/features/settings/provider";
@@ -159,7 +159,7 @@ export default function MiniPlayer({
             </strong>
             <span className="chan">{track?.channel ?? "Search for a song or ask Puff"}</span>
           </div>
-          {track && <Btn name={liked ? "Unlike" : "Like"} icon={Heart} aria-pressed={liked} onClick={onLike} />}
+          {track && <Btn name={liked ? "Unlike" : "Like"} icon={ThumbsUp} className="like" aria-pressed={liked} onClick={onLike} />}
         </div>
         <div className="seek" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} aria-label="Progress">
           <span>{fmtTime(time)}</span>

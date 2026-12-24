@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   Ellipsis,
-  Heart,
+  ThumbsUp,
   History,
   Library,
   ListMusic,
@@ -74,7 +74,7 @@ export default function Preview({ children }: { children: React.ReactNode }) {
                 <strong>{tracks[0][0]}</strong>
                 <small>{tracks[0][1]}</small>
               </div>
-              <Heart fill="currentColor" />
+              <ThumbsUp fill="currentColor" />
             </div>
             <div className="demo-seek">
               1:24
@@ -101,7 +101,7 @@ export default function Preview({ children }: { children: React.ReactNode }) {
               <Search />
               <ListMusic />
               <Library />
-              <Heart />
+              <ThumbsUp />
               <History />
               <MessageCircle />
               <UserRound />
