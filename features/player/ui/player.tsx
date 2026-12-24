@@ -35,6 +35,7 @@ import { Grip } from "./phone/grip";
 import { useBar } from "./phone/tuck";
 import { useShortcuts } from "../hooks/shortcuts";
 import { useTaskbar } from "../hooks/taskbar";
+import { phoneVolume, usePhoneVolume } from "../hooks/volume";
 import Lists from "@/features/plist/lists";
 import { addNewList } from "@/features/plist/folder";
 import { duckedVolume } from "@/features/puff/live";
@@ -165,7 +166,12 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const [cur, setCur] = useState(EMPTY.current);
   const [shf, setShf] = useState(EMPTY.shuffle);
   const [rep, setRep] = useState<RepeatMode>(EMPTY.repeat);
-  const [vol, setVol] = useState(EMPTY.volume);
+  // Jubeline's own volume. In the Android app the phone's volume takes its place, and this one is only kept as saved.
+  const [own, setOwn] = useState(EMPTY.volume);
+  const onPhone = usePhoneVolume();
+  const vol = onPhone ?? own;
+  // The phone already makes the music quieter, so YouTube's player stays at its loudest there.
+  const loud = onPhone === null ? own : 100;
 
   const [allPlaylists, setPlaylists] = useState<Plist[]>(EMPTY.playlists);
   const [likes, setLikes] = useState<Like[]>(EMPTY.likes);
@@ -214,8 +220,21 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     notify: setNotice,
   });
 
-  const live = useRef({ queue: q, current: cur, shuffle: shf, repeat: rep, volume: vol });
-  live.current = { queue: q, current: cur, shuffle: shf, repeat: rep, volume: vol };
+  const live = useRef({ queue: q, current: cur, shuffle: shf, repeat: rep, volume: vol, loud });
+  live.current = { queue: q, current: cur, shuffle: shf, repeat: rep, volume: vol, loud };
+
+  /** Sets the volume, or changes it by an amount: the phone's in the Android app, Jubeline's own everywhere else. */
+  const setVol = (a: { set?: number; delta?: number }) => {
+    if (phoneVolume && onPhone !== null) {
+      if (a.set !== undefined) phoneVolume.set(a.set);
+      else phoneVolume.by(a.delta ?? 0);
+      live.current = { ...live.current, volume: phoneVolume.get() ?? live.current.volume };
+      return;
+    }
+    const v = applyVolume(live.current.volume, a);
+    live.current = { ...live.current, volume: v, loud: v };
+    setOwn(v);
+  };
 
   useEffect(() => {
     const s = load(id);
@@ -225,7 +244,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     setCur(clean.current);
     setShf(s.shuffle);
     setRep(s.repeat);
-    setVol(s.volume);
+    setOwn(s.volume);
     setPlaylists(s.playlists);
     setLikes(s.likes);
     setPlays(s.history);
@@ -238,7 +257,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
         {
           queue: q,
           current: cur,
-          volume: vol,
+          volume: own,
           shuffle: shf,
           repeat: rep,
           playlists: allPlaylists,
@@ -247,7 +266,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
         },
         id,
       );
-  }, [id, hydrated, q, cur, vol, shf, rep, allPlaylists, likes, plays]);
+  }, [id, hydrated, q, cur, own, shf, rep, allPlaylists, likes, plays]);
 
   const playIndex = useCallback((i: number, list?: Track[], remember = true) => {
     const q = list ?? live.current.queue;
@@ -408,8 +427,8 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   // While Puff's voice chat ducks the music, a new volume stays ducked until the chat lets go.
   const ducked = useRef(false);
   useEffect(() => {
-    if (ready) playerRef.current?.setVolume(duckedVolume(vol, ducked.current));
-  }, [ready, vol]);
+    if (ready) playerRef.current?.setVolume(duckedVolume(loud, ducked.current));
+  }, [ready, loud]);
 
   useEffect(() => {
     if (!playing) return;
@@ -612,9 +631,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
         setQ(r.queue);
         if (r.added === 0) notes.push(`“${a.track.title}” was already in the queue.`);
       } else if (a.type === "volume") {
-        const v = applyVolume(live.current.volume, a);
-        live.current = { ...live.current, volume: v };
-        setVol(v);
+        setVol(a);
       } else {
         switch (a.command) {
           case "pause":
@@ -709,8 +726,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
         seekTo(c.to);
         break;
       case "volume":
-        live.current = { ...live.current, volume: c.set };
-        setVol(c.set);
+        setVol({ set: c.set });
         break;
       case "shuffle":
         setShf(c.on);
@@ -761,8 +777,9 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     resume,
   });
   const mute = () => {
+    if (phoneVolume && onPhone !== null) return phoneVolume.mute();
     if (vol) prevVol.current = vol;
-    setVol(vol ? 0 : prevVol.current);
+    setVol({ set: vol ? 0 : prevVol.current });
   };
   const cycle = () => setRep((r) => (r === "off" ? "all" : r === "all" ? "one" : "off"));
   const shuffleQ = () => setShf((s) => !s);
@@ -784,8 +801,8 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     prev: goPrev,
     shf: shuffleQ,
     rep: cycle,
-    up: () => setVol(Math.min(100, vol + 5)),
-    down: () => setVol(Math.max(0, vol - 5)),
+    up: () => setVol({ delta: 5 }),
+    down: () => setVol({ delta: -5 }),
     mute,
     full: () => started && full.can() && void full.toggle(),
   });
@@ -884,7 +901,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
         min={0}
         max={100}
         value={vol}
-        onChange={(ev) => setVol(Number(ev.target.value))}
+        onChange={(ev) => setVol({ set: Number(ev.target.value) })}
       />
       <span>{vol}%</span>
       {phone && looksTools}
@@ -992,7 +1009,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               volume={vol}
               onShuffle={shuffleQ}
               onRepeat={cycle}
-              onVolume={setVol}
+              onVolume={(set) => setVol({ set })}
             />,
             mini.win.document.body,
           )}
@@ -1118,7 +1135,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                   open={tab === "puff" && !small && !asPage}
                   duck={(on) => {
                     ducked.current = on;
-                    playerRef.current?.setVolume(duckedVolume(live.current.volume, on));
+                    playerRef.current?.setVolume(duckedVolume(live.current.loud, on));
                   }}
                 />
               </div>
