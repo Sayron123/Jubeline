@@ -815,10 +815,6 @@ html:has(.cut) .dlg::backdrop {
 .desk:not(.phone) .ph-news {
   display: contents;
 }
-/* Android would paint a blue box over whatever is tapped, square even on a round button. */
-.desk {
-  -webkit-tap-highlight-color: transparent;
-}
 .finder {
   display: grid;
   gap: 8px;
