@@ -1320,3 +1320,117 @@ html:has(.cut) .dlg::backdrop {
     animation: none;
   }
 }
+
+/* A running search. Only transform and opacity move, for slow phones. */
+.seeking {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 0;
+  text-align: center;
+  /* Waits first, so a fast answer shows no loader. The same 150ms is SHOW_AFTER in features/queue/find.ts. */
+  animation: seek-in 260ms cubic-bezier(0.3, 1.4, 0.5, 1) 150ms both;
+}
+.seeking p {
+  max-width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+.seeking .bars {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 34%;
+}
+.seeking .bars b {
+  width: 4px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  animation: seek-bar 520ms cubic-bezier(0.45, 0, 0.35, 1.35) infinite alternate;
+}
+.seeking .bars b:nth-child(2) {
+  animation-delay: -390ms;
+}
+.seeking .bars b:nth-child(3) {
+  animation-delay: -130ms;
+}
+.seeking .bars b:nth-child(4) {
+  animation-delay: -260ms;
+}
+.seeking .hum-orb i {
+  transform: scale(0.82);
+  animation: hum-look 1.04s ease-in-out infinite alternate;
+}
+/* On the Search page the loader takes all the room between the search field and the bars. */
+.stack-body:has(> .panel > .seeking) {
+  display: flex;
+  flex-direction: column;
+}
+.stack-body > .panel:has(> .seeking) {
+  flex: 1 0 auto;
+  grid-template-rows: auto 1fr;
+}
+/* A scrollbar that comes and goes with the results would move the search field sideways. */
+.stack-body:has(.find-form) {
+  scrollbar-gutter: stable;
+}
+.finder .seeking {
+  gap: 6px;
+}
+.finder .hum-orb {
+  width: 48px;
+  height: 48px;
+}
+.seek-results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  animation: seek-fade 220ms ease-out;
+}
+.seek-results:empty {
+  display: none;
+}
+.finder .seek-results {
+  gap: 8px;
+}
+/* A short phone has little room under the video. */
+@media (max-height: 700px) {
+  .phone .seeking {
+    gap: 6px;
+    padding: 0;
+  }
+}
+@keyframes seek-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+@keyframes seek-bar {
+  from {
+    transform: scaleY(0.3);
+  }
+}
+@keyframes seek-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seeking {
+    animation-name: seek-fade;
+  }
+  .seeking .hum-orb i,
+  .seeking .bars b,
+  .seek-results {
+    animation: none;
+  }
+  .seeking .bars b:nth-child(odd) {
+    transform: scaleY(0.55);
+  }
+}
