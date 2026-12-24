@@ -54,3 +54,10 @@ test("a library saved before playlist folders still loads, with looped plays joi
   save(lib);
   assert.deepEqual(load(), lib);
 });
+
+test("a video size saved by the Small video button is cleaned up", (ctx) => {
+  const mem = memory(ctx);
+  mem.set("jubeline:video", "small");
+  assert.deepEqual(load(), EMPTY);
+  assert.equal(mem.has("jubeline:video"), false);
+});

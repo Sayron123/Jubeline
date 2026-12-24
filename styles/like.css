@@ -1,0 +1,70 @@
+/* The movement of a pressed Like button (features/player/ui/like.tsx). All of it stays inside the button, so it never
+   gets over the video. Only transform and opacity change, which an old phone can do without drawing again. */
+@media (prefers-reduced-motion: no-preference) {
+  .like[data-pop] {
+    position: relative;
+  }
+  .like[data-pop="like"] svg {
+    animation: like-pop 0.4s;
+  }
+  .like[data-pop="unlike"] svg {
+    animation: like-drop 0.2s ease-out;
+  }
+  /* A ring as large as the button, and eight sparks inside it. */
+  .like[data-pop="like"]::before,
+  .like[data-pop="like"]::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    animation: like-burst 0.4s cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  .like[data-pop="like"]::before {
+    inset: 0;
+    border: 2px solid var(--tint);
+  }
+  .like[data-pop="like"]::after {
+    inset: calc(50% - 1.5px);
+    color: var(--tint);
+    box-shadow: 0 -15px, 10.6px -10.6px, 15px 0, 10.6px 10.6px, 0 15px, -10.6px 10.6px, -15px 0, -10.6px -10.6px;
+    animation-delay: 0.04s;
+    animation-duration: 0.36s;
+  }
+}
+@keyframes like-pop {
+  0% {
+    animation-timing-function: ease-out;
+  }
+  18% {
+    transform: scale(0.76) rotate(7deg);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  48% {
+    transform: scale(1.34) rotate(-13deg);
+    animation-timing-function: ease-in-out;
+  }
+  74% {
+    transform: scale(0.93) rotate(4deg);
+    animation-timing-function: ease-in-out;
+  }
+}
+@keyframes like-drop {
+  45% {
+    transform: scale(0.84) rotate(8deg);
+  }
+}
+@keyframes like-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  20%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
