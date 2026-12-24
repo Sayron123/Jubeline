@@ -56,6 +56,7 @@ The video plays without YouTube's own buttons. Next to the song's name you'll fi
 
 - **Captions** turns captions on. The video reloads at the same second, playing or paused as it was. YouTube remembers captions you turned on, so if they stay after you turn this off, turn on **YouTube controls** and press CC.
 - **YouTube controls** brings back YouTube's own buttons, for example to change the resolution. The video reloads at the same second. Press it again to hide them.
+- **Small video** makes the video as small as YouTube allows, with the song's cover beside it, or below it on a phone held sideways. **Normal video** switches back, and your device remembers the choice. An upright phone changes only Home, as the other pages are just as tall either way.
 - **Full screen** fills the screen with the video. See [Full screen](#full-screen).
 - **Share** copies the song's YouTube link. If your browser won't allow copying, Jubeline shows the link so you can copy it yourself.
 
