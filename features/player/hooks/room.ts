@@ -30,9 +30,13 @@ function makeRoom(player: () => Player) {
   /** Looks where the video is now. Call it when music starts, too: that can happen while there is no room. */
   function check() {
     if (!shell) return;
-    const page = shell.getBoundingClientRect();
-    const video = shell.querySelector(".screen")?.getBoundingClientRect() ?? null;
-    if (shell.matches(".phone")) {
+    const el = shell.querySelector(".screen");
+    // In full screen the page is behind the video, and nothing on it matters. YouTube's own full screen is only its
+    // frame, which then has the whole screen while the place it came from stays as small as it was.
+    const top = document.fullscreenElement;
+    const page = top ? new DOMRect(0, 0, window.innerWidth, window.innerHeight) : shell.getBoundingClientRect();
+    const video = (top && el?.contains(top) ? top : el)?.getBoundingClientRect() ?? null;
+    if (!top && shell.matches(".phone")) {
       const clear = clearOf(video, page);
       set("--clear-top", clear.top);
       set("--clear-left", clear.left);

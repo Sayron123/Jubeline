@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { desktop, invoke } from "@/features/dev/bridge";
 import { decide, type Happened } from "../lib/away";
+import { full } from "./full";
 
 /** What the rule needs from the player, from its latest render. */
 export type Player = {
@@ -31,7 +32,9 @@ function step(what: Happened) {
     case "mini":
       // Rust shrinks the window, or brings a minimized mini player back, without taking focus. If that fails
       // while the window is hidden, the song stops: it must never play where it can't be seen.
-      invoke("shrink", { on: true }).catch(() => {
+      // It also ends the window's full screen. The page follows after: its own message to the window, if it came
+      // first, would bring the window back large and in front.
+      invoke("shrink", { on: true }).then(full.leave, () => {
         if (hidden) {
           held = true;
           p.pause();

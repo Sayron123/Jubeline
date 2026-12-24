@@ -27,6 +27,16 @@ test("one bad saved key no longer resets the others", () => {
   for (const raw of [null, undefined, "n", 7, [], {}, { play: 4 }]) assert.deepEqual(clean({ keys: raw }).keys, defaults.keys);
 });
 
+test("keys saved before full screen had one keep their place, and full screen gets a free key", () => {
+  const { full, ...old } = defaults.keys;
+  assert.equal(full, "f");
+  assert.deepEqual(clean({ keys: old }).keys, defaults.keys);
+  const moved = clean({ keys: { ...old, mute: "f" } }).keys;
+  assert.equal(moved.mute, "f");
+  assert.ok(moved.full && moved.full !== "f");
+  assert.equal(new Set(Object.values(moved)).size, actions.length);
+});
+
 test("every key the old dropdown offered still loads, in a stable order", () => {
   for (const key of [" ", "arrowleft", "arrowright", ..."abcdefghijklmoqtuvwxyz0123456789,./-=[]"]) {
     const keys = clean({ keys: { ...defaults.keys, play: key, mute: defaults.keys.mute === key ? "n" : "m", next: "n" } }).keys;

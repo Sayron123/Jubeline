@@ -56,9 +56,20 @@ The video plays without YouTube's own buttons. Next to the song's name you'll fi
 
 - **Captions** turns captions on. The video reloads at the same second, playing or paused as it was. YouTube remembers captions you turned on, so if they stay after you turn this off, turn on **YouTube controls** and press CC.
 - **YouTube controls** brings back YouTube's own buttons, for example to change the resolution. The video reloads at the same second. Press it again to hide them.
+- **Full screen** fills the screen with the video. See [Full screen](#full-screen).
 - **Share** copies the song's YouTube link. If your browser won't allow copying, Jubeline shows the link so you can copy it yourself.
 
 When paused, YouTube may still show the title and one suggestion inside the video. When the queue ends, the video is replaced with cover art instead of YouTube's suggestions. Press play, previous or choose a song to start again.
+
+## Full screen
+
+Press **Full screen** next to the video's other buttons, or the F key. On a phone the button is also at the top of Search, Library and Puff. The song keeps playing at the same second, and the next songs stay in full screen.
+
+The song's name, previous, play or pause, next, the progress bar and **Exit full screen** are always in sight beside or under the video, never on top of it. On a phone, full screen turns the video sideways and hides the phone's own bars. Leave with **Exit full screen**, Escape, the F key or your phone's Back button.
+
+In the desktop app, minimizing full screen while a song plays opens the mini player, as it does for the full player.
+
+If your browser can't show a page in full screen, as on an iPhone, there is no button.
 
 ## Mini player
 

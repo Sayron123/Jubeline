@@ -10,6 +10,7 @@ export const names = {
   up: "Volume up",
   down: "Volume down",
   mute: "Mute",
+  full: "Full screen",
 };
 
 export type Action = keyof typeof names;
