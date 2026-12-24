@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { replaceAddress } from "@/shared/lib/address";
 import { isPairHash, parseCode } from "./code";
 
 type Entry = {
@@ -21,7 +22,7 @@ function set(next: Entry) {
 function read() {
   if (!isPairHash(location.hash)) return;
   const code = parseCode(location.hash) ?? "";
-  history.replaceState(null, "", location.pathname + location.search);
+  replaceAddress(location.pathname + location.search);
   set({ code, open: true });
 }
 

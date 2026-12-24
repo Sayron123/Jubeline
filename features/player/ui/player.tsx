@@ -81,6 +81,7 @@ import Mascot from "@/features/mas/mas";
 import MiniPlayer, { useMiniWindow } from "./mini";
 import { BottomBar, MiniBar, titleOf, TopBar } from "./phone/bars";
 import PhoneLibrary, { Chips, type Opened } from "./phone/library";
+import { back, BackPages, BackStep } from "./back";
 import Seek from "./seek";
 import Tool from "./tool";
 import PuffChat from "@/features/puff/chat";
@@ -174,7 +175,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     },
   });
 
-  const [view, setView] = useState<View>("home");
+  const [view, setView] = useState<View>(() => (phone ? back.page() : "home"));
   // What is on screen: a PC has no Home and no library overview, so it shows the tab that fits.
   const tab: View = phone ? view : tabOf(view);
   const [opened, setOpened] = useState<Opened>({ id: "", open: false });
@@ -695,6 +696,10 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const pcs = usePcs(auth.usr?.id ?? null);
   const mini = useMiniWindow();
 
+  const closePrefs = () => {
+    setPrefs(false);
+    gear.current?.focus();
+  };
   const songs: SongActions = {
     ready,
     start: playNow,
@@ -895,6 +900,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
         className={phone ? "widget" : small ? "widget glass compact" : "widget glass"}
       >
         {cut && <TopEdge />}
+        <BackPages phone={phone} view={view} onView={go} />
         {!small && !native && !phone && (
           <button
             type="button"
@@ -1369,19 +1375,11 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
           <div
             className="prefs-scrim"
             onPointerDown={(ev) => {
-              if (ev.target === ev.currentTarget) {
-                setPrefs(false);
-                gear.current?.focus();
-              }
+              if (ev.target === ev.currentTarget) closePrefs();
             }}
           >
-            <PrefPanel
-              beforeLeave={sync.flush}
-              onClose={() => {
-                setPrefs(false);
-                gear.current?.focus();
-              }}
-            />
+            <BackStep onBack={closePrefs} />
+            <PrefPanel beforeLeave={sync.flush} onClose={closePrefs} />
           </div>
         )}
       </div>

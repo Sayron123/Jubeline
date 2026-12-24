@@ -6,6 +6,7 @@ import Modal from "@/features/plist/modal";
 import type { Plist } from "@/shared/lib/types";
 import { Btn, Icn, Inp } from "@/shared/ui";
 import { readShelf, shelve, SORTS, type Shelf, type View } from "../../lib/phone";
+import { BackStep } from "../back";
 import Tool from "../tool";
 
 const CHIPS = [
@@ -67,7 +68,15 @@ export default function PhoneLibrary({ view, lists, counts, opened, onOpen, onGo
   const [name, setName] = useState<string | null>(null);
 
   const list = opened.open && lists.find((l) => l.id === opened.id);
-  if (list) return <OpenList key={list.id} pl={list} back={() => onOpen({ ...opened, open: false })} {...rest} />;
+  if (list) {
+    const close = () => onOpen({ ...opened, open: false });
+    return (
+      <>
+        <BackStep onBack={close} />
+        <OpenList key={list.id} pl={list} back={close} {...rest} />
+      </>
+    );
+  }
 
   function show(change: Partial<Shelf>) {
     const next = { ...shelf, ...change };
