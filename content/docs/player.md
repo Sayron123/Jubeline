@@ -28,6 +28,12 @@ History, Account and Settings are at the top right. Docs, Privacy and Terms are 
 
 While a song is loaded, the video stays at the top of every page, because YouTube's rules say it must be on screen while it plays. A small bar above the page buttons has the song's name and its buttons. Press the name to go back to Home. If the keyboard leaves too little room for the video, the song pauses and goes on when the video fits again.
 
+## Hum a song
+
+Don't know the name? Press **Hum a song** beside the search button, then hum, sing or whistle the melody for up to 12 seconds. **Search now** looks earlier, after 3 seconds. Your music pauses while the microphone is on and goes on afterwards. Pick one of the songs to start it, queue it or save it. If nothing fits, try a longer part of the melody or sing the words.
+
+The recording goes to ACRCloud, a music recognition service, and there is a daily limit. See [Privacy](/privacy). The button is there only when the site has this turned on and your browser can record.
+
 ## Listen and save
 
 Use **Start** on a result to hear it now, or **Add to queue** to keep the current song going. The Queue view has its own search: **Add to queue** puts a song at the end and **Start next** puts it after the current song. Neither one stops, restarts or starts playback. A song is in the queue only once: adding one that is already there keeps the one you have and says so, and **Start next** moves it to just after the current song. **Start** on a queued song jumps to it. When you add several songs, the ones already queued are skipped and Jubeline tells you how many were added and skipped. A queue saved before this change loses its repeats the first time it loads, and the song that is playing stays as it is. Reorder tracks with the move controls. Remove a track to skip it in this queue.

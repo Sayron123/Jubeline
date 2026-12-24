@@ -39,6 +39,8 @@ function makeSheet(check: () => () => void) {
     samples: Sample[];
   } | null = null;
 
+  /** The other pages keep the sheet's size, but there the list just scrolls. */
+  const home = () => !!body?.querySelector(".ph-now");
   const deck = () => shell?.querySelector<HTMLElement>(".deck");
 
   function place(offset: number | null) {
@@ -55,7 +57,7 @@ function makeSheet(check: () => () => void) {
 
   /** Takes what is out of sight away from the Tab key and screen readers. */
   function hide() {
-    const hidden = !up && drop > 0 && !!body?.querySelector(".ph-now");
+    const hidden = !up && drop > 0 && home();
     for (const part of body?.querySelectorAll(".ph-now .level, :scope > :is(h2, .panel)") ?? []) part.toggleAttribute("inert", hidden);
   }
 
@@ -103,7 +105,7 @@ function makeSheet(check: () => () => void) {
   function start(x: number, y: number, at: number, target: EventTarget | null) {
     const el = target instanceof Element ? target : null;
     // A slider has its own drag.
-    if (!body || !drop || !el || el.closest("input, select, textarea")) return (drag = null);
+    if (!body || !drop || !home() || !el || el.closest("input, select, textarea")) return (drag = null);
     const wasUp = up;
     drag = { x, y, from: null, wasUp, atTop: body.scrollTop <= 0, grip: !!el.closest(".ph-grip"), offset: wasUp ? 0 : drop, samples: [{ y, at }] };
   }
@@ -180,7 +182,7 @@ function makeSheet(check: () => () => void) {
     });
     // Down, nothing scrolls: a mouse wheel or a key would only bring the hidden part up over the buttons.
     on("scroll", () => {
-      if (drop && !up) el.scrollTop = 0;
+      if (drop && !up && home()) el.scrollTop = 0;
     });
     on("transitionend", (ev) => {
       if (ev.target === el && ev.propertyName === "transform") landed();
