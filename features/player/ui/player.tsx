@@ -181,9 +181,8 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const [view, setView] = useState<View>(() => (phone ? back.page() : "home"));
   // Home on a phone: the sheet of controls. It keeps its own position, so moving it renders nothing here.
   const sheet = useSheet(room.check);
-  const reduced = useReducedMotion();
-  // Jubeline's own switch for movement, as well as the device's.
-  const still = reduced || !cfg.motion;
+  // Only the device's own setting. Animated background is locked on phones, so it could not be turned back on there.
+  const still = useReducedMotion();
   // What is on screen: a PC has no Home and no library overview, so it shows the tab that fits.
   const tab: View = phone ? view : tabOf(view);
   const [opened, setOpened] = useState<Opened>({ id: "", open: false });
