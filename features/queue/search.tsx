@@ -1,10 +1,10 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Search } from "lucide-react";
 import { authHeaders } from "@/features/auth/headers";
-import { parsePlaylistId, parseVideoId } from "@/features/player/lib/youtube";
 import { api } from "@/shared/lib/site";
 import type { Track } from "@/shared/lib/types";
 import { Btn, Icn } from "@/shared/ui";
+import { foundText, holdFor, plan } from "./find";
 import { TrackRow } from "./row";
 
 type Found = { tracks: Track[]; kind: "search" | "playlist" | "video" };
@@ -12,57 +12,87 @@ type Found = { tracks: Track[]; kind: "search" | "playlist" | "video" };
 /** Song search by text, video link or playlist link. It runs on submit only: YouTube searches are limited per day. */
 export function useSearch(notify: (msg: string) => void) {
   const [query, setQuery] = useState("");
-  const [busy, setBusy] = useState(false);
+  /** What the loader says while a search runs. */
+  const [seeking, setSeeking] = useState<string | null>(null);
+  /** What a screen reader hears about the last search. */
+  const [said, setSaid] = useState("");
   const [found, setFound] = useState<Found | null>(null);
   const [remaining, setRemaining] = useState<number | null>(null);
+  // Set at once, unlike state: a second press must not spend a second search.
+  const running = useRef(false);
+  const busy = seeking !== null;
 
   const run = async (e: FormEvent) => {
     e.preventDefault();
     const q = query.trim();
-    if (!q || busy) return;
-    const list = parsePlaylistId(q);
-    const vid = list ? null : parseVideoId(q);
-    const url = list
-      ? `/api/playlist?list=${encodeURIComponent(list)}`
-      : vid
-        ? `/api/video?v=${encodeURIComponent(vid)}`
-        : `/api/search?q=${encodeURIComponent(q)}`;
-    setBusy(true);
+    if (!q || running.current) return;
+    running.current = true;
+    const { url, kind, label } = plan(q);
+    const started = Date.now();
+    setSeeking(label);
+    setSaid("Searching");
     notify("");
+    // The old results stay in state and only hide, so they come back when the answer never arrives.
+    let show: () => void;
     try {
       const res = await api(url, { headers: await authHeaders() });
       const body = await res.json();
-      setRemaining(typeof body.remaining === "number" ? body.remaining : null);
-      if (!res.ok) {
-        setFound(null);
-        notify(body.message ?? "Something went wrong.");
-        return;
-      }
-      const tracks: Track[] = body.results;
-      setFound({ tracks, kind: list ? "playlist" : vid ? "video" : "search" });
-      if (tracks.length === 0) notify("No songs found.");
+      const tracks: Track[] = res.ok ? body.results : [];
+      const count = tracks.length;
+      show = () => {
+        setRemaining(typeof body.remaining === "number" ? body.remaining : null);
+        setSaid(foundText(count));
+        setFound(res.ok ? { tracks, kind } : null);
+        if (!res.ok) notify(body.message ?? "Something went wrong.");
+        else if (count === 0) notify("No songs found.");
+      };
     } catch (err) {
-      notify(
-        err instanceof Error && err.message === "Personal API keys require HTTPS."
-          ? err.message
-          : "You look offline. Try again.",
-      );
-    } finally {
-      setBusy(false);
+      show = () => {
+        setSaid("");
+        notify(
+          err instanceof Error && err.message === "Personal API keys require HTTPS."
+            ? err.message
+            : "You look offline. Try again.",
+        );
+      };
     }
+    await new Promise((r) => setTimeout(r, holdFor(Date.now() - started)));
+    show();
+    setSeeking(null);
+    running.current = false;
   };
 
   const clear = () => {
     setQuery("");
+    setSaid("");
     setFound(null);
     setRemaining(null);
   };
 
-  return { query, setQuery, busy, found, remaining, run, clear };
+  return { query, setQuery, busy, seeking, said, found, remaining, run, clear };
+}
+
+/** The loader in the place of the results. It is of one family with the hum search's circle. */
+export function Seeking({ label }: { label: string }) {
+  return (
+    // The status in SearchForm speaks for it.
+    <div className="seeking" aria-hidden="true">
+      <div className="hum-orb">
+        <i />
+        <span className="bars">
+          <b />
+          <b />
+          <b />
+          <b />
+        </span>
+      </div>
+      <p>{label}</p>
+    </div>
+  );
 }
 
 type FormProps = {
-  find: Pick<ReturnType<typeof useSearch>, "query" | "setQuery" | "busy" | "run">;
+  find: Pick<ReturnType<typeof useSearch>, "query" | "setQuery" | "busy" | "said" | "run">;
   label?: string;
   placeholder?: string;
   /** More buttons beside Search. */
@@ -71,20 +101,26 @@ type FormProps = {
 
 export function SearchForm({ find, label = "Search", placeholder = "Song, artist or YouTube link", children }: FormProps) {
   return (
-    <form onSubmit={find.run} className="row">
-      <input
-        type="search"
-        value={find.query}
-        onChange={(e) => find.setQuery(e.target.value)}
-        placeholder={placeholder}
-        aria-label={label}
-        maxLength={200}
-      />
-      <button type="submit" className="btn solid" aria-label="Find songs" disabled={find.busy}>
-        {find.busy ? "…" : <Icn icon={Search} />}
-      </button>
-      {children}
-    </form>
+    <>
+      <form onSubmit={find.run} className="row find-form">
+        <input
+          type="search"
+          value={find.query}
+          onChange={(e) => find.setQuery(e.target.value)}
+          placeholder={placeholder}
+          aria-label={label}
+          maxLength={200}
+        />
+        <button type="submit" className="btn solid" aria-label="Find songs" disabled={find.busy}>
+          <Icn icon={Search} />
+        </button>
+        {children}
+      </form>
+      {/* Always there, so that every change is read out once. */}
+      <p className="sr-only" role="status">
+        {find.said}
+      </p>
+    </>
   );
 }
 
@@ -104,22 +140,28 @@ export function Finder({ label, notify, all, children }: FinderProps) {
   return (
     <section className="finder" aria-label={label}>
       <SearchForm find={find} label={label} placeholder="Add songs: name, artist or link" />
-      {find.remaining !== null && <p className="hint">{find.remaining} searches left today</p>}
-      {tracks.length > 0 && (
-        <>
-          <div className="row finder-head">
-            <strong>Results</strong>
-            {find.found?.kind === "playlist" && all(tracks)}
-            <Btn onClick={find.clear}>Close results</Btn>
-          </div>
-          <ul className="list">
-            {tracks.map((t, i) => (
-              <li key={`${t.id}-${i}`}>
-                <TrackRow t={t}>{children(t)}</TrackRow>
-              </li>
-            ))}
-          </ul>
-        </>
+      {find.seeking !== null ? (
+        <Seeking label={find.seeking} />
+      ) : (
+        <div className="seek-results">
+          {find.remaining !== null && <p className="hint">{find.remaining} searches left today</p>}
+          {tracks.length > 0 && (
+            <>
+              <div className="row finder-head">
+                <strong>Results</strong>
+                {find.found?.kind === "playlist" && all(tracks)}
+                <Btn onClick={find.clear}>Close results</Btn>
+              </div>
+              <ul className="list">
+                {tracks.map((t, i) => (
+                  <li key={`${t.id}-${i}`}>
+                    <TrackRow t={t}>{children(t)}</TrackRow>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
       )}
     </section>
   );

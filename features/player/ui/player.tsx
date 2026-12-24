@@ -19,7 +19,7 @@ import { buildState, type RemoteCmd } from "@/features/remote/protocol";
 import { move, nextIndex, prevIndex, removeAt, soonIndex } from "@/features/queue/queue";
 import { PhoneSong, PhoneSortable, Songs } from "@/features/queue/phone-row";
 import { SongActs, TrackRow, type SongActions } from "@/features/queue/row";
-import { Finder, SearchForm, useSearch } from "@/features/queue/search";
+import { Finder, SearchForm, Seeking, useSearch } from "@/features/queue/search";
 import { EMPTY, load, save } from "@/features/player/lib/storage";
 import type { HistoryItem, Like, Plist, RepeatMode, Track } from "@/shared/lib/types";
 import { useAuth } from "@/features/auth/auth";
@@ -194,7 +194,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState<Track[] | null>(null);
   const find = useSearch(setNotice);
-  const { found, busy, remaining } = find;
+  const { found, seeking, remaining } = find;
   const [chatState, setChatState] = useState<MascotState | null>(null);
   const [chatStarted, setChatStarted] = useState(false);
 
@@ -1204,32 +1204,38 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                     songs={songs}
                     row={(t, note, acts) => song(t, note, undefined, acts)}
                   >
-                    {!found && !busy && (
-                      <div className="discovery">
-                        <p>Paste a video or playlist link to add music without using a search.</p>
-                        <button type="button" onClick={openChat}>
-                          <Icn icon={MessageCircle} /> Ask Puff
-                        </button>
+                    {seeking !== null ? (
+                      <Seeking label={seeking} />
+                    ) : (
+                      <div className="seek-results">
+                        {!found && (
+                          <div className="discovery">
+                            <p>Paste a video or playlist link to add music without using a search.</p>
+                            <button type="button" onClick={openChat}>
+                              <Icn icon={MessageCircle} /> Ask Puff
+                            </button>
+                          </div>
+                        )}
+                        {remaining !== null && <p className="hint">{remaining} searches left today</p>}
+
+                        {found && found.kind !== "search" && found.tracks.length > 0 && (
+                          <div className="row">
+                            <button type="button" className="btn solid" onClick={() => playAll(found.tracks)}>
+                              Start all ({found.tracks.length})
+                            </button>
+                            <button type="button" className="btn" onClick={() => addToQueue(found.tracks)}>
+                              Add all to queue
+                            </button>
+                          </div>
+                        )}
+
+                        <ul className="list">
+                          {found?.tracks.map((t, i) => (
+                            <li key={`${t.id}-${i}`}>{song(t)}</li>
+                          ))}
+                        </ul>
                       </div>
                     )}
-                    {remaining !== null && <p className="hint">{remaining} searches left today</p>}
-
-                    {found && found.kind !== "search" && found.tracks.length > 0 && (
-                      <div className="row">
-                        <button type="button" className="btn solid" onClick={() => playAll(found.tracks)}>
-                          Start all ({found.tracks.length})
-                        </button>
-                        <button type="button" className="btn" onClick={() => addToQueue(found.tracks)}>
-                          Add all to queue
-                        </button>
-                      </div>
-                    )}
-
-                    <ul className="list">
-                      {found?.tracks.map((t, i) => (
-                        <li key={`${t.id}-${i}`}>{song(t)}</li>
-                      ))}
-                    </ul>
                   </HumPanel>
                 </div>
               )}
