@@ -1,6 +1,7 @@
 "use client";
 
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import {
   addedNotice,
   addMany,
@@ -75,6 +76,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import "@/styles/player.css";
+import "@/styles/mini.css";
 import "@/styles/phone.css";
 import { Link } from "@/shared/nav";
 import AccountPanel from "@/features/auth/account";
@@ -928,23 +930,28 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             }}
           />
         )}
-        <MiniPlayer
-          win={mini.win}
-          track={cur >= 0 ? q[cur] : undefined}
-          playing={playing}
-          clock={clock}
-          liked={cur >= 0 && q[cur] ? isLiked(likes, q[cur].id) : false}
-          onToggle={togglePlay}
-          onPrev={goPrev}
-          onNext={() => goNext()}
-          onLike={() => cur >= 0 && q[cur] && toggleLike(q[cur])}
-          shuffle={shf}
-          repeat={rep}
-          volume={vol}
-          onShuffle={shuffleQ}
-          onRepeat={cycle}
-          onVolume={setVol}
-        />
+        {/* The window itself is not a prop: React's development build reads every prop, and reading a window that
+            leads to YouTube's frame throws. */}
+        {mini.win &&
+          createPortal(
+            <MiniPlayer
+              track={cur >= 0 ? q[cur] : undefined}
+              playing={playing}
+              clock={clock}
+              liked={cur >= 0 && q[cur] ? isLiked(likes, q[cur].id) : false}
+              onToggle={togglePlay}
+              onPrev={goPrev}
+              onNext={() => goNext()}
+              onLike={() => cur >= 0 && q[cur] && toggleLike(q[cur])}
+              shuffle={shf}
+              repeat={rep}
+              volume={vol}
+              onShuffle={shuffleQ}
+              onRepeat={cycle}
+              onVolume={setVol}
+            />,
+            mini.win.document.body,
+          )}
         {phone ? (
           <TopBar view={view} onGo={open} gear={gear} settings={prefs} onSettings={() => setPrefs(!prefs)} />
         ) : (
