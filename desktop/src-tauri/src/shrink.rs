@@ -64,7 +64,12 @@ impl Small {
 pub fn shrink(window: WebviewWindow, small: State<'_, Small>, on: bool) -> tauri::Result<()> {
     if on && small.is_on() {
         if window.is_minimized()? {
-            show_quietly(&window);
+            if window.is_fullscreen()? {
+                let _unseen = Unseen::lift(&window);
+                end_full(&window)?;
+            } else {
+                show_quietly(&window);
+            }
         }
         return Ok(());
     }
@@ -74,6 +79,7 @@ pub fn shrink(window: WebviewWindow, small: State<'_, Small>, on: bool) -> tauri
     if on {
         // Kept until the end of this block: the window stays invisible until it is the mini player.
         let unseen = if window.is_minimized()? { Some(Unseen::lift(&window)) } else { None };
+        end_full(&window)?;
         let maximized = unseen.as_ref().is_some_and(|u| u.maximized) || window.is_maximized()?;
         if window.is_maximized()? {
             window.unmaximize()?;
@@ -95,6 +101,7 @@ pub fn shrink(window: WebviewWindow, small: State<'_, Small>, on: bool) -> tauri
         }
         window.set_always_on_top(true)?;
     } else if let Some(normal) = small.take() {
+        end_full(&window)?;
         // Win+Up can maximize the mini player too; its spot is where it was before that.
         if window.is_maximized()? {
             window.unmaximize()?;
@@ -115,11 +122,25 @@ pub fn shrink(window: WebviewWindow, small: State<'_, Small>, on: bool) -> tauri
 /// Before the app closes while small: puts the normal size and position back, hidden, and saves them, so the
 /// next start opens the full player rather than a full player squeezed into the mini player's size.
 /// A window that was maximized before it shrank opens at its normal size; maximizing a hidden window would show it.
+///
+/// A window that fills the screen leaves that first, unseen, or the screen's size would be saved as its own.
 pub fn before_close<R: Runtime>(window: &WebviewWindow<R>) {
-    let Some(normal) = window.state::<Small>().take() else { return };
+    let full = window.is_fullscreen().unwrap_or(false);
+    let Some(normal) = window.state::<Small>().take() else {
+        if full {
+            let _unseen = Unseen::lift(window);
+            if end_full(window).is_ok() {
+                let _ = window.app_handle().save_window_state(crate::KEPT);
+            }
+            // Before it is seen again. The app is closing.
+            let _ = window.hide();
+        }
+        return;
+    };
     // A minimized window can't be resized, and the window-state plugin would save the mini player's size it
     // last saw. Closing from the taskbar while the mini player is minimized needs this.
-    let _unseen = if window.is_minimized().unwrap_or(false) { Some(Unseen::lift(window)) } else { None };
+    let _unseen = if full || window.is_minimized().unwrap_or(false) { Some(Unseen::lift(window)) } else { None };
+    let _ = end_full(window);
     // Before hiding: un-maximizing a hidden window would show it again.
     if window.is_maximized().unwrap_or(false) {
         let _ = window.unmaximize();
@@ -128,6 +149,30 @@ pub fn before_close<R: Runtime>(window: &WebviewWindow<R>) {
     if grow(window, &normal).is_ok() {
         let _ = window.app_handle().save_window_state(crate::KEPT);
     }
+}
+
+/// Ends full screen for the window, which puts it back as it was, maximized or not. The page is told to leave
+/// afterwards (features/player/hooks/away.ts); the other way round, a minimized window would be measured while it
+/// still fills the screen. Windows also brings the window to the front for this, so the front goes back to
+/// whatever the user was working in.
+fn end_full<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<()> {
+    if !window.is_fullscreen()? {
+        return Ok(());
+    }
+    #[cfg(windows)]
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, SetForegroundWindow};
+    // SAFETY: only reads which window is in front.
+    #[cfg(windows)]
+    let front = unsafe { GetForegroundWindow() };
+    window.set_fullscreen(false)?;
+    // SAFETY: a window that closed in the meantime only makes the call fail.
+    #[cfg(windows)]
+    unsafe {
+        if !front.is_null() && GetForegroundWindow() != front {
+            SetForegroundWindow(front);
+        }
+    }
+    Ok(())
 }
 
 /// The normal size and position, and the minimum size from tauri.conf.json.

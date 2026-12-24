@@ -28,6 +28,7 @@ import { usePcs, useRemoteHost } from "@/features/remote/host";
 import { useSync } from "@/features/plist/use-sync";
 import type { MascotState } from "@/features/mas/prefs";
 import { away, useAway } from "../hooks/away";
+import { full, useFull } from "../hooks/full";
 import { useRoom } from "../hooks/room";
 import { useSheet } from "./phone/sheet";
 import { Grip } from "./phone/grip";
@@ -78,6 +79,7 @@ import "@/styles/player.css";
 import "@/styles/phone.css";
 import "@/styles/web.css";
 import "@/styles/mini.css";
+import "@/styles/full.css";
 import { Link } from "@/shared/nav";
 import AccountPanel from "@/features/auth/account";
 import InstallButton from "@/features/install/btn";
@@ -86,6 +88,7 @@ import MiniPlayer, { useMiniWindow } from "./mini";
 import { BottomBar, MiniBar, titleOf, TopBar } from "./phone/bars";
 import PhoneLibrary, { Chips, type Opened } from "./phone/library";
 import { back, BackPages, BackStep } from "./back";
+import { FullBar, FullButton } from "./full";
 import Seek from "./seek";
 import Tool from "./tool";
 import { NowPanel, PlayBar, Sidebar } from "./web";
@@ -763,6 +766,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     up: () => setVol(Math.min(100, vol + 5)),
     down: () => setVol(Math.max(0, vol - 5)),
     mute,
+    full: () => started && full.can() && void full.toggle(),
   });
   const title = tab === "home" ? "Queue" : phone && tab === "likes" ? "Liked" : tabs.find(([id]) => id === tab)?.[1];
   const count =
@@ -826,6 +830,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             />
           </>
         )}
+        <FullButton video={started} />
       </div>
     </div>
   );
@@ -921,9 +926,10 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   );
 
   // Windows desktop app: a see-through window shaped to the player, with Puff half above it (features/dev/shape.tsx).
-  // A maximized window has no room above, so it stays a plain rectangle with Puff in the bar.
+  // A window that is maximized or in full screen has no room above, so it stays a plain rectangle with Puff in the bar.
   const shaped = native && popOut();
-  const cut = shaped && !maximized;
+  const filled = useFull(shaped);
+  const cut = shaped && !maximized && !filled;
   const lift = cut && cfg.mas.visible && cfg.puff;
   // The desktop app's small player: the whole window, shrunk by Rust (desktop/src-tauri/src/shrink.rs). Only
   // classes change, so the YouTube player stays put.
@@ -970,7 +976,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             mini.win.document.body,
           )}
         {phone ? (
-          <TopBar view={view} onGo={open} gear={gear} settings={prefs} onSettings={() => setPrefs(!prefs)} />
+          <TopBar view={view} video={started} onGo={open} gear={gear} settings={prefs} onSettings={() => setPrefs(!prefs)} />
         ) : web ? (
           <Sidebar
             tabs={tabs.filter(([id]) => id !== "puff" && id !== "account")}
@@ -1015,7 +1021,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
           </header>
         )}
         <div className="decks">
-          <section className="deck" aria-label={native ? "Player" : "Video"} hidden={phone && !parts.video}>
+          <section className="deck" ref={full.hold} aria-label={native ? "Player" : "Video"} hidden={phone && !parts.video}>
             {/* The only place the video is ever drawn. YouTube's frame starts the song over when it moves to another
                 parent, so all layouts, and every page of the phone, only change its size and place with CSS. */}
             {started ? (
@@ -1028,6 +1034,19 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               </div>
             )}
             {native && now}
+            {full.can() && (
+              <FullBar
+                track={track}
+                notice={notice}
+                playing={playing}
+                ready={ready}
+                songs={q.length > 0}
+                seek={seek}
+                onPrev={goPrev}
+                onToggle={togglePlay}
+                onNext={next}
+              />
+            )}
           </section>
           <section className="stack" ref={stack} aria-label={phone ? titleOf(view) : asPage ? "Settings" : web ? title : "Library"} hidden={small}>
             {web && (

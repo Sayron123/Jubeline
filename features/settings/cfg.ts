@@ -15,7 +15,7 @@ export type Cfg = {
   amodel: string;
   url: string;
   model: string;
-  keys: Record<"play" | "next" | "prev" | "shf" | "rep" | "up" | "down" | "mute", string>;
+  keys: Record<"play" | "next" | "prev" | "shf" | "rep" | "up" | "down" | "mute" | "full", string>;
   top: boolean;
   thm: "dark" | "light" | "system";
   accent: string;
@@ -47,7 +47,7 @@ export const defaults: Cfg = {
   amodel: "claude-haiku-5-5",
   url: "http://localhost:11434/v1",
   model: "llama3.2",
-  keys: { play: " ", next: "n", prev: "p", shf: "s", rep: "r", up: "arrowup", down: "arrowdown", mute: "m" },
+  keys: { play: " ", next: "n", prev: "p", shf: "s", rep: "r", up: "arrowup", down: "arrowdown", mute: "m", full: "f" },
   top: false,
   thm: "dark",
   accent: "#b4a4ff",

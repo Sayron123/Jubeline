@@ -14,7 +14,10 @@ export function useShortcuts(keys: Cfg["keys"], actions: Record<Action, () => vo
     function key(ev: KeyboardEvent) {
       if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.isComposing || ev.defaultPrevented) return;
       const el = ev.target as HTMLElement;
-      if (el.isContentEditable || el.closest("input,select,textarea,dialog,[data-settings]")) return;
+      const field = el.closest("input,select,textarea,dialog,[data-settings]");
+      // The progress bar in full screen keeps the arrows and Space, but the way out still works from it.
+      const bar = !!field?.matches(".full-bar input") && ev.key.toLowerCase() === keys.full;
+      if (el.isContentEditable || (field && !bar)) return;
       if (ev.key === " " && el.closest("button,a,summary")) return;
       const action = (Object.keys(keys) as Action[]).find((k) => keys[k] === ev.key.toLowerCase());
       if (!action) return;

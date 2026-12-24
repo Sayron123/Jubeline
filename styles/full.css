@@ -1,0 +1,168 @@
+/* The player in full screen (features/player/hooks/full.ts), in every layout. The part of the page that holds YouTube's
+   frame fills the screen. The controls have a cell of their own, so they never lie over the video, and the frame has
+   the whole rest: YouTube puts a video of any shape in its middle, on black. */
+.full-bar {
+  display: none;
+}
+.desk .widget .deck:fullscreen {
+  /* Free space on both sides, so a notch or a round corner on one side leaves the picture in the middle. */
+  --edge: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  display: grid;
+  grid-template: minmax(200px, 1fr) auto / minmax(0, 1fr);
+  gap: 0;
+  align-items: stretch;
+  padding: env(safe-area-inset-top, 0px) var(--edge) env(safe-area-inset-bottom, 0px);
+  background: #000;
+}
+.deck:fullscreen > :not(.screen, .sleeve, .cover, .full-bar) {
+  display: none;
+}
+.deck:fullscreen > :is(.screen, .sleeve, .cover) {
+  height: 100%;
+  min-height: 0;
+  border-radius: 0;
+}
+.deck:fullscreen > .cover {
+  object-fit: contain;
+}
+/* Always light on black, also in the light theme. */
+.deck:fullscreen > .full-bar {
+  --text: #fff;
+  --muted: #ffffffb8;
+  --solid: #000;
+  --panel: #ffffff24;
+  --tint: var(--accent);
+  color-scheme: dark;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.6fr) auto;
+  align-items: center;
+  gap: 18px;
+  height: 56px;
+  padding: 0 14px;
+  background: #000;
+  color: var(--text);
+  outline: none;
+}
+.full-song {
+  display: grid;
+  line-height: 1.35;
+}
+.full-song > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.full-song strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+.full-song small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.full-keys {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.full-bar .tool {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--text);
+}
+.full-bar .main-play,
+.full-bar .main-play:hover:enabled {
+  background: var(--text);
+  color: var(--solid);
+}
+.full-bar .seek {
+  color: var(--muted);
+  font-size: 12px;
+}
+.widget .full-bar input[type="range"] {
+  height: 32px;
+}
+/* The mini player has no room for one more button beside the song's name. */
+.compact .full-go {
+  display: none;
+}
+
+/* No room for the name beside the buttons. */
+@media (max-width: 699px) {
+  .deck:fullscreen > .full-bar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 0 6px;
+  }
+  .full-song {
+    display: none;
+  }
+  .full-keys {
+    gap: 0;
+  }
+}
+/* Upright: room below the video for larger controls. */
+@media (max-aspect-ratio: 1/1) and (min-height: 480px) {
+  .deck:fullscreen > .full-bar {
+    grid-template: "song song" auto "seek seek" auto "keys exit" auto / minmax(0, 1fr) auto;
+    gap: 6px;
+    height: auto;
+    padding: 12px 18px 18px;
+  }
+  .full-song {
+    display: grid;
+    grid-area: song;
+  }
+  .full-bar .seek {
+    grid-area: seek;
+  }
+  .full-bar .full-exit {
+    grid-area: exit;
+  }
+  .full-keys {
+    grid-area: keys;
+    justify-content: flex-start;
+    gap: 14px;
+  }
+}
+/* A phone held sideways: a wide screen leaves a strip free beside a full-height video, and the controls stand there. */
+@media (min-aspect-ratio: 19/10) and (max-height: 500px) {
+  .desk .widget .deck:fullscreen {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto;
+  }
+  .deck:fullscreen > .full-bar {
+    grid-template: "seek exit" auto "seek keys" minmax(0, 1fr) / 40px 56px;
+    gap: 0 4px;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    padding: 10px 6px;
+  }
+  .full-song {
+    display: none;
+  }
+  .full-bar .full-exit {
+    grid-area: exit;
+    justify-self: center;
+  }
+  .full-keys {
+    grid-area: keys;
+    flex-direction: column;
+    gap: clamp(4px, 3vh, 16px);
+  }
+  /* The song runs from top to bottom. */
+  .full-bar .seek {
+    grid-area: seek;
+    grid-template: auto minmax(0, 1fr) auto / 1fr;
+    justify-items: center;
+    height: 100%;
+    min-height: 0;
+  }
+  .widget .full-bar input[type="range"] {
+    writing-mode: vertical-lr;
+    width: 32px;
+    height: 100%;
+  }
+}
