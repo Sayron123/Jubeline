@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import { canScan } from "./camera";
+import { useCanScan } from "./camera";
 import { CodeField } from "./code-boxes";
 import { parseCode } from "./code";
 import { connect } from "./connect";
@@ -53,11 +53,13 @@ type Props = {
 
 export default function ConnectBox({ title, note, form, children }: Props) {
   const { scanner } = form;
+  const scans = useCanScan();
   return (
     <section className="side panel r-connect" aria-label={title}>
       <h2 className="r-h">{title}</h2>
       {note && <p className="notice" role="status">{note}</p>}
-      {canScan() && (
+      {scanner.view}
+      {scans && !scanner.view && (
         <button type="button" className="btn solid block" onClick={scanner.scan} disabled={form.busy}>
           {scanner.busy ? "Connecting…" : "Scan QR"}
         </button>

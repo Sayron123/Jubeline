@@ -42,8 +42,9 @@ export default function PrivacyBody() {
       <p>
         While the player is open on a PC with a session, it also shares a short name such as “Windows app” and a random
         device ID, so your phone can tell your PCs apart. Phones you paired with a code can receive these too. The ID
-        and the PC you chose last are kept in local storage. In the phone app, <strong>Scan QR</strong> opens the camera
-        after your phone asks for permission. The picture is read on your phone and is not saved or sent. Only the code
+        and the PC you chose last are kept in local storage. <strong>Scan QR</strong>, in the phone app and in browsers
+        that can read codes, opens the camera after your phone asks for permission. The picture is read on your phone
+        and is not saved or sent. Only the code
         in it is used.
       </p>
 

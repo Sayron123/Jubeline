@@ -144,6 +144,9 @@ input[type="range"] { width: 100%; accent-color: var(--ink); }
 .r-connect .btn.block { min-height: 48px; }
 .r-connect .notice { margin: 0; }
 .r-connect .btn.primary:disabled { background: var(--panel); color: var(--soft); box-shadow: none; opacity: 1; }
+.r-camera { display: grid; gap: 10px; justify-items: center; text-align: center; }
+.r-camera video { width: min(320px, 100%); aspect-ratio: 1; object-fit: cover; border-radius: 16px; background: #000; }
+.r-camera p { margin: 0; }
 .r-retry { min-height: 48px; margin-bottom: 16px; }
 .code-boxes { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; font-size: 22px; font-weight: 700; line-height: 1; letter-spacing: 0; font-variant-numeric: tabular-nums slashed-zero; }
 .code-boxes span { flex: 1 1 calc(4.5em + 12px); max-width: calc(8em + 12px); display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }

@@ -33,3 +33,16 @@ export default function InstallButton({ solid = false }: { solid?: boolean }) {
     </span>
   );
 }
+
+/** The button in a card of its own, for the Account tab. Nothing once Jubeline is installed. */
+export function InstallCard() {
+  const { installed } = useInstall();
+  if (installed || inApp) return null;
+  return (
+    <section className="card" aria-label="Install Jubeline">
+      <h3>Install Jubeline</h3>
+      <p className="hint">It opens like an app, without the browser&apos;s bars.</p>
+      <InstallButton />
+    </section>
+  );
+}

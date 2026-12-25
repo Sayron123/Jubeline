@@ -14,9 +14,9 @@ This is for a computer with another account or none, such as a friend’s at a p
 
 1. On the computer, open the [player](/player) and keep it open.
 2. Choose **Account**, then **Connect a phone**. Choose **QR** or **Code**.
-3. In the app on your phone, choose **Account**, then **Control a PC with a code**. Then choose **Scan QR** or **Type code**.
+3. On your phone, choose **Account**, then **Control a PC with a code**. Then choose **Scan QR** or **Type code**.
 
-The app asks for your camera the first time you scan. If you say no, type the code instead. Without the app, point your phone’s camera at the QR code and tap **Connect**, or open [the remote](/remote) and type the code.
+Jubeline asks for your camera the first time you scan. If you say no, type the code instead. **Scan QR** works in the app and in Chrome on Android. In other browsers, point your phone’s camera at the QR code and tap **Connect**, or open [the remote](/remote) and type the code.
 
 A code works once and runs out after five minutes. Anyone who has it can control the player, so keep it private. A phone connected with a code only shows the computer that made the code.
 

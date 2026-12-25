@@ -1,5 +1,5 @@
 import type { CSSProperties, Ref } from "react";
-import { History, House, Library, MessageCircle, Pause, Play, Search, Settings, SkipBack, SkipForward, UserRound } from "lucide-react";
+import { GalleryVertical, History, House, Library, MessageCircle, Pause, Play, Search, Settings, SkipBack, SkipForward, UserRound } from "lucide-react";
 import { MascotArt } from "@/features/mas/mas";
 import { mascotWidth, type MascotState } from "@/features/mas/prefs";
 import { useCfg } from "@/features/settings/provider";
@@ -41,6 +41,7 @@ export function TopBar({ view, video, onGo, gear, settings, onSettings }: TopPro
 const MAIN = [
   ["home", "Home", House],
   ["search", "Search", Search],
+  ["swipe", "Swipe", GalleryVertical],
   ["library", "Library", Library],
 ] as const;
 
@@ -61,8 +62,7 @@ export function BottomBar({ view, onGo, onChat, mood, calm }: NavProps) {
   const {
     cfg: { puff, mas },
   } = useCfg();
-  // The swipe page is opened from the library.
-  const page = view === "swipe" ? "library" : pageOf(view);
+  const page = pageOf(view);
   const at = [...MAIN.map(([id]) => id), ...(puff ? ["puff"] : [])].indexOf(page);
   return (
     <nav className="ph-nav" aria-label="Main">

@@ -17,10 +17,11 @@ The desktop app has its own window with the same views as tabs.
 
 ## On a phone
 
-On a phone, the player fills the screen. The bar at the bottom has four pages:
+On a phone, the player fills the screen. The bar at the bottom has five pages:
 
 - **Home** has the video, the song's controls and the queue. The controls sit on a sheet with two positions. Down, it shows the song's name with Like and Share, the progress bar and the playing buttons. Drag it or swipe it up, or tap the handle at its top, for volume, captions, YouTube controls and the queue. Pull it down from the top of the list, tap the handle or press Back to lower it. A phone held sideways, or a very short screen, shows one page that scrolls instead.
 - **Search** finds songs, artists and links.
+- **Swipe** shows one song at a time.
 - **Library** has your liked songs, history, queue and playlists. Show them as tiles or as a list, sort them, or find one by name. **New playlist** adds one.
 - **Puff** opens the chat. The button is gone when Puff is turned off in Settings.
 
@@ -28,7 +29,7 @@ History, Account and Settings are at the top right. Docs, Privacy and Terms are 
 
 While a song is loaded, the video stays at the top of every page, because YouTube's rules say it must be on screen while it plays. A small bar above the page buttons has the song's name and its buttons. Press the name to go back to Home. If the keyboard leaves too little room for the video, the song pauses and goes on when the video fits again.
 
-**Swipe** shows one song at a time. Press it in **Liked** or in the **Queue** of your Library. Swipe up under the video for the next song and down for the one before, or use the buttons. From Liked, your liked songs become the queue, as with **Start all**. Swipes on the video itself belong to YouTube, so they don't change the song.
+**Swipe** goes on with the song and queue you have. With nothing loaded, it starts your liked songs. Swipe up under the video for the next song and down for the one before, or use the buttons. A short demo shows this the first time. On the last song, the song before it is named at the top: press it, or swipe down, to go back. **Swipe** in **Liked** makes your liked songs the queue, as **Start all** does. Swipes on the video itself belong to YouTube, so they don't change the song.
 
 ## Hum a song
 
