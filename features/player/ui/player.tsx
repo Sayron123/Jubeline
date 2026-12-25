@@ -16,7 +16,7 @@ import {
 import { addHistory, isLiked, setLike } from "@/features/plist/merge";
 import type { PuffAction, PuffContext } from "@/features/puff/types";
 import { buildState, type RemoteCmd } from "@/features/remote/protocol";
-import { move, nextIndex, prevIndex, removeAt, soonIndex } from "@/features/queue/queue";
+import { move, nextIndex, prevIndex, removeAt, skipIndex, soonIndex } from "@/features/queue/queue";
 import { PhoneSong, PhoneSortable, Songs } from "@/features/queue/phone-row";
 import { SongActs, TrackRow, type SongActions } from "@/features/queue/row";
 import { headingOf } from "@/features/queue/find";
@@ -171,6 +171,8 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const pickUp = useRef<Resume | null>(null);
   // The queue ran out and the player was taken away. Previous then starts the last song again.
   const over = useRef(false);
+  /** The songs that could not be played, by id, since one last did. */
+  const failed = useRef(new Set<string>());
   // A song was asked to play and has not yet played or paused. With the player's state it says whether music
   // counts as playing for the desktop app's hidden-window rule (features/player/lib/away.ts).
   const loading = useRef(false);
@@ -319,13 +321,17 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   }, [clock]);
 
   const goNext = useCallback(
-    (auto = false) => {
+    (auto = false, skip = false) => {
       const { queue: q, current: c, shuffle: sh, repeat: rp } = live.current;
-      const loop = auto && rp === "one";
+      const loop = auto && !skip && rp === "one";
+      const at = { length: q.length, index: c, shuffle: sh };
       const n =
         (sh && !loop ? soonIndex(soon.current, q) : null) ??
-        nextIndex({ length: q.length, index: c, shuffle: sh, repeat: auto ? rp : rp === "one" ? "all" : rp });
+        (skip
+          ? skipIndex({ ...at, repeat: rp, failed: (i) => failed.current.has(q[i].id) })
+          : nextIndex({ ...at, repeat: auto ? rp : rp === "one" ? "all" : rp }));
       if (n === null) {
+        failed.current.clear();
         // The last song ended. Removing the player, not covering it, also removes YouTube's end screen.
         if (auto) {
           unload();
@@ -400,6 +406,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               if (e.data !== YT_STATE.BUFFERING && e.data !== YT_STATE.UNSTARTED) loading.current = false;
               if (e.data === YT_STATE.PLAYING) {
                 setPlaying(true);
+                failed.current.clear();
                 const t = pendingLog.current;
                 if (t) {
                   pendingLog.current = null;
@@ -420,7 +427,8 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 return;
               }
               const t = live.current.queue[live.current.current];
-              goNext(true);
+              if (t) failed.current.add(t.id);
+              goNext(true, true);
               setNotice(`Skipped "${t?.title ?? "a video"}": it can't be played here.`);
             },
           },
