@@ -51,6 +51,9 @@ test("sign-in comes back to this app only, and only from the address that Supaba
   assert.match(read("features/auth/native.ts"), /phonePlugin\("PhoneSignIn"\)/);
   assert.match(main, /registerPlugin\(SignInPlugin\.class\)/);
 
+  // The repository variable can end in a line break, which is not allowed in an address.
+  assert.match(read("mobile/android/app/build.gradle"), /site: new URI\(\(System\.getenv\("APP_URL"\) \?: "[^"]+"\)\.trim\(\)\)\.host/);
+
   const [site, ...others] = JSON.parse(read("public/.well-known/assetlinks.json"));
   assert.deepEqual(others, []);
   // Only opening links. The site must not also share its saved passwords with the app.

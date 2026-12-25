@@ -14,7 +14,7 @@ android {
         versionCode = (System.getenv("APP_BUILD") ?: "1").toInteger()
         versionName = System.getenv("APP_VERSION") ?: "0.1.0"
         // The website that sign-in comes back from. The page in the app is built with the same APP_URL.
-        manifestPlaceholders = [site: new URI(System.getenv("APP_URL") ?: "https://jubeline.vercel.app").host]
+        manifestPlaceholders = [site: new URI((System.getenv("APP_URL") ?: "https://jubeline.vercel.app").trim()).host]
     }
     packaging {
         jniLibs {
