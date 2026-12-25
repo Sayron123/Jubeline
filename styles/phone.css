@@ -162,7 +162,7 @@ html[data-phone] body {
 .phone .stack .list > li {
   padding: 0;
   background: none;
-  contain-intrinsic-block-size: auto 60px;
+  contain-intrinsic-block-size: auto 92px;
 }
 .phone .stack .list > li.cur {
   outline: 0;
@@ -173,32 +173,53 @@ html[data-phone] body {
   padding: 6px 0;
 }
 .song {
+  position: relative;
+}
+/* On the line of the channel, so that the title has the whole width beside the picture. */
+.song-acts {
+  position: absolute;
+  right: 0;
+  bottom: 4px;
   display: flex;
-  align-items: center;
-  min-height: 60px;
 }
 .song-go {
   display: flex;
-  flex: 1;
   align-items: center;
   gap: 12px;
-  min-height: 56px;
-  padding: 6px 4px 6px 6px;
+  width: 100%;
+  padding: 4px 4px 4px 6px;
   border: 0;
   border-radius: 11px;
   background: none;
   text-align: left;
 }
+/* YouTube asks for at least 120 by 70 when a press on its picture starts the video. */
 .song-go img {
   flex: none;
-  width: 56px;
-  height: 42px;
+  width: 124px;
+  height: 70px;
   border-radius: 8px;
   background: var(--line);
   object-fit: cover;
 }
 .song-go .info {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 82px; /* two lines of title and the buttons */
+}
+.song-go .by {
+  display: grid;
+  align-content: center;
+  min-height: 44px;
+  padding-right: 44px;
+}
+.song:has(.song-acts > :nth-child(2)) .by {
+  padding-right: 88px;
+}
+.song:has(.song-acts > :nth-child(3)) .by {
+  padding-right: 132px;
 }
 .song-go .t,
 .phone .now-title .title {
