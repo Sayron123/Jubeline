@@ -12,15 +12,17 @@
   initial-value: 56px;
 }
 .desk.web {
+  --wide: 100vw;
+  --high: 100dvh;
   --gap: 12px;
   --side: 56px;
   --off: calc(var(--gap) + env(safe-area-inset-top, 0px)); /* free space above the video */
   --left: calc(var(--side) + 2 * var(--gap) + env(safe-area-inset-left, 0px)); /* where the sidebar's column ends */
   --right: calc(var(--gap) + env(safe-area-inset-right, 0px));
-  --room: calc(100vw - var(--left) - var(--gap) - var(--right)); /* for the video and the view together */
-  --page: min(clamp(360px, 28vw, 440px), var(--room) - 356px);
+  --room: calc(var(--wide) - var(--left) - var(--gap) - var(--right)); /* for the video and the view together */
+  --page: min(clamp(360px, var(--wide) * 0.28, 440px), var(--room) - 356px);
   /* What the song, the next songs and the player bar leave. A short window has no room for the next songs. */
-  --tall: calc(max(100dvh - 290px, min(310px, 100dvh - 200px)) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  --tall: calc(max(var(--high) - 290px, min(310px, var(--high) - 200px)) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   /* The video, always 16:9. YouTube asks for at least 200 by 200 pixels, which is 356 wide. */
   --vw: max(356px, min(var(--room) - var(--page), var(--tall) * 16 / 9));
   --vh: calc(var(--vw) * 9 / 16);
@@ -32,6 +34,11 @@
   padding: 0;
   transition: --side 0.18s var(--ease);
 }
+/* Behind the Android app's floating window (styles/float.css) the page keeps its size, and so its scroll position. */
+html[data-float] .desk.web {
+  --wide: var(--kept-page-width);
+  --high: var(--kept-page-height);
+}
 .desk.web[data-side="open"] {
   --side: 212px;
 }
@@ -41,7 +48,8 @@
   }
 }
 .desk.web[data-stack] {
-  --vw: 360px;
+  /* The song beside it needs 232px. The page below keeps more than half of the window. */
+  --vw: clamp(360px, min(var(--room) - 232px, var(--high) * 0.36 * 16 / 9), 640px);
   --vx: var(--left);
 }
 .web .widget {
@@ -97,6 +105,10 @@
   outline-offset: -3px; /* or the ring is cut off at the edge of what scrolls */
 }
 
+.web .now-panel .link-btn:focus-visible {
+  outline-offset: 0; /* it has no padding, so the ring would run through its text */
+}
+
 /* Sidebar */
 .side-bar {
   grid-area: side;
@@ -147,6 +159,7 @@
 .side-item[aria-current] {
   background: color-mix(in srgb, var(--accent) 20%, var(--panel));
   font-weight: 650;
+  box-shadow: inset 0 0 0 1px var(--tint); /* the fill alone is hard to see, above all with icons only */
 }
 .side-item[aria-current] svg:not(.puff) {
   color: var(--tint);
@@ -553,7 +566,7 @@ html[data-refraction] .web .prefs::before {
 }
 .web[data-stack] .now-tools {
   flex-wrap: wrap;
-  margin: 0 0 0 -8px;
+  margin: 0 0 0 -4px;
 }
 .web[data-stack] .soon {
   display: none; /* less than one whole song would fit */
@@ -615,8 +628,16 @@ html[data-refraction] .web .prefs::before {
     width: 44px;
     height: 44px;
   }
-  .web :is(.side-item, .btn, .link-btn, .tab) {
+  .web :is(.side-item, .btn, .link-btn, .tab, .pick-btn, .discovery button),
+  .web .stack .row :is(.btn, input:not([type="checkbox"])) {
     min-height: 44px;
+  }
+  .web .stack .acts .sq,
+  .web .prefs .pref-top .btn {
+    min-width: 44px;
+  }
+  .web .side-links a {
+    padding-block: 13px;
   }
 }
 
