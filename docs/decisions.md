@@ -150,6 +150,15 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Watch out:** a new signing key must be in that file before the release, and the release workflow stops when it is not. APKs you build yourself have another key, so there only email works.
 - **How sure:** machine, with a pretend Android. Not tested on a real phone. There is no iPhone app to do this for.
 
+### The phone shows your own PCs, and hides the code
+
+- **Date:** 2026-12-26
+- **Chose:** the Account tab on a phone shows **Control your PC** only while one of your PCs is open or paired. **Scan QR** and **Type code** are folded away under **Control a PC with a code** (`features/remote/control.tsx`).
+- **Why:** with the same account on both, the phone finds the PC by itself. A big QR button looked like something you must do. The code is for a PC with another account or none, such as at a party.
+- **Will not do for now:** a QR code that signs you in, as in Viber. Google and GitHub sign-in already take one press, and people can be tricked into scanning a code that signs a stranger in.
+- **Idea, not built:** move the song from the PC to the phone at the same second.
+- **How sure:** machine. Not tested on a real phone.
+
 ## Puff
 
 ### Puff may read your own songs, but only when you ask

@@ -179,7 +179,7 @@ function Code({ pair, way, onWay, account, busy, onNew, onClose }: CodeProps) {
         <>
           <Qr text={pairLink(remote, pair.code)} label="QR code for your phone. Choose Code above to type it instead." />
           <p className="hint">
-            In Jubeline on your phone, choose <strong>Account</strong>, then <strong>Scan QR</strong>. Without the app, use your
+            In Jubeline on your phone, choose <strong>Account</strong>, <strong>Control a PC with a code</strong>, then <strong>Scan QR</strong>. Without the app, use your
             phone&apos;s camera.
           </p>
         </>
@@ -187,7 +187,7 @@ function Code({ pair, way, onWay, account, busy, onNew, onClose }: CodeProps) {
         <>
           <CodeShown code={pair.code} />
           <p className="hint">
-            In Jubeline on your phone, choose <strong>Account</strong>, then <strong>Type code</strong>. Without the app, open{" "}
+            In Jubeline on your phone, choose <strong>Account</strong>, <strong>Control a PC with a code</strong>, then <strong>Type code</strong>. Without the app, open{" "}
             <strong>{remote.replace(/^https?:\/\//, "")}</strong>.
           </p>
         </>

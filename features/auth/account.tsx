@@ -3,7 +3,7 @@
 import type { Auth } from "./auth";
 import { useDesktop } from "@/features/dev/bridge";
 import SignInForm, { NewPasswordForm } from "./form";
-import Control from "@/features/remote/control";
+import Control, { ControlByCode } from "@/features/remote/control";
 import type { Host } from "@/features/remote/host";
 import { thisDevice } from "@/features/remote/me";
 import Phones from "@/features/remote/phones";
@@ -53,7 +53,7 @@ export default function AccountPanel({ auth, sync, onSyncNow, onSignOut, remote,
                 Try again
               </button>
             )}
-            <button type="button" className={sync === "expired" ? "btn solid" : "link-btn"} onClick={onSignOut}>
+            <button type="button" className={sync === "expired" ? "btn solid" : "btn"} onClick={onSignOut}>
               Sign out
             </button>
           </>
@@ -65,6 +65,8 @@ export default function AccountPanel({ auth, sync, onSyncNow, onSignOut, remote,
           </>
         )}
       </section>
+
+      {phone && <ControlByCode key={who + "-code"} auth={auth} playing={playing} />}
 
       {!phone && (
         <section aria-label="Mini player" className="card">
