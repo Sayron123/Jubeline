@@ -324,29 +324,26 @@ html[data-phone] body {
   margin-bottom: 14px;
 }
 .ph-sort {
-  position: relative;
-  display: flex;
-  align-items: center;
-  max-width: 100%;
+  min-width: 132px;
   margin-right: auto;
 }
-.ph-sort select {
-  appearance: none;
-  width: 100%;
-  min-height: 44px;
-  padding: 0 36px 0 16px;
-  border: 0;
+.ph-sort .pick-btn {
+  padding: 0 14px 0 16px;
+  border-color: transparent;
   border-radius: 99px;
   background: var(--gloss) var(--panel);
   box-shadow: var(--shine);
-  font-size: 14px;
   font-weight: 600;
-  text-overflow: ellipsis;
 }
-.ph-sort svg {
-  position: absolute;
-  right: 14px;
-  pointer-events: none;
+.ph-sort .pick-list {
+  right: auto;
+  left: 0;
+  border-radius: 18px;
+}
+.ph-sort .pick-list li {
+  min-height: 44px;
+  border-radius: 13px;
+  white-space: nowrap;
 }
 .phone .ph-shelf > .tool {
   background: var(--gloss) var(--panel);
