@@ -16,11 +16,11 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 
 ### The video stays on screen while music plays
 
-- **Date:** 2026-12-23, phones 2026-12-24
+- **Date:** 2026-12-23, phones 2026-12-24, hidden tabs 2026-12-25
 - **Chose:** while music plays, the YouTube player must be in sight, at least 200 by 200 pixels, with nothing on top of it. We offer no hidden or sound-only playback.
 - **Why:** YouTube's rules. Its [player page](https://developers.google.com/youtube/player_parameters) asks for 200 by 200. Its [developer policies](https://developers.google.com/youtube/terms/developer-policies) forbid background players and splitting the sound from the video.
 - **Should work:** the song pauses when the video has no room (`onRoom` in `features/player/lib/phone.ts`). In the desktop app, minimizing turns the window into the mini player (`features/player/lib/away.ts`).
-- **Does not work yet:** on the website, a song goes on when you switch to another browser tab. Nothing there pauses it (PR 39 left it as it was).
+- **On the website:** the song pauses while its tab is hidden and goes on when you come back, unless you paused it yourself (`features/player/lib/tab.ts`). A song asked for from the pop-out mini player or a linked phone waits for the tab.
 - **How sure:** real computer for Windows (PR 39). Machine for the website and phones. Not tested on a Mac or an iPhone.
 
 ### The Android floating window is at least 240dp
@@ -48,6 +48,14 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Will not do:** hide or cover a playing video.
 - **Idea, not tested:** play the song's album version, whose video is often only a still cover. Nobody has checked how often one exists or whether search finds it.
 - **How sure:** machine for the button. Not tested on a real phone.
+
+### Saved song details are asked for again after 25 days
+
+- **Date:** 2026-12-25
+- **Chose:** the player asks YouTube again for the title, channel and picture of saved songs, 50 songs for each unit (`features/plist/fresh.ts`). If a video is gone, only its ID stays. Names stay as YouTube gives them, also with "- Topic".
+- **Why:** the [developer policies](https://developers.google.com/youtube/terms/developer-policies) let an app keep these details for 30 days. The five days between are for days without internet.
+- **Does not work yet:** it only runs while someone uses Jubeline. Songs on the server of a person who stopped coming get older than 30 days. That needs a daily job on the server.
+- **How sure:** machine, with pretend YouTube answers. Not tested with a real account.
 
 ## Search and keys
 

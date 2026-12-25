@@ -14,6 +14,7 @@
 - On a computer, the player now fills the whole browser window instead of floating in a small box. The menu is on the left, the video and the next songs are in the middle, your page is on the right, and one player bar runs along the bottom. **Close sidebar** makes the menu small.
 - In a narrower window the menu shows only icons, and in a tall, narrow one the video moves above the page. Resizing never restarts the song. If the window gets too low for the video, the song pauses and goes on when it fits again.
 - Settings opens in the middle, and pop-ups open beside or below the video, so nothing covers it.
+- When you switch to another browser tab, minimize the browser or cover it completely, the song pauses. It goes on when you come back. YouTube's rules ask for this. The desktop app still plays while you do something else.
 - The pop-out mini player fills its own window and changes its layout when you resize it. It follows your theme and colors while it is open.
 
 ### Player and playlists
@@ -22,6 +23,9 @@
 - Give a playlist its own picture: open it, press the square next to its name and choose one.
 - Ask Puff for a playlist from your own likes, history or playlists, such as "A calm playlist from my likes". It uses none of your searches.
 - Like moves when you press it, and the sync status draws a check when it is done.
+- Songs show the channel name just as YouTube gives it, so some now end in "- Topic".
+- The names and pictures of your saved songs stay up to date. If a video is gone from YouTube, it says "Video not available".
+- Pages that list songs show the "Developed with YouTube" logo.
 - With Repeat one on, a song that can't be played no longer stops the music. Jubeline goes on to the next one.
 
 ### Phones

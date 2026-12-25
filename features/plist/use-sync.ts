@@ -49,7 +49,8 @@ export function useSync({ userId, hydrated, library, apply, update }: Opts) {
 
   const pushedPl = useRef(new Map<string, number>());
   const pushedLk = useRef(new Map<string, number>());
-  const pushedHist = useRef(new Set<string>());
+  /** What the server has, with when each song was last checked: a song with newer details is sent again. */
+  const pushedHist = useRef(new Map<string, number>());
   /** The pictures on the server: null while its database can't hold any, undefined until asked after a pull. */
   const pictures = useRef<Stamps | null | undefined>(undefined);
   const sending = useRef<Promise<boolean> | null>(null);
@@ -64,7 +65,7 @@ export function useSync({ userId, hydrated, library, apply, update }: Opts) {
     const { playlists, likes, history } = lib.current;
     const pl = playlists.filter((p) => !pushedPl.current.has(p.id) || (pushedPl.current.get(p.id) as number) < (p.updatedAt ?? 0));
     const lk = likes.filter((l) => !pushedLk.current.has(l.track.id) || (pushedLk.current.get(l.track.id) as number) < l.updatedAt);
-    const hs = history.filter((h) => !pushedHist.current.has(hkey(h)));
+    const hs = history.filter((h) => (pushedHist.current.get(hkey(h)) ?? -1) < (h.track.checked ?? 0));
     if (pl.length + lk.length + hs.length === 0) return true;
     busy.current = true;
     setStatus("syncing");
@@ -72,7 +73,7 @@ export function useSync({ userId, hydrated, library, apply, update }: Opts) {
       await withTimeout(Promise.all([pushPlaylists(sb, pl), pushLikes(sb, lk), pushHistory(sb, hs)]));
       for (const p of pl) pushedPl.current.set(p.id, p.updatedAt ?? 0);
       for (const l of lk) pushedLk.current.set(l.track.id, l.updatedAt);
-      for (const h of hs) pushedHist.current.add(hkey(h));
+      for (const h of hs) pushedHist.current.set(hkey(h), h.track.checked ?? 0);
       setStatus("synced");
       return true;
     } catch (err) {
@@ -154,7 +155,7 @@ export function useSync({ userId, hydrated, library, apply, update }: Opts) {
 
       pushedPl.current = new Map(remote.playlists.map((p) => [p.id, p.updatedAt ?? 0]));
       pushedLk.current = new Map(remote.likes.map((l) => [l.track.id, l.updatedAt]));
-      pushedHist.current = new Set(remote.history.map(hkey));
+      pushedHist.current = new Map(remote.history.map((h) => [hkey(h), h.track.checked ?? 0]));
       pictures.current = undefined;
       pulled.current = userId;
 

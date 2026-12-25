@@ -54,6 +54,11 @@ export default function PrivacyBody() {
         device.
       </p>
       <p>
+        The titles, channel names and thumbnail references of your saved songs come from YouTube. While you use
+        Jubeline, it asks YouTube for them again after 25 days. If a video is no longer on YouTube, Jubeline removes
+        those details and keeps only the video ID.
+      </p>
+      <p>
         Your device contacts Google to load thumbnails and the YouTube player, which can serve ads. These requests
         reveal network and browser information such as your IP address. See the{" "}
         <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a> and{" "}

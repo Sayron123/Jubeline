@@ -44,7 +44,8 @@ function toTrack(id: string, s: Snippet): Track {
   return {
     id,
     title: decodeEntities(s.title ?? "Untitled"),
-    channel: decodeEntities((s.videoOwnerChannelTitle ?? s.channelTitle ?? "").replace(/ - Topic$/, "")),
+    // As YouTube gives it, also with " - Topic": search results must not be changed (Developer Policies III.C).
+    channel: decodeEntities(s.videoOwnerChannelTitle ?? s.channelTitle ?? ""),
     thumb: thumbOf(s, id),
   };
 }
@@ -74,10 +75,10 @@ export function parsePlaylistItems(json: {
   return out;
 }
 
-export function parseVideos(json: { items?: { id?: string; snippet?: Snippet }[] }): Track[] {
+export function parseVideos(json: { items?: { id?: string; snippet?: Snippet; status?: { madeForKids?: boolean } }[] }): Track[] {
   const out: Track[] = [];
   for (const it of json.items ?? []) {
-    if (it.id && it.snippet) out.push(toTrack(it.id, it.snippet));
+    if (it.id && it.snippet) out.push({ ...toTrack(it.id, it.snippet), ...(it.status?.madeForKids && { kids: true }) });
   }
   return out;
 }

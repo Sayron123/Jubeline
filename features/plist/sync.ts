@@ -63,5 +63,5 @@ export async function pushHistory(sb: SupabaseClient, list: HistoryItem[]) {
     played_at: new Date(h.at).toISOString(),
   }));
   if (rows.length === 0) return;
-  check(await sb.from("history").upsert(rows, { onConflict: "user_id,video_id,played_at", ignoreDuplicates: true }));
+  check(await sb.from("history").upsert(rows, { onConflict: "user_id,video_id,played_at" }));
 }

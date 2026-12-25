@@ -3,6 +3,10 @@ export type Track = {
   title: string;
   channel: string;
   thumb: string;
+  /** When YouTube last gave these details, in milliseconds (features/plist/fresh.ts). Missing: not checked yet. */
+  checked?: number;
+  /** YouTube says the video is made for kids. Known once the song was checked. */
+  kids?: boolean;
 };
 
 export type Plist = {

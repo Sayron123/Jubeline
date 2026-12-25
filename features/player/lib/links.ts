@@ -6,7 +6,8 @@ import { YouTubeError, ytFetch } from "./youtube.ts";
 export class LinkLimitError extends Error {}
 
 /**
- * One YouTube request for a pasted link. YouTube charges 1 unit per request, so a playlist pays for each page.
+ * One YouTube request for a pasted link, or to look at saved songs again (`fresh`, which has a limit per person of its own).
+ * YouTube charges 1 unit per request, so a playlist pays for each page.
  * Failed requests count too, because YouTube also charges for those.
  * @throws LinkLimitError before asking YouTube, when the person or the whole app has no units left today
  */
@@ -14,9 +15,10 @@ export async function linkFetch<T>(
   path: "playlistItems" | "videos",
   params: Record<string, string>,
   who: Who | null,
+  kind: "links" | "fresh" = "links",
 ): Promise<T> {
   // The person's limit comes first, so someone who is over it can't use up everyone's units.
-  if (who && !(await personCap("links", who).take()))
+  if (who && !(await personCap(kind, who).take()))
     throw new LinkLimitError(
       who.kind === "guest"
         ? "You used your YouTube links for today. Sign in for more, or try again after midnight Pacific time."

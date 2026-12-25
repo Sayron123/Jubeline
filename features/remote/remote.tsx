@@ -15,6 +15,7 @@ import { api, inApp } from "@/shared/lib/site";
 import type { Track } from "@/shared/lib/types";
 import { Link } from "@/shared/nav";
 import { Icn } from "@/shared/ui";
+import Credit from "@/shared/ui/credit";
 import Brand from "@/shared/ui/brand";
 import { forgetEndedPairing, last, useLast } from "./connect";
 import ConnectBox, { useConnecting } from "./connect-box";
@@ -371,6 +372,7 @@ function Controller({ me, owner, guest, chosen, onChannelClosed, onRestart, rend
               }}
             />
           </label>
+          <Credit />
         </section>
 
         <div className="r-lists">
