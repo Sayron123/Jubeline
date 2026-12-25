@@ -117,7 +117,7 @@ Release jobs build unsigned Windows installers, ad hoc signed macOS images witho
 
 ### In-app updates
 
-The Windows, macOS and Android apps look for `latest.json` on the newest GitHub release, so the repository must be public. [desktop/manifest.mjs](desktop/manifest.mjs) writes it during a release. Windows and macOS accept only files signed with the update key, for exactly the version announced. Android accepts only an APK with the certificate of the installed app and a higher version code, which is the run number of the release workflow. Never rename that workflow file: GitHub would count its runs from 1 again, and Android would refuse every update.
+The Windows, macOS and Android apps look for `latest.json` on the newest GitHub release, so the repository must be public. [desktop/manifest.mjs](desktop/manifest.mjs) writes it during a release. Windows and macOS accept only files signed with the update key, for exactly the version announced. Android accepts only an APK with the certificate of the installed app and a higher version code, which is the run number of the release workflow. The pop-up lists what is new: write 1 to 6 short, plain points right under the version’s heading in [CHANGELOG.md](CHANGELOG.md), before its first `###`. A release without them stops. Never rename that workflow file: GitHub would count its runs from 1 again, and Android would refuse every update.
 
 ### Update signing key
 

@@ -1,4 +1,5 @@
 import { hidden, readAnswer } from "./ask.ts";
+import type { Offer } from "./manifest.ts";
 
 /** Why something stopped. The apps' native code sends these words (desktop update.rs, Android AppUpdatePlugin). */
 const STOPS = ["offline", "failed", "bad", "off", "allow", "blocked", "cancelled"] as const;
@@ -12,6 +13,8 @@ export type State = {
   current: string;
   /** The newer version, "" when none is known. */
   next: string;
+  /** What is new in it, one point each. */
+  notes: string[];
   step: Step;
   percent: number;
   /** The version not to ask about for now: it got a "Not now". */
@@ -22,7 +25,7 @@ export type State = {
 export type Port = {
   current: () => Promise<string>;
   /** The newer version, or null. */
-  check: () => Promise<string | null>;
+  check: () => Promise<Offer | null>;
   /** Installs what check() found. A success ends the app, so it seldom resolves. */
   install: (tell: (at: number | "confirm") => void) => Promise<void>;
   /** Android only: opens the system page that allows installs. Resolves with whether they are allowed now. */
@@ -44,7 +47,7 @@ export function updater(port: Port, memory: Memory, clock: () => number = Date.n
   const watchers = new Set<() => void>();
   // Read once, as the app opens: a "Not now" never runs out while the app is in use.
   let answer = readAnswer(memory.get());
-  let state: State = { current: "", next: "", step: "idle", percent: 0, closed: hidden(answer, clock()) };
+  let state: State = { current: "", next: "", notes: [], step: "idle", percent: 0, closed: hidden(answer, clock()) };
   let started = false;
   let turn = 0; // a newer check or install makes older ones count for nothing
 
@@ -60,8 +63,11 @@ export function updater(port: Port, memory: Memory, clock: () => number = Date.n
     const mine = ++turn;
     if (!quiet) set({ step: "checking" });
     try {
-      const next = await port.check();
-      if (mine === turn) set(next ? { next, step: "ready" } : { next: "", step: quiet ? "idle" : "latest" });
+      const found = await port.check();
+      if (mine === turn) {
+        if (found) set({ next: found.version, notes: found.notes, step: "ready" });
+        else set({ next: "", notes: [], step: quiet ? "idle" : "latest" });
+      }
     } catch (err) {
       const stop = stopOf(err);
       if (mine === turn && !quiet) set({ step: stop === "cancelled" ? "failed" : stop });

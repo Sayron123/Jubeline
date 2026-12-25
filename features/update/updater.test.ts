@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mayAsk } from "./ask.ts";
-import { offer, readManifest } from "./manifest.ts";
+import { offer, readManifest, readNotes } from "./manifest.ts";
 import { describe, updater, type Port } from "./updater.ts";
 
 const text = (version: unknown, android?: unknown) => JSON.stringify({ version, platforms: {}, android });
 
 test("Android is offered only a higher version code", () => {
-  assert.equal(offer(text("1.10.0", { code: 12 }), 11), "1.10.0");
+  assert.equal(offer(text("1.10.0", { code: 12 }), 11)?.version, "1.10.0");
   assert.equal(offer(text("1.10.0", { code: 12 }), 12), null);
   assert.equal(offer(text("1.10.0", { code: 9 }), 10), null); // by number, not as text
   assert.equal(offer(text("1.10.0"), 1), null); // this release has no Android app
@@ -19,11 +19,18 @@ test("a broken manifest is an error, never an update", () => {
     assert.throws(() => readManifest(bad), bad);
 });
 
+test("what is new is a short plain list, and a release without one still updates", () => {
+  assert.deepEqual(readNotes("- One\n\n* Two \r\nThree"), ["One", "Two", "Three"]);
+  assert.deepEqual([readNotes("a\n".repeat(50)).length, readNotes("a".repeat(500))[0].length], [6, 160]);
+  for (const none of [undefined, null, 5, "", " \n"]) assert.deepEqual(readNotes(none), []);
+  assert.deepEqual(offer(JSON.stringify({ version: "1.1.0", notes: "One\nTwo", android: { code: 2 } }), 1), { version: "1.1.0", notes: ["One", "Two"] });
+});
+
 /** An app at 1.0.0 whose native side answers as told. */
 function app(port: Partial<Port>, closed = "", at = 0) {
   let saved = closed;
   const store = updater(
-    { current: async () => "1.0.0", check: async () => "1.1.0", install: async () => {}, ...port },
+    { current: async () => "1.0.0", check: async () => ({ version: "1.1.0", notes: ["Pictures"] }), install: async () => {}, ...port },
     { get: () => saved, set: (answer) => (saved = answer) },
     () => at,
   );
@@ -35,11 +42,11 @@ const fail = (word: unknown) => () => Promise.reject(word);
 test("the first watcher starts one quiet check, and nothing is installed", async () => {
   let checks = 0;
   let installs = 0;
-  const { store } = app({ check: async () => (checks++, "1.1.0"), install: async () => void installs++ });
+  const { store } = app({ check: async () => (checks++, { version: "1.1.0", notes: ["Pictures"] }), install: async () => void installs++ });
   store.subscribe(() => {})();
   store.subscribe(() => {});
   await settle();
-  assert.deepEqual(store.get(), { current: "1.0.0", next: "1.1.0", step: "ready", percent: 0, closed: "" });
+  assert.deepEqual(store.get(), { current: "1.0.0", next: "1.1.0", notes: ["Pictures"], step: "ready", percent: 0, closed: "" });
   assert.deepEqual([checks, installs], [1, 0]);
 });
 
@@ -112,7 +119,7 @@ test("after Android's permission is given, the update still waits for a press", 
 const DAY = 24 * 60 * 60 * 1000;
 /** Opens the app at a time and says whether it asks about the version. */
 async function asks(saved: string, at: number, version = "1.1.0") {
-  const { store } = app({ check: async () => version }, saved, at);
+  const { store } = app({ check: async () => ({ version, notes: [] }) }, saved, at);
   await store.check();
   return store.get().closed !== store.get().next;
 }

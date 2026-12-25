@@ -322,7 +322,7 @@ a.tool:hover,
   border-radius: 11px;
 }
 .update-note p {
-  flex: 1 1 160px;
+  flex: 1 1 120px;
   margin: 0;
 }
 .update-note progress {
@@ -331,6 +331,24 @@ a.tool:hover,
 .update-ask {
   display: grid;
   gap: 12px;
+}
+.update-note details {
+  flex: 1 1 100%;
+}
+.update-news {
+  display: grid;
+  gap: 6px;
+  max-height: min(42vh, 340px);
+  margin: 0;
+  padding-left: 18px;
+  overflow-y: auto;
+}
+details > .update-news {
+  max-height: min(24vh, 160px);
+  margin-top: 8px;
+}
+.update-ask h4 {
+  margin: 0;
 }
 .update-ask p {
   margin: 0;
@@ -942,6 +960,10 @@ button.pl-cover:hover {
   max-height: min(480px, calc(100dvh - 32px));
   padding: 0;
   overflow: auto;
+}
+/* Room for the list of what is new and the buttons. */
+.modal:has(.update-ask) {
+  max-height: min(600px, calc(100dvh - 32px));
 }
 .modal-body {
   display: grid;
