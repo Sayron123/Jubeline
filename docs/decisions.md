@@ -62,7 +62,7 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Date:** 2026-12-25
 - **Chose:** a card over the player asks people to agree to the Privacy Policy and Terms, once on each device (`features/legal/agree.ts`). The phone remote asks too. The owner chose the card over a page of its own.
 - **Why:** the [developer policies](https://developers.google.com/youtube/terms/developer-policies) (III.A.2) ask for it before people can use the app.
-- **Should work:** until then the player behind the card is only a picture of itself. It loads no songs, does not sync and asks YouTube nothing. Settings and sign-in stay open, so somebody who does not agree can still delete their account.
+- **Should work:** until then the player behind the card is only a picture of itself. It loads no songs, does not sync and asks YouTube nothing. The card has a link to Settings, so somebody who does not agree can still delete their account, also in the apps.
 - **Watch out:** raise `VERSION` in that file only when everybody must agree again.
 - **How sure:** machine. Not tested in the desktop and Android apps.
 

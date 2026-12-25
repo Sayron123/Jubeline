@@ -41,6 +41,10 @@ export default function AgreeCard() {
       <Btn className="solid" onClick={agree}>
         Agree and continue
       </Btn>
+      {/* The apps have no address bar, so this is their only way to delete an account without agreeing. */}
+      <p className="agree-soft agree-more">
+        You can open <Link href="/settings">Settings</Link> without agreeing.
+      </p>
     </section>
   );
 }

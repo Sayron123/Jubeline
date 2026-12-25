@@ -54,6 +54,15 @@
 .agree-soft {
   color: var(--muted);
 }
+.agree-card .agree-more {
+  font-size: 13px;
+}
+/* Easy to press with a finger, without making the card higher. */
+.agree-more a {
+  display: inline-block;
+  margin: -12px -6px;
+  padding: 12px 6px;
+}
 .agree-card .btn {
   width: 100%;
   min-height: 48px;
