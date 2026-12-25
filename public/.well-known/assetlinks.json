@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.sayron123.jubeline",
+      "sha256_cert_fingerprints": [
+        "C7:DE:CC:6B:CF:BB:A1:74:0D:F0:11:A2:B6:40:34:83:BC:1A:22:2C:73:96:24:99:AD:14:C4:E5:7D:15:43:1F"
+      ]
+    }
+  }
+]

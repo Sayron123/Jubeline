@@ -34,6 +34,32 @@ test("the app origins are the ones the API allows", async () => {
   assert.ok(APP_ORIGINS.includes("capacitor://localhost"));
 });
 
+test("sign-in comes back to this app only, and only from the address that Supabase uses", async () => {
+  const { RETURN } = await import("../features/auth/callback.ts");
+  const root = __dirname + "/../";
+  const read = (path) => readFileSync(root + path, "utf8");
+  const manifest = read("mobile/android/app/src/main/AndroidManifest.xml");
+  const plugin = read("mobile/android/app/src/main/java/com/sayron123/jubeline/SignInPlugin.java");
+  const main = read("mobile/android/app/src/main/java/com/sayron123/jubeline/MainActivity.java");
+
+  const [links, ...more] = manifest.match(/<intent-filter[^>]*>(?:(?!<\/intent-filter>)[\s\S])*<data[\s\S]*?<\/intent-filter>/g);
+  assert.deepEqual(more, []);
+  assert.match(links, /android:autoVerify="true"/);
+  assert.ok(links.includes(`<data android:scheme="https" android:host="\${site}" android:pathPrefix="${RETURN}/" />`));
+  assert.ok(plugin.includes(`RETURN = "${RETURN}/"`));
+  assert.match(plugin, /@CapacitorPlugin\(name = "PhoneSignIn"\)/);
+  assert.match(read("features/auth/native.ts"), /phonePlugin\("PhoneSignIn"\)/);
+  assert.match(main, /registerPlugin\(SignInPlugin\.class\)/);
+
+  const [site, ...others] = JSON.parse(read("public/.well-known/assetlinks.json"));
+  assert.deepEqual(others, []);
+  // Only opening links. The site must not also share its saved passwords with the app.
+  assert.deepEqual(site.relation, ["delegate_permission/common.handle_all_urls"]);
+  assert.equal(site.target.package_name, cfg.appId);
+  assert.equal(site.target.sha256_cert_fingerprints.length, 1);
+  assert.match(site.target.sha256_cert_fingerprints[0], /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+});
+
 test("the shortcuts under Android's icon open the places the page knows, without ending the song", async () => {
   const { PLACES } = await import("../features/player/lib/jump.ts");
   const main = __dirname + "/android/app/src/main/";

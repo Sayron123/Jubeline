@@ -13,6 +13,8 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode = (System.getenv("APP_BUILD") ?: "1").toInteger()
         versionName = System.getenv("APP_VERSION") ?: "0.1.0"
+        // The website that sign-in comes back from. The page in the app is built with the same APP_URL.
+        manifestPlaceholders = [site: new URI(System.getenv("APP_URL") ?: "https://jubeline.vercel.app").host]
     }
     packaging {
         jniLibs {
@@ -31,6 +33,7 @@ android {
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.browser:browser:$androidxBrowserVersion"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')

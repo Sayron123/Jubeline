@@ -7,7 +7,11 @@
  */
 export const CALLBACK = "com.sayron123.jubeline://login-callback";
 
-/** The page of the hosted site that passes the answer on to the app (handoff.ts). Supabase must allow it + "/*". */
+/**
+ * The address of the hosted site that a sign-in from an app ends at. Supabase must allow it + "/*".
+ * On a computer its page passes the answer on to the app (handoff.ts). On Android the app gets the address itself,
+ * because the site vouches for it in public/.well-known/assetlinks.json (SignInPlugin.java).
+ */
 export const RETURN = "/auth/return";
 
 export type Answer = { code: string } | { problem: string };
@@ -17,11 +21,12 @@ export type Answer = { code: string } | { problem: string };
  * shown, and nothing but the code or the error is taken from it.
  *
  * @param id - the id that was put in this sign-in's callback address, never empty
+ * @param base - where answers arrive on this device
  * @returns null when the link is not an answer to that sign-in
  */
-export function readCallback(link: string, id: string): Answer | null {
+export function readCallback(link: string, id: string, base = CALLBACK): Answer | null {
   const [address] = link.split(/[?#]/);
-  if (address !== `${CALLBACK}/${id}`) return null;
+  if (address !== `${base}/${id}`) return null;
   const params = new URLSearchParams(link.slice(address.length).split("#")[0]);
   const error = params.get("error_code") || params.get("error");
   if (error) return { problem: explain(error) };

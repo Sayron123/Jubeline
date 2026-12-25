@@ -1,9 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { EXPIRED, explain, readCallback } from "./callback.ts";
+import { CALLBACK, EXPIRED, explain, readCallback } from "./callback.ts";
 
 /*
- * Google and GitHub sign-in for the desktop app. It happens in the person's browser, which answers with a
- * link that native.ts passes to `receiveLink`. The website does not use this.
+ * Google and GitHub sign-in for the desktop and Android apps. It happens in the person's browser, which answers
+ * with a link that native.ts passes to `receiveLink`. The website does not use this.
  */
 
 export type SignIn = { step: "idle" | "waiting" | "finishing"; problem: string };
@@ -65,20 +65,26 @@ export function resumeSignIn() {
  * the other provider fixes a wrong pick. Problems end up in `signInNow()`.
  *
  * @param back - address of the RETURN page. Supabase sends the browser there, with this sign-in's id added
- * @param open - shows an address in the browser
+ * @param open - shows an address in the browser. It also gets the full address that this sign-in ends at
  */
-export async function startSignIn(sb: SupabaseClient, provider: "google" | "github", back: string, open: (url: string) => Promise<void>) {
+export async function startSignIn(
+  sb: SupabaseClient,
+  provider: "google" | "github",
+  back: string,
+  open: (url: string, back: string) => Promise<unknown>,
+) {
   const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, "0")).join("");
+  const end = `${back}/${id}`;
   try {
     const { data, error } = await sb.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: `${back}/${id}`, skipBrowserRedirect: true },
+      options: { redirectTo: end, skipBrowserRedirect: true },
     });
     if (error) throw error;
     const flow: Flow = { id, flowId: data.flowId ?? null, at: Date.now() };
     localStorage.setItem(KEY, JSON.stringify(flow));
     wait(flow);
-    await open(data.url);
+    await open(data.url, end);
   } catch {
     const now = saved();
     if (!now || now.id === id) cancelSignIn("Your browser could not be opened. Try again.");
@@ -89,11 +95,12 @@ export async function startSignIn(sb: SupabaseClient, provider: "google" | "gith
  * Finishes the waiting sign-in if this link is its answer. The app exchanges the code itself because only
  * it holds the PKCE verifier, so a code from someone else's sign-in is worthless here.
  *
+ * @param base - where answers arrive on this device
  * @returns false when the link was ignored
  */
-export async function receiveLink(sb: SupabaseClient, link: string): Promise<boolean> {
+export async function receiveLink(sb: SupabaseClient, link: string, base = CALLBACK): Promise<boolean> {
   const flow = saved();
-  const answer = flow && readCallback(link, flow.id);
+  const answer = flow && readCallback(link, flow.id, base);
   if (!answer) return false;
   cancelSignIn(); // each link works once
   if ("problem" in answer) {

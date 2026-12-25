@@ -2,6 +2,7 @@ import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { createClient } from "@supabase/supabase-js";
 import { CALLBACK, EXPIRED, RETURN } from "./callback.ts";
+import { UNPROVEN, hearPhone } from "./phone.ts";
 import { LIFE, cancelSignIn, receiveLink, resumeSignIn, signInNow, startSignIn } from "./flow.ts";
 
 /* Runs the real Supabase client against a stand-in for its server. */
@@ -165,6 +166,46 @@ test("a failed exchange does not hide a newer sign-in", async () => {
   fail(json({ error_code: "bad_code_verifier", msg: "" }, 400));
   await old;
   assert.deepEqual(signInNow(), { step: "waiting", problem: "" });
+});
+
+test("the Android app signs in with the site's own address", async () => {
+  const sb = newClient();
+  let end = "";
+  await startSignIn(sb, "google", RETURN_PAGE, async (url, back) => {
+    assert.equal(new URL(url).searchParams.get("redirect_to"), back);
+    end = back;
+  });
+  assert.match(end, /^https:\/\/site\.example\/auth\/return\/[0-9a-f]{32}$/);
+
+  // Another app can send any link. None of these is the answer, and none ends the sign-in.
+  for (const link of [`${RETURN_PAGE}/${"0".repeat(32)}?code=planted`, end.replace(RETURN_PAGE, CALLBACK) + "?code=planted", end])
+    await hearPhone(sb, RETURN_PAGE, { link });
+  assert.equal(signInNow().step, "waiting");
+  assert.equal(calls.length, 0);
+
+  await hearPhone(sb, RETURN_PAGE, { link: end + "?code=good" });
+  assert.equal(calls[0].auth_code, "good");
+  assert.ok(calls[0].code_verifier);
+  assert.equal(await email(sb), "new@example.com");
+
+  // Android can deliver the same link twice, or say that the tab closed after it.
+  await hearPhone(sb, RETURN_PAGE, { link: end + "?code=good" });
+  await hearPhone(sb, RETURN_PAGE, { end: "closed" });
+  assert.equal(calls.length, 1);
+  assert.deepEqual(signInNow(), { step: "idle", problem: "" });
+});
+
+test("closing the Android browser cancels quietly, and a failed check says why", async () => {
+  const sb = newClient();
+  const { back } = await start(sb);
+  await hearPhone(sb, RETURN_PAGE, { end: "closed" });
+  assert.deepEqual(signInNow(), { step: "idle", problem: "" });
+  await hearPhone(sb, RETURN_PAGE, { link: back.replace(CALLBACK, RETURN_PAGE) + "?code=late" });
+  assert.equal(calls.length, 0);
+
+  await start(sb);
+  await hearPhone(sb, RETURN_PAGE, { end: "unproven" });
+  assert.deepEqual(signInNow(), { step: "idle", problem: UNPROVEN });
 });
 
 test("says so when the browser can't be opened", async () => {
