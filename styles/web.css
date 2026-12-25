@@ -1,27 +1,63 @@
 /* The website on a PC or tablet, 750px and wider (`web` in features/player/ui/player.tsx). It fills the browser: a
-   sidebar, the chosen view, the video with its song, and one player bar. They are cells of one grid, so nothing can lie
-   over the video. Only the view scrolls. Narrower pages use styles/phone.css, the desktop app styles/player.css. */
+   sidebar, the video with its song, the chosen view, and one player bar. They are cells of one grid, so nothing can lie
+   over the video. Only the view scrolls. Narrower pages use styles/phone.css, the desktop app styles/player.css.
 
+   features/player/lib/side.ts says whether the sidebar is open (`data-side`) and whether the video lies above the view,
+   as in a tall, narrow window (`data-stack`). */
+
+/* A length, so that the sidebar can slide. The video and the view follow it in every frame. */
+@property --side {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 56px;
+}
 .desk.web {
+  --wide: 100vw;
+  --high: 100dvh;
   --gap: 12px;
-  --side: 212px;
+  --side: 56px;
   --off: calc(var(--gap) + env(safe-area-inset-top, 0px)); /* free space above the video */
+  --left: calc(var(--side) + 2 * var(--gap) + env(safe-area-inset-left, 0px)); /* where the sidebar's column ends */
+  --right: calc(var(--gap) + env(safe-area-inset-right, 0px));
+  --room: calc(var(--wide) - var(--left) - var(--gap) - var(--right)); /* for the video and the view together */
+  --page: min(clamp(360px, var(--wide) * 0.28, 440px), var(--room) - 356px);
+  /* What the song, the next songs and the player bar leave. A short window has no room for the next songs. */
+  --tall: calc(max(var(--high) - 290px, min(310px, var(--high) - 200px)) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   /* The video, always 16:9. YouTube asks for at least 200 by 200 pixels, which is 356 wide. */
-  --vw: max(360px, min(30vw, 620px, (100dvh - 280px) * 16 / 9));
+  --vw: max(356px, min(var(--room) - var(--page), var(--tall) * 16 / 9));
   --vh: calc(var(--vw) * 9 / 16);
-  --vx: calc(100vw - var(--gap) - env(safe-area-inset-right, 0px) - var(--vw));
+  --vx: calc(var(--left) + (var(--room) - var(--page) - var(--vw)) / 2);
   position: fixed;
   inset: 0;
   display: block;
   min-height: 0;
   padding: 0;
+  transition: --side 0.18s var(--ease);
+}
+/* Behind the Android app's floating window (styles/float.css) the page keeps its size, and so its scroll position. */
+html[data-float] .desk.web {
+  --wide: var(--kept-page-width);
+  --high: var(--kept-page-height);
+}
+.desk.web[data-side="open"] {
+  --side: 212px;
+}
+@media (max-width: 1099px) {
+  .desk.web[data-side="open"] {
+    --side: 184px;
+  }
+}
+.desk.web[data-stack] {
+  /* The song beside it needs 232px. The page below keeps more than half of the window. */
+  --vw: clamp(360px, min(var(--room) - 232px, var(--high) * 0.36 * 16 / 9), 640px);
+  --vx: var(--left);
 }
 .web .widget {
   display: grid;
   grid-template:
-    "side page video" var(--vh)
-    "side page now" minmax(0, 1fr)
-    "bar bar bar" auto / var(--side) minmax(0, 1fr) var(--vw);
+    "side video page" var(--vh)
+    "side now page" minmax(0, 1fr)
+    "bar bar bar" auto / var(--side) minmax(0, 1fr) var(--page);
   gap: var(--gap);
   width: 100%;
   height: 100%;
@@ -29,9 +65,14 @@
   min-height: 0;
   max-width: none;
   max-height: none;
-  padding: var(--off) calc(var(--gap) + env(safe-area-inset-right, 0px)) calc(var(--gap) + env(safe-area-inset-bottom, 0px))
-    calc(var(--gap) + env(safe-area-inset-left, 0px));
+  padding: var(--off) var(--right) calc(var(--gap) + env(safe-area-inset-bottom, 0px)) calc(var(--gap) + env(safe-area-inset-left, 0px));
   overflow: clip; /* or the browser could scroll the video away to show a field */
+}
+.web[data-stack] .widget {
+  grid-template:
+    "side video now" var(--vh)
+    "side page page" minmax(0, 1fr)
+    "bar bar bar" auto / var(--side) var(--vw) minmax(0, 1fr);
 }
 .web .decks {
   display: contents;
@@ -39,6 +80,19 @@
 .web .deck {
   grid-area: video;
   display: block;
+  justify-self: center;
+  width: var(--vw);
+}
+/* Nothing plays: there is no video to keep in shape, so the picture takes all the room above the song's name. */
+.web:not([data-stack]) .widget:has(.sleeve) {
+  grid-template-rows: minmax(0, 1fr) auto auto;
+}
+.web:not([data-stack]) .deck:has(.sleeve) {
+  width: 100%;
+}
+.web:not([data-stack]) .widget:has(.sleeve) .now-panel {
+  width: 100%;
+  container-type: normal;
 }
 /* The two glass panels. There is no blur: only the soft background lies behind them, and it looks the same blurred. */
 .web :is(.stack, .play-bar) {
@@ -51,6 +105,10 @@
   outline-offset: -3px; /* or the ring is cut off at the edge of what scrolls */
 }
 
+.web .now-panel .link-btn:focus-visible {
+  outline-offset: 0; /* it has no padding, so the ring would run through its text */
+}
+
 /* Sidebar */
 .side-bar {
   grid-area: side;
@@ -60,10 +118,13 @@
   overflow: hidden auto;
   scrollbar-width: none;
 }
+/* The J stands over the icons, and the rest of the name shows only in an open sidebar. */
 .side-logo {
   flex: none;
   align-self: flex-start;
-  margin: 6px 0 4px 10px;
+  max-width: calc(100% - 16px);
+  margin: 6px 0 0 8px;
+  padding: 0 6px;
   line-height: 0;
   border-radius: 8px;
 }
@@ -81,8 +142,9 @@
   display: flex;
   align-items: center;
   gap: 14px;
+  width: 100%;
   min-height: 42px;
-  padding: 0 12px;
+  padding: 0 16px; /* the icon is in the middle of a closed sidebar, and stays there when it opens */
   border: 0;
   border-radius: 12px;
   background: none;
@@ -97,9 +159,19 @@
 .side-item[aria-current] {
   background: color-mix(in srgb, var(--accent) 20%, var(--panel));
   font-weight: 650;
+  box-shadow: inset 0 0 0 1px var(--tint); /* the fill alone is hard to see, above all with icons only */
 }
 .side-item[aria-current] svg:not(.puff) {
   color: var(--tint);
+}
+.side-item span {
+  overflow: hidden;
+  white-space: nowrap;
+}
+.side-item.side-go {
+  flex: none;
+  margin-block: -6px -12px;
+  color: var(--muted);
 }
 .side-item i {
   position: relative;
@@ -126,7 +198,18 @@
 .side-links {
   display: flex;
   gap: 14px;
-  padding: 8px 12px 4px;
+  padding: 8px 16px 4px;
+  white-space: nowrap;
+}
+/* Still names for a screen reader. The links keep their place, so that no icon moves. */
+.web[data-side="closed"] :is(.side-item span, .brand-text) {
+  opacity: 0;
+}
+.web[data-side="closed"] .side-links {
+  visibility: hidden;
+}
+.web :is(.side-item span, .brand-text) {
+  transition: opacity 0.18s;
 }
 .side-links a {
   color: var(--muted);
@@ -194,8 +277,8 @@
   min-height: 40px;
   padding-inline: 14px;
 }
-.web .ph-links {
-  display: none;
+.web[data-side="open"] .ph-links {
+  display: none; /* the sidebar has them */
 }
 .web .stack .list {
   gap: 2px;
@@ -274,27 +357,33 @@ html[data-refraction] .web .prefs::before {
   padding-block: 12px;
 }
 
-/* All six tabs still fit on one line in a 1280px window. */
 @container page (max-width: 700px) {
   .web .prefs .pref-rail .tab {
     gap: 6px;
     padding-inline: 8px;
   }
 }
+/* Beside the video the page is as narrow as a phone, and Settings looks as it does there. */
 @container page (max-width: 600px) {
   .web .prefs .pref-rail nav {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .web .prefs .pref-rail .tab {
-    flex: none;
-  }
-  .web .pref-rail .tab:focus-visible {
-    outline-offset: -3px;
+    justify-content: center;
+    font-size: 13px;
   }
   .web .pref-note {
     flex-wrap: wrap;
+  }
+  /* The two color pickers go below the preview. */
+  .web .look {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .web .look-ends {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 18px;
   }
 }
 .web .chat.empty .bubble {
@@ -307,7 +396,12 @@ html[data-refraction] .web .prefs::before {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  justify-self: center;
+  width: var(--vw);
+  margin-top: -5px; /* with the padding: room for the buttons, which start above the name */
+  padding-top: 5px;
   overflow: hidden;
+  container: now / size;
 }
 .now-panel .now-title {
   flex: none;
@@ -321,7 +415,7 @@ html[data-refraction] .web .prefs::before {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  font-size: 17px;
+  font-size: 18px;
   line-height: 1.3;
   letter-spacing: -0.03em;
   white-space: normal;
@@ -336,6 +430,7 @@ html[data-refraction] .web .prefs::before {
 .soon {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0; /* so that the list scrolls */
 }
 .soon header {
   display: flex;
@@ -350,6 +445,11 @@ html[data-refraction] .web .prefs::before {
   font-weight: 600;
 }
 .soon ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  align-content: start;
+  gap: 0 8px;
+  max-height: round(down, 100cqh - 90px, 48px); /* whole rows only: 90px is the song and the heading, 48px a row */
   margin: 0;
   padding: 0;
   overflow: auto;
@@ -455,62 +555,25 @@ html[data-refraction] .web .prefs::before {
   width: 40px;
 }
 
-/* Icons only */
-@media (max-width: 1099px) {
-  .desk.web {
-    --side: 56px;
-  }
-  .web .side-logo {
-    align-self: center;
-    margin: 4px 0;
-  }
-  .side-logo .brand {
-    width: auto;
-    height: 40px;
-    aspect-ratio: 146 / 227;
-  }
-  .side-logo .brand-text {
-    display: none;
-  }
-  .side-item {
-    justify-content: center;
-    padding: 0;
-  }
-  /* Out of sight, but still the button's name. */
-  .side-item span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .side-links {
-    display: none;
-  }
-  .web .ph-links {
-    display: flex;
-  }
+/* The video lies above the view, with the song beside it. */
+.web[data-stack] .now-panel {
+  width: auto;
+  justify-self: stretch;
 }
-/* A tall, narrow window: the video lies above the view, with the song beside it. */
-@media (max-width: 899px) and (min-height: 600px) {
-  .desk.web {
-    --vx: calc(var(--side) + 2 * var(--gap) + env(safe-area-inset-left, 0px));
-  }
-  .web .widget {
-    grid-template:
-      "side video now" var(--vh)
-      "side page page" minmax(0, 1fr)
-      "bar bar bar" auto / var(--side) var(--vw) minmax(0, 1fr);
-  }
-  .now-panel .now-title {
-    display: grid;
-    gap: 10px;
-  }
-  .now-panel .now-tools {
-    margin: 0 0 0 -8px;
-  }
+.web[data-stack] .now-title {
+  display: grid;
+  gap: 10px;
+}
+.web[data-stack] .now-tools {
+  flex-wrap: wrap;
+  margin: 0 0 0 -4px;
+}
+.web[data-stack] .soon {
+  display: none; /* less than one whole song would fit */
+}
+@container now (max-height: 149px) {
   .soon {
-    display: none; /* less than one whole song would fit */
+    display: none; /* the same, under the video */
   }
 }
 @media (max-width: 899px) {
@@ -527,14 +590,20 @@ html[data-refraction] .web .prefs::before {
   .side-links {
     display: none;
   }
-  .web .ph-links {
+  .web[data-side] .ph-links {
     display: flex;
   }
   .side-bar {
-    gap: 6px;
+    gap: 2px;
+  }
+  .side-logo {
+    margin-block: 2px 0;
+  }
+  .side-item.side-go {
+    margin-block: 0;
   }
   .side-item {
-    min-height: 38px;
+    min-height: 36px;
   }
   .now-panel {
     gap: 8px;
@@ -543,7 +612,7 @@ html[data-refraction] .web .prefs::before {
 /* Such as a PC at 200% zoom. Every button of the sidebar still fits. */
 @media (max-height: 499px) {
   .side-logo {
-    margin-block: 0;
+    display: none;
   }
   .side-bar,
   .side-bar nav {
@@ -559,19 +628,38 @@ html[data-refraction] .web .prefs::before {
     width: 44px;
     height: 44px;
   }
-  .web :is(.side-item, .btn, .link-btn) {
+  .web :is(.side-item, .btn, .link-btn, .tab, .pick-btn, .discovery button),
+  .web .stack .row :is(.btn, input:not([type="checkbox"])) {
     min-height: 44px;
+  }
+  .web .stack .acts .sq,
+  .web .prefs .pref-top .btn {
+    min-width: 44px;
+  }
+  .web .side-links a {
+    padding-block: 13px;
   }
 }
 
-/* Pop-ups open beside the video, or below it where it lies above the view. The dimmed part leaves it out too. */
+/* Pop-ups open over the view, never over the video. The dimmed part leaves the video out too. */
 .web .dlg {
-  right: calc(100vw - var(--vx));
-  max-width: calc(var(--vx) - 24px);
+  left: calc(100vw - var(--page) - var(--gap) - var(--right));
+  max-width: var(--page);
 }
 .web .modal.wide {
-  width: min(820px, var(--vx) - 24px);
-  height: min(680px, 100dvh - 24px);
+  width: var(--page);
+  height: min(820px, 100dvh - 24px);
+}
+.web[data-stack] .dlg {
+  top: calc(var(--off) + var(--vh));
+  left: 0;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - var(--off) - var(--vh) - 24px);
+}
+.web[data-stack] .modal.wide {
+  width: min(820px, 100vw - 48px);
+  height: 100%;
+  max-height: calc(100dvh - var(--off) - var(--vh) - 24px); /* features/info/popup.css takes the one above away */
 }
 .web .info-scroll {
   container: guide / inline-size;
@@ -597,16 +685,6 @@ html[data-refraction] .web .prefs::before {
     var(--vx) var(--off), var(--vx) var(--b), var(--r) var(--b), var(--r) var(--off), var(--vx) var(--off)
   );
 }
-@media (max-width: 899px) and (min-height: 600px) {
-  .web .dlg {
-    top: calc(var(--off) + var(--vh));
-    right: 0;
-    max-width: calc(100vw - 24px);
-    max-height: calc(100dvh - var(--off) - var(--vh) - 24px);
-  }
-  .web .modal.wide {
-    width: calc(100vw - 48px);
-    height: 100%;
-    max-height: calc(100dvh - var(--off) - var(--vh) - 24px); /* features/info/popup.css takes the one above away */
-  }
+.web .widget:has(.sleeve) .dlg::backdrop {
+  clip-path: none;
 }
