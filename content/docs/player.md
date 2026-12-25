@@ -28,6 +28,8 @@ History, Account and Settings are at the top right. Docs, Privacy and Terms are 
 
 While a song is loaded, the video stays at the top of every page, because YouTube's rules say it must be on screen while it plays. A small bar above the page buttons has the song's name and its buttons. Press the name to go back to Home. If the keyboard leaves too little room for the video, the song pauses and goes on when the video fits again.
 
+**Swipe** shows one song at a time. Press it in **Liked** or in the **Queue** of your Library. Swipe up under the video for the next song and down for the one before, or use the buttons. From Liked, your liked songs become the queue, as with **Start all**. Swipes on the video itself belong to YouTube, so they don't change the song.
+
 ## Hum a song
 
 Don't know the name? Press **Hum a song** beside the search button, then hum, sing or whistle the melody for up to 12 seconds. **Search now** looks earlier, after 3 seconds. Your music pauses while the microphone is on and goes on afterwards. Pick one of the songs to start it, queue it or save it. If nothing fits, try a longer part of the melody or sing the words.

@@ -96,6 +96,7 @@ import InstallButton from "@/features/install/btn";
 import Mascot from "@/features/mas/mas";
 import MiniPlayer, { useMiniWindow } from "./mini";
 import { BottomBar, MiniBar, titleOf, TopBar } from "./phone/bars";
+import SwipePage from "./phone/swipe";
 import PhoneLibrary, { Chips, type Opened } from "./phone/library";
 import { back, BackPages, BackStep } from "./back";
 import { FullBar, FullButton } from "./full";
@@ -337,12 +338,23 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
           unload();
           over.current = true;
         }
-        return;
+        return false;
       }
       playIndex(n);
+      return true;
     },
     [playIndex, unload],
   );
+
+  /** Goes to the song before, however long this one has played. False if there is none. */
+  const goBack = useCallback(() => {
+    const { queue: q, current: c } = live.current;
+    const r = prevIndex(history.current, q.length, c);
+    if (!r) return false;
+    history.current = r.history;
+    playIndex(r.index, undefined, false);
+    return true;
+  }, [playIndex]);
 
   const goPrev = useCallback(() => {
     const p = playerRef.current;
@@ -356,11 +368,8 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       playIndex(c, undefined, false);
       return;
     }
-    const r = prevIndex(history.current, q.length, c);
-    if (!r) return;
-    history.current = r.history;
-    playIndex(r.index, undefined, false);
-  }, [playIndex]);
+    goBack();
+  }, [playIndex, goBack]);
 
   useEffect(() => {
     if (!started) return;
@@ -581,12 +590,12 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     go(to);
   };
 
-  const playAll = (tracks: Track[]) => {
+  const playAll = (tracks: Track[], to: View = phone ? "home" : "queue") => {
     const list = unique(tracks);
     if (list.length === 0) return;
     setQ(list);
     playIndex(0, list);
-    go(phone ? "home" : "queue");
+    go(to);
   };
 
   const dropFromQueue = (i: number) => {
@@ -910,6 +919,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
           <>
             <Tool name="Share: copy YouTube link" icon={Share2} onClick={() => void share(track)} />
             <LikeButton liked={liked} onToggle={() => toggleLike(track)} />
+            {tab === "swipe" && <Tool name="Add to playlist" icon={ListPlus} onClick={() => setSaving([track])} />}
           </>
         )}
         <FullButton video={started} />
@@ -997,6 +1007,9 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       </TrackRow>
     );
   const parts = partsOf(view, started, !!track);
+  const following = nextIndex({ length: q.length, index: cur, shuffle: false, repeat: rep === "one" ? "all" : rep });
+  /** The line under a song on the swipe page. */
+  const after = shf ? "Swipe up for a random song" : following === null ? "This is the last song" : `Next: ${q[following].title}`;
   // The phone's page with tiles. It is the library as a whole, or only the playlists.
   const isShelf = phone && (view === "library" || view === "playlists");
   const ask = <AskPc me={auth.usr?.id} pcs={pcs} playing={playing} />;
@@ -1253,6 +1266,11 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                         <button type="button" className="btn" onClick={() => addToQueue(likedTracks)}>
                           Add all to queue
                         </button>
+                        {phone && (
+                          <button type="button" className="btn" onClick={() => playAll(likedTracks, "swipe")} disabled={!ready}>
+                            Swipe
+                          </button>
+                        )}
                       </div>
                       <Songs items={likedTracks}>
                         {(t) => (
@@ -1410,6 +1428,19 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                         <button type="button" className="btn" onClick={() => setSaving(q)}>
                           Save as playlist
                         </button>
+                        {phone && (
+                          <button
+                            type="button"
+                            className="btn"
+                            onClick={() => {
+                              if (!playing) resume();
+                              open("swipe");
+                            }}
+                            disabled={!ready}
+                          >
+                            Swipe
+                          </button>
+                        )}
                       </div>
                       {phone ? (
                         <PhoneSortable
@@ -1479,6 +1510,17 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                   )}
                 </div>
               )}
+
+              {phone && tab === "swipe" &&
+                (track ? (
+                  <SwipePage id={track.id} after={after} onGo={(way) => (way === "next" ? goNext() : goBack())}>
+                    {nowTitle}
+                    {seek}
+                    {transport}
+                  </SwipePage>
+                ) : (
+                  <p className="hint">The queue is empty. Open your liked songs in the Library and press Swipe.</p>
+                ))}
 
               {isShelf && (
                 <PhoneLibrary

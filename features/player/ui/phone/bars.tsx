@@ -10,7 +10,7 @@ import { FullButton } from "../full";
 import Tool from "../tool";
 import type { Bar } from "./tuck";
 
-const TITLES: Record<Page, string> = { home: "Home", search: "Search", library: "Library", puff: "Puff", account: "Account" };
+const TITLES: Record<Page, string> = { home: "Home", search: "Search", library: "Library", swipe: "Swipe", puff: "Puff", account: "Account" };
 export const titleOf = (view: View) => TITLES[pageOf(view)];
 
 const here = (yes: boolean) => (yes ? ("page" as const) : undefined);
@@ -25,12 +25,12 @@ type TopProps = {
   onSettings: () => void;
 };
 
-/** The title of the page, with History, Account and Settings beside it. Home has Full screen next to the song. */
+/** The title of the page, with History, Account and Settings beside it. Home and the swipe page have Full screen next to the song. */
 export function TopBar({ view, video, onGo, gear, settings, onSettings }: TopProps) {
   return (
     <header className="ph-top">
       <h1>{titleOf(view)}</h1>
-      <FullButton video={video && view !== "home"} />
+      <FullButton video={video && view !== "home" && view !== "swipe"} />
       <Tool name="History" icon={History} aria-current={here(view === "history")} onClick={() => onGo("history")} />
       <Tool name="Account" icon={UserRound} aria-current={here(view === "account")} onClick={() => onGo("account")} />
       <Tool name="Settings" icon={Settings} ref={gear} aria-expanded={settings} onClick={onSettings} />
@@ -61,7 +61,8 @@ export function BottomBar({ view, onGo, onChat, mood, calm }: NavProps) {
   const {
     cfg: { puff, mas },
   } = useCfg();
-  const page = pageOf(view);
+  // The swipe page is opened from the library.
+  const page = view === "swipe" ? "library" : pageOf(view);
   const at = [...MAIN.map(([id]) => id), ...(puff ? ["puff"] : [])].indexOf(page);
   return (
     <nav className="ph-nav" aria-label="Main">
