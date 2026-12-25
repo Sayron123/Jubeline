@@ -1,3 +1,4 @@
+import type { Library } from "./mine.ts";
 import { parseTrack } from "../remote/protocol.ts";
 import { readDraft, toolbox, type Search, type SearchResult } from "./tools.ts";
 import type { Draft, PuffAction } from "./types.ts";
@@ -60,6 +61,8 @@ export type LiveDeps = {
   release: () => void;
   open: (url: string) => Sock;
   search: Search;
+  /** The person's own songs. Read on the device, and only the list Puff asks for goes to Gemini. */
+  mine?: () => Library | undefined;
   /** Runs player actions, the same function typed chat uses. Returns a note when something did not happen. */
   onActions: (actions: PuffAction[]) => string | void;
   onDraft: (draft: Draft) => void;
@@ -94,7 +97,7 @@ export class LiveSession {
   private limit: unknown;
   private youText = "";
   private puffText = "";
-  private tools = toolbox(this.limitedSearch());
+  private tools: ReturnType<typeof toolbox>;
   private applied = 0;
   private drafted = false;
   private paid = 0;
@@ -107,6 +110,7 @@ export class LiveSession {
       cancel: (t) => clearTimeout(t as ReturnType<typeof setTimeout>),
       ...deps,
     };
+    this.tools = toolbox(this.limitedSearch(), this.d.mine?.());
   }
 
   get current(): LiveState | null {
@@ -281,7 +285,7 @@ export class LiveSession {
 
   /** Each request gets fresh per-request limits, as in typed chat. The session search cap carries on. */
   private newTurn() {
-    this.tools = toolbox(this.limitedSearch());
+    this.tools = toolbox(this.limitedSearch(), this.d.mine?.());
     this.applied = 0;
     this.drafted = false;
   }

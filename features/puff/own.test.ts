@@ -149,7 +149,7 @@ for (const { name, cfg, turn, url } of SERVICES) {
     const t = setup([turn("Hello.")]);
     await askOwn(cfg, "Tell me about jazz", CTX, t.deps);
     const names = t.sent[0].body.tools.map((x: any) => x.name ?? x.function.name);
-    assert.deepEqual(names, ["search_song", "play", "queue", "create_playlist", "control", "volume"]);
+    assert.deepEqual(names, ["search_song", "my_music", "play", "queue", "create_playlist", "control", "volume"]);
     assert.ok(!("tool_choice" in t.sent[0].body));
   });
 

@@ -2,6 +2,7 @@ import { desktop } from "@/features/dev/bridge";
 import { isIos } from "@/features/install/install";
 import type { Cfg } from "@/features/settings/cfg";
 import { safeUrl } from "@/features/settings/safe";
+import type { Library } from "./mine";
 import type { PuffContext, PuffResponse } from "./types";
 import { authHeaders } from "@/features/auth/headers";
 import { readKey } from "@/features/auth/keys";
@@ -46,7 +47,8 @@ const own = (cfg: Cfg): OwnDeps => ({
 });
 
 export const testModel = (cfg: Cfg) => testOwn(cfg, own(cfg));
-export const askLocal = (cfg: Cfg, msg: string, ctx: PuffContext) => askOwn(cfg, msg, ctx, own(cfg));
+export const askLocal = (cfg: Cfg, msg: string, ctx: PuffContext, mine?: Library) =>
+  askOwn(cfg, msg, ctx, { ...own(cfg), mine });
 export const hearLocal = (cfg: Cfg, recording: Recording) => hearOwn(cfg, recording, own(cfg));
 
 /** The message to show for a failure, or `other` when it was not written for people. */

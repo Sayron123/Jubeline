@@ -14,6 +14,7 @@ import {
   unique,
 } from "@/features/puff/actions";
 import { addHistory, isLiked, setLike } from "@/features/plist/merge";
+import { aboutMine, library } from "@/features/puff/mine";
 import type { PuffAction, PuffContext } from "@/features/puff/types";
 import { buildState, type RemoteCmd } from "@/features/remote/protocol";
 import { move, nextIndex, prevIndex, removeAt, skipIndex, soonIndex } from "@/features/queue/queue";
@@ -1184,6 +1185,9 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               <div className="chat-wrap" hidden={tab !== "puff"}>
                 <PuffChat
                   getContext={puffContext}
+                  getLibrary={(msg) =>
+                    !msg || aboutMine(msg, playlists.map((p) => p.name)) ? library(msg, likes, plays, playlists) : undefined
+                  }
                   onActions={runActions}
                   mood={mood}
                   onState={setChatState}

@@ -10,6 +10,7 @@ import { live } from "@/shared/lib/live";
 import { MIC_BUSY, claimMic } from "@/shared/lib/mic";
 import { liveSupported, openMic, openSpeaker } from "./audio";
 import { LiveSession, readSearch, readTokenReply, type LiveState, type Sock } from "./live";
+import type { Library } from "./mine";
 import type { Draft, PuffAction, PuffContext } from "./types";
 
 /**
@@ -43,6 +44,7 @@ function release() {
 
 type Props = {
   getContext: () => PuffContext;
+  getLibrary?: (msg: string) => Library | undefined;
   onActions: (actions: PuffAction[]) => string | void;
   onDraft: (draft: Draft) => void;
   onText: (from: "you" | "puff", text: string) => void;
@@ -99,6 +101,7 @@ export default function Talk(props: Props) {
       release,
       open: (url) => new WebSocket(url) as unknown as Sock,
       search,
+      mine: () => latest.current.getLibrary?.(""),
       onActions: (a) => latest.current.onActions(a),
       onDraft: (d) => latest.current.onDraft(d),
       onText: (from, text) => latest.current.onText(from, text),

@@ -8,6 +8,7 @@
     "build:app": "vite build --config spa/vite.config.ts",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "puff:score": "node --experimental-strip-types features/puff/score.ts",
     "test": "node --test --experimental-strip-types \"{features,shared,app,spa}/**/*.test.ts\"",
     "postinstall": "node scripts/copy-vendor.mjs"
   },
