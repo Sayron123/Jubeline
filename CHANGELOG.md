@@ -28,6 +28,7 @@
 - Pages that list songs show the "Developed with YouTube" logo.
 - Song pictures that you press to start a song are bigger: in the lists on phones and in the next songs on the website.
 - Videos made for kids play as usual but stay out of History.
+- On the website the video has round corners, and it fills the whole space when no song comes next.
 - Jubeline asks you once on each device to agree to the Privacy Policy and Terms before you use it.
 - With Repeat one on, a song that can't be played no longer stops the music. Jubeline goes on to the next one.
 

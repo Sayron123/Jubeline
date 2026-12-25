@@ -119,7 +119,8 @@ export function NowPanel({ children, queue, cur, shuffle, ready, onStart, onQueu
   const from = cur + 1;
   const soon = list ? queue.slice(from, from + SOON) : [];
   return (
-    <aside className="now-panel" aria-label="Now playing">
+    // The mark stays in the Queue view, so that the video keeps its size there (styles/web.css).
+    <aside className="now-panel" aria-label="Now playing" data-next={from < queue.length || undefined}>
       {children}
       {soon.length > 0 && (
         <section className="soon" aria-labelledby="soon">
