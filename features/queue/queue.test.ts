@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { nextIndex, prevIndex, removeAt, move, soonIndex } from "./queue.ts";
+import { nextIndex, prevIndex, removeAt, move, skipIndex, soonIndex } from "./queue.ts";
 
 const base = { length: 3, index: 0, shuffle: false, repeat: "off" as const };
 
@@ -12,6 +12,22 @@ test("next walks the queue and stops at the end", () => {
 test("repeat all wraps, repeat one stays", () => {
   assert.equal(nextIndex({ ...base, index: 2, repeat: "all" }), 0);
   assert.equal(nextIndex({ ...base, index: 1, repeat: "one" }), 1);
+});
+
+test("a song that can't be played is left behind, also with repeat one", () => {
+  const failed = (i: number) => i === 1;
+  for (const repeat of ["off", "one", "all"] as const) assert.equal(skipIndex({ ...base, index: 1, repeat, failed }), 2);
+  assert.equal(skipIndex({ ...base, index: 0, failed: (i) => i < 2 }), 2);
+  assert.equal(skipIndex({ ...base, index: 2, failed: (i) => i === 2 }), null);
+  for (const r of [0, 0.34, 0.67, 0.99])
+    assert.equal(skipIndex({ ...base, index: 0, shuffle: true, rand: () => r, failed: (i) => i !== 2 }), 2);
+});
+
+test("skipping stops when every song failed", () => {
+  const failed = () => true;
+  for (const repeat of ["off", "one", "all"] as const)
+    for (const shuffle of [false, true])
+      for (const length of [1, 3]) assert.equal(skipIndex({ length, index: 0, shuffle, repeat, failed }), null);
 });
 
 test("shuffle never picks the current track", () => {

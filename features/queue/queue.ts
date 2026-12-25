@@ -21,6 +21,22 @@ export function nextIndex({ length, index, shuffle: shf, repeat: rep, rand = Mat
   return rep === "all" ? 0 : null;
 }
 
+/**
+ * The song to start after one that can't be played. Repeat one would only start that song again, so it moves on too.
+ * @param failed - whether the song at an index already failed since a song last played
+ * @returns null when no song is left to try, so the queue is not tried around and around
+ */
+export function skipIndex({ failed, ...args }: Args & { failed: (index: number) => boolean }): number | null {
+  const repeat = args.repeat === "one" ? "all" : args.repeat;
+  let n = nextIndex({ ...args, repeat });
+  for (let tries = 0; n !== null && tries < args.length; tries++) {
+    if (!failed(n)) return n;
+    // Shuffle picks at random, so from here on it goes through the queue in order to reach every song.
+    n = nextIndex({ ...args, index: n, shuffle: false, repeat: args.shuffle ? "all" : repeat });
+  }
+  return null;
+}
+
 export function prevIndex(history: number[], length: number, index: number): { index: number; history: number[] } | null {
   if (length === 0) return null;
   if (history.length > 0) {
