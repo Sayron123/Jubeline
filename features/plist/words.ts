@@ -15,6 +15,7 @@ export const SYNC_TEXT: Record<SyncStatus, string> = {
   refused: `Sync isn't available for your account right now. ${SAVED}`,
   slow: `Sync is taking too long. ${SAVED} It tries again in a minute.`,
   busy: `Sync is busy. ${SAVED} It tries again in a minute.`,
+  full: `Your library is too big to sync. ${SAVED} Delete a playlist you don't need, and sync goes on.`,
   failed: `Sync didn't work this time. ${SAVED} It tries again in a minute.`,
 };
 

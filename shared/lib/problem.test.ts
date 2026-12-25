@@ -36,6 +36,7 @@ test("timeouts, limits and everything else", () => {
   assert.equal(problemOf(thrown(500, "57014", "canceling statement due to statement timeout")), "slow");
   assert.equal(problemOf(Object.assign(new Error("x"), { code: "over_request_rate_limit", status: 429 })), "busy");
   assert.equal(problemOf(thrown(400, "23514", "violates check constraint")), "failed");
+  assert.equal(problemOf(thrown(413, "54000", "library is full")), "full");
   assert.equal(problemOf(undefined), "failed");
 });
 
