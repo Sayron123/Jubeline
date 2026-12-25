@@ -9,6 +9,7 @@ export const PAIR_TEXT: Record<Problem, string> = {
   refused: "Connecting a phone isn't available right now.",
   slow: "That took too long. Try again.",
   busy: "Too many tries. Wait a few minutes, then try again.",
+  full: "That didn't work. Try again.",
   failed: "That didn't work. Try again.",
 };
 

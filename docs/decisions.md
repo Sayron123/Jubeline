@@ -123,6 +123,23 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Should work:** without the settings there is no button, and `/api/hum` answers `{"on":false}`.
 - **How sure:** machine, with a pretend ACRCloud. The live site answered "off" on 2026-12-24. Not tested: real humming.
 
+### Only Jubeline's own pages may use the API
+
+- **Date:** 2026-12-25
+- **Chose:** `proxy.ts` refuses a request when the browser says that another website sent it (`fromUs` in `shared/lib/cors.ts`). It covers every route, also new ones.
+- **Why:** searches and AI calls are shared by everybody, so other websites should not spend them.
+- **Should work:** the website, the apps and self-hosted copies pass, also behind another server or without https. Programs without a browser pass too: the daily limits hold those back.
+- **How sure:** machine, with a local copy of the website. Not tested in the installed apps.
+
+### One account can store 20 MB
+
+- **Date:** 2026-12-25
+- **Chose:** 4,000 bytes for a song, 3 MB for a playlist and 20 MB for playlists, pictures and likes together (`supabase/migrations/20261225140000_fair_limits.sql`). History keeps exactly 200 plays.
+- **Why:** everybody shares one database, and it is small.
+- **Should work:** 20 full playlists of 2,000 songs and 5,000 likes fit. Past the limit, sync stops with a message that says what to do, and the music stays on the device. Deleting a playlist makes room.
+- **Watch out:** these are triggers and not table constraints, because a constraint would also stop the daily job for everybody when one row is too big. Apps up to 0.7.0 say only that sync didn't work.
+- **How sure:** machine, in a real Postgres (`features/plist/limits.test.ts`). Not run on the real database.
+
 ## Puff
 
 ### Puff may read your own songs, but only when you ask
