@@ -12,17 +12,17 @@ By default, only report. Do not edit files, open PRs or post anything.
 ## 1. Start
 
 1. Read `docs/decisions.md`. What is settled there stays settled, and a dropped idea comes back only with a new reason that you can name.
-2. Check that the code is current: `git fetch origin main`, then `git log --oneline HEAD..origin/main`. If that lists commits, read from `origin/main` or say how old your copy is.
-3. List the open pull requests: `gh api "repos/sayron123/jubeline/pulls?state=open" --jq '.[]|"\(.number) \(.title)"'` (`gh pr` does not work in the cloud). Someone may already be changing what you are about to suggest.
+2. Check that the code is current: `git fetch origin main`, then `git log --oneline HEAD..origin/main`. If that lists commits, read from `origin/main`. If your copy has work that is not in `main` yet, say so in the hand-over.
+3. List the open pull requests: `gh api "repos/sayron123/jubeline/pulls?state=open" --jq '.[]|"\(.number) \(.title)"'` (`gh pr` does not work in the cloud). Someone may already be changing what you are about to suggest. Look again just before the hand-over.
 4. Pick the size. A question about one idea or one area needs only that part. "Team check" means the whole app.
 
 ## 2. Three points of view
 
-If you can start subagents, give each view its own, read-only (`Explore` fits). Run the first two together, then give both lists to the doubter. Without subagents, do them one after the other. Tell each one its view, the proof rule below, the decisions page, and to return at most five points.
+If you can start subagents, give each view its own, read-only (`Explore` fits). Run the first two together, then give both lists to the doubter. Without subagents, do them one after the other. Tell each one its view, the proof rule below, the decisions page, and to return at most five points, so the doubter can check each one.
 
 **Architect:** is the code easy and safe to change?
 
-- The largest files, the same logic in two places, and code that nothing uses.
+- The largest files, the same logic in two places, and parts that could go.
 - What breaks most: files that many recent `fix` commits touch.
 - Slow parts: work on every frame or every second, large downloads, calls that wait for each other.
 - Rules in `AGENTS.md` that the code breaks.
@@ -31,13 +31,13 @@ If you can start subagents, give each view its own, read-only (`Explore` fits). 
 
 - Go through the main ways of use: find a song, play it, save it, come back later, use it on a phone, connect a phone to the PC.
 - What is missing, confusing, says something untrue in `content/docs`, or could be removed.
-- Look at the running app if you can (`npm run dev` and a browser). Otherwise say that you only read the code.
+- Use the running app in a browser if you can, also when things go wrong: a blocked song, no search results, no connection. Reading alone misses this. If YouTube is blocked, use a pretend player and pretend search from a temporary folder, and say so. If you only read the code, say that.
 
 **Doubter:** are the other two wrong?
 
 - Open every file and run every command they name. Drop what does not hold.
 - Look for the reason it is like this: the decisions page, `git log -S`, the PR text.
-- Check ideas about playing, showing, saving or searching videos against YouTube's current [developer policies](https://developers.google.com/youtube/terms/developer-policies) and [player rules](https://developers.google.com/youtube/player_parameters). If you can't open them, say so. Do not answer from memory.
+- Check ideas about playing, showing, saving or searching videos against YouTube's current [developer policies](https://developers.google.com/youtube/terms/developer-policies) and [player rules](https://developers.google.com/youtube/player_parameters). If you can't open them, search the web with results only from `developers.google.com`, and say that you read a summary. Do not answer from memory.
 - Ask what each idea costs to keep, and who would miss it if we never did it.
 - Say what is not worth doing, and why.
 
@@ -75,6 +75,6 @@ Start a cloud session on this repository and ask for a "team check". The skill c
 
 - Use Node 24, as CI does (`node -v`). On Node 22 two API tests fail only because Node prints an extra warning. This works without changing the machine: `npx -y -p node@24 npm test`. Run `npm ci` first.
 - Other checks are in `.github/workflows/ci.yml`. Run only those that prove something you claim.
-- If a website is blocked, say so and call what depends on it a guess.
+- If other work goes on in the same folder, install and build in a copy, so nothing changes under it.
 
 A cloud session can't check a real phone, real sign-in, real YouTube playback, the Windows or Mac app, or how it feels to use. Put these under **Not tested**, or ask the owner to try one exact thing.

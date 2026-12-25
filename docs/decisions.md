@@ -30,11 +30,11 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Why:** Android counts these dp at the phone's factory display size. A Redmi Note 13 set about 5% larger got 193 pixels, so our own 200 pixel rule paused the song.
 - **Should work:** Android 11 or later, with a display size up to 20% above factory. Above that the song pauses until you pinch the window larger. On Android 8 to 10 the song pauses when you leave the app.
 - **Watch out:** YouTube's rules do not mention floating windows. We keep the size and the "in sight" rule, but YouTube has not said that this is fine (PR 68).
-- **How sure:** real phone for the problem. The owner says the new size works on a real phone too. PR 70 was written before that and still says "not tested yet".
+- **How sure:** real phone for the problem. The owner says the new size works on a real phone too, but the text of PR 70 still says "not tested yet".
 
 ### Small video: built, being removed
 
-- **Date:** 2026-12-24. **Being changed.**
+- **Date:** 2026-12-24. **Being changed** in PR 73.
 - **Chose:** remove the **Small video** button, which made the video 200 by 200 with the song's cover beside it (PR 69).
 - **Why:** the wish was a picture instead of a moving video. This still showed the moving video, only smaller.
 - **Will not do:** hide or cover a playing video.
@@ -45,10 +45,10 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 
 ### Personal YouTube keys: being removed
 
-- **Date:** 2026-12-24. **Being changed.**
-- **Chose:** people will no longer add their own YouTube key. Until that is merged, **Settings > AI** still has the field.
+- **Date:** 2026-12-24. **Being changed** in PR 72.
+- **Chose:** people no longer add their own YouTube key. Personal AI keys stay.
 - **Why:** we found no YouTube rule that names this. It is a risk, because the [developer policies](https://developers.google.com/youtube/terms/developer-policies) say that a key belongs to one app, may not be given to others, and that extra projects may not be used to get a higher daily limit (quota).
-- **Instead:** share search results between people (the server already keeps them for up to 24 hours, `shared/lib/server.ts`) and ask YouTube for more quota.
+- **Instead:** share search results between people for longer (`searchCache` in `shared/lib/server.ts`: 24 hours before PR 72, 7 days with it) and ask YouTube for more quota.
 - **Watch out:** more quota needs [a check by YouTube](https://developers.google.com/youtube/v3/guides/quota_and_compliance_audits), and YouTube can say no.
 - **How sure:** not tested. We don't know if the shared limit is enough without personal keys.
 
