@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { UUID } from "./merge";
-import { check } from "@/shared/lib/problem";
+import { UUID } from "./merge.ts";
+import { check } from "../../shared/lib/problem.ts";
 import type { HistoryItem, Like, Plist, Track } from "@/shared/lib/types";
 
 export type Remote = { playlists: Plist[]; likes: Like[]; history: HistoryItem[] };

@@ -39,5 +39,8 @@ function phoneLayout() {
 /** Whether the player uses the phone layout. False on the server, which never renders the player itself. */
 export const usePhone = () => useSyncExternalStore(watch, phoneLayout, no);
 
+/** Whether to leave out what needs a mouse or a keyboard: in the phone layout, and in the phone app on any screen. */
+export const useTouchOnly = () => usePhone() || (inApp && !desktop());
+
 /** Whether effects that are heavy to draw stay off. True on phones and tablets. See `data-lite` in styles/glass.css. */
 export const useLite = () => useSyncExternalStore(watch, () => isLite(read()), no);

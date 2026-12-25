@@ -159,3 +159,19 @@ test("a wrong password or a lost connection keeps the old session, and a good on
   assert.equal((await now())?.user.id, "new");
   assert.equal(choosing(readMark(), await now()), false);
 });
+
+test("an account's pictures leave with its library, and a picture changed after the upload keeps both", () => {
+  const picture = "data:image/webp;base64,AAAA";
+  const marvel = (at: number) => ({ ...EMPTY, playlists: [{ id: "p", name: "Marvel", tracks: [track], picture, pictureAt: at }] });
+  const key = "jubeline:pictures:old";
+  save(marvel(5), "old");
+  startSwitch(session("old", "s1"), true);
+  finishSwitch("new");
+  assert.equal(local.getItem(key), null);
+
+  save(marvel(6), "old");
+  startSwitch(session("old", "s2"), true);
+  save(marvel(7), "old");
+  finishSwitch("new");
+  assert.deepEqual(load("old"), marvel(7));
+});

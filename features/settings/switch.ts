@@ -3,6 +3,7 @@
  * removes its local data waits in here until then. The mark lives in sessionStorage because Google and
  * GitHub sign-in leaves the page, and it must not reach other tabs.
  */
+import { forget, PICTURES } from "../player/lib/storage.ts";
 import { cacheKey } from "./cfg.ts";
 
 const MARK = "jubeline:switch";
@@ -50,11 +51,14 @@ function sessionId(token: string): unknown {
 }
 
 /** Tells two versions of a library apart. Not for security. */
-function hash(text: string | null) {
+function hash(text: string) {
   let sum = 5381;
-  for (let i = 0; i < (text?.length ?? 0); i++) sum = (sum * 33 + text!.charCodeAt(i)) | 0;
-  return `${text?.length ?? 0}:${sum}`;
+  for (let i = 0; i < text.length; i++) sum = (sum * 33 + text.charCodeAt(i)) | 0;
+  return `${text.length}:${sum}`;
 }
+
+/** An account's library as saved on this device, with its pictures. */
+const saved = (id: string) => (localStorage.getItem(LIBRARY + ":" + id) ?? "") + (localStorage.getItem(PICTURES + ":" + id) ?? "");
 
 /**
  * Removes one account's data from this device. Other accounts and the guest library stay.
@@ -65,7 +69,7 @@ export function clearLocal(id: string, removeLibrary: boolean) {
   try {
     localStorage.removeItem(cacheKey(id));
     if (!removeLibrary) return;
-    localStorage.removeItem(LIBRARY + ":" + id);
+    forget(id);
     if (localStorage.getItem(OWNER) === id) {
       localStorage.removeItem(LIBRARY);
       localStorage.removeItem(OWNER);
@@ -81,8 +85,8 @@ export function clearLocal(id: string, removeLibrary: boolean) {
  */
 export function startSwitch(ses: Session, uploaded: boolean): boolean {
   try {
-    const saved = uploaded ? hash(localStorage.getItem(LIBRARY + ":" + ses.user.id)) : "";
-    sessionStorage.setItem(MARK, JSON.stringify({ from: ses.user.id, token: ses.access_token, saved } satisfies Mark));
+    const mark: Mark = { from: ses.user.id, token: ses.access_token, saved: uploaded ? hash(saved(ses.user.id)) : "" };
+    sessionStorage.setItem(MARK, JSON.stringify(mark));
   } catch {
     return false;
   }
@@ -125,7 +129,7 @@ export function finishSwitch(id: string): string | null {
   if (mark.from !== id) {
     let uploaded = false;
     try {
-      uploaded = mark.saved === hash(localStorage.getItem(LIBRARY + ":" + mark.from));
+      uploaded = mark.saved === hash(saved(mark.from));
     } catch {}
     clearLocal(mark.from, uploaded);
   }

@@ -11,4 +11,9 @@
     <string name="song_play">Play</string>
     <string name="song_pause">Pause</string>
     <string name="song_next">Next</string>
+    <!-- The menu under the app's icon (xml/shortcuts.xml). -->
+    <string name="jump_search">Search</string>
+    <string name="jump_likes">Likes</string>
+    <string name="jump_queue">Queue</string>
+    <string name="jump_puff">Ask Puff</string>
 </resources>
