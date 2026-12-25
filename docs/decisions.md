@@ -81,8 +81,8 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 
 ### Phones use the simple mascot
 
-- **Date:** 2026-12-24. **Being changed.**
-- **Chose:** on phones, tablets and narrow pages, Puff, Moon and Sun play the simple drawings, never **Smooth** (`features/mas/sprite.tsx`). The plan is to let a person choose otherwise.
+- **Date:** 2026-12-24. **Being changed** in PR 75.
+- **Chose:** on phones, tablets and narrow pages, Puff, Moon and Sun play the simple drawings (**Sprites**) unless a person chooses **Smooth** (`features/mas/sprite.tsx`). The choice comes with PR 75. Before it, phones have only the simple ones.
 - **Why:** older phones are weak. In a browser slowed down to act like one, the app showed 5 to 13 pictures a second. After PR 53 made the mascot, the background and other things lighter, it showed 46 to 61.
 - **How sure:** machine. Not tested on a real old phone.
 
