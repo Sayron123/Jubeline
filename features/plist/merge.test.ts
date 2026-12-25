@@ -89,9 +89,9 @@ test("a video made for kids is never put in the history, and one already there g
 test("a play is uploaded only once YouTube said that it is not made for kids", () => {
   const ok = { track: { ...t("ok"), checked: 5 }, at: 3 };
   const list = [at("new", 4), ok, kid("k", 2)];
-  assert.deepEqual(historyToSend(list, new Map()), [ok]);
-  assert.deepEqual(historyToSend(list, new Map([[historyKey(ok), 5]])), []);
-  assert.deepEqual(historyToSend(list, new Map([[historyKey(ok), 4]])), [ok]);
+  assert.deepEqual(historyToSend(list, new Map(), 10), [ok]);
+  assert.deepEqual(historyToSend(list, new Map([[historyKey(ok), 5]]), 10), []);
+  assert.deepEqual(historyToSend(list, new Map([[historyKey(ok), 4]]), 10), [ok]);
 });
 
 test("signing out knows of a play that still waits, but not of one the server has", () => {

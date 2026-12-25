@@ -1,3 +1,4 @@
+import { tooOld } from "./age.ts";
 import { restamp } from "./picture.ts";
 import type { HistoryItem, Like, Plist } from "@/shared/lib/types";
 
@@ -66,15 +67,16 @@ export function toUpload<T extends { updatedAt?: number }>(merged: T[], remote: 
 export const historyKey = (h: HistoryItem) => `${h.track.id}@${h.at}`;
 
 /**
- * The entries to upload. One that YouTube was not asked about yet waits, as it may be made for kids.
+ * The entries to upload. One that YouTube was not asked about yet waits, as it may be made for kids. So does one with
+ * details that are too old to keep on the server.
  * @param sent - what the server has, with when each song was last checked
  */
-export const historyToSend = (list: HistoryItem[], sent: Map<string, number>) =>
-  withoutKids(list).filter((h) => h.track.checked !== undefined && (sent.get(historyKey(h)) ?? -1) < h.track.checked);
+export const historyToSend = (list: HistoryItem[], sent: Map<string, number>, now = Date.now()) =>
+  withoutKids(list).filter((h) => h.track.checked !== undefined && !tooOld(h.track, now) && (sent.get(historyKey(h)) ?? -1) < h.track.checked);
 
 /** Whether an entry is only on this device, because it still waits for that answer. */
-export const historyWaits = (list: HistoryItem[], sent: Map<string, number>) =>
-  list.some((h) => h.track.checked === undefined && !sent.has(historyKey(h)));
+export const historyWaits = (list: HistoryItem[], sent: Map<string, number>, now = Date.now()) =>
+  list.some((h) => (h.track.checked === undefined || tooOld(h.track, now)) && !sent.has(historyKey(h)));
 
 /** Logs a song once until a different song plays, however long it loops. */
 export function addHistory(list: HistoryItem[], item: HistoryItem): HistoryItem[] {
