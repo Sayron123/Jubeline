@@ -1143,6 +1143,8 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 ))}
               </nav>
             )}
+            {/* Above the part that scrolls, so they stay in place. */}
+            {phone && pageOf(view) === "library" && !(opened.open && isShelf) && <Chips view={view} onGo={open} />}
             <div ref={phone ? sheet.fit : undefined} className={tab === "puff" ? "stack-body flush" : "stack-body"} tabIndex={native ? undefined : -1} hidden={asPage}>
               {/* Hidden by styles/phone.css where there is one position only. */}
               {phone && tab === "home" && <Grip sheet={sheet} />}
@@ -1152,7 +1154,6 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 {!web && news}
               </div>
               {tab === "home" && <section className="ph-now" aria-label="Player">{now}</section>}
-              {phone && pageOf(view) === "library" && !(opened.open && isShelf) && <Chips view={view} onGo={open} />}
               {/* The other pages of a phone have their name in the top bar. */}
               {phone && count !== null && !isShelf && heading}
 
@@ -1337,6 +1338,15 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                           <button
                             type="button"
                             className="btn solid"
+                            onClick={() => playNow(t)}
+                            disabled={!ready}
+                            aria-label={`Start ${t.title}`}
+                          >
+                            Start
+                          </button>
+                          <button
+                            type="button"
+                            className="btn"
                             onClick={() => addToQueue([t])}
                             aria-label={`Add to queue: ${t.title}`}
                           >
