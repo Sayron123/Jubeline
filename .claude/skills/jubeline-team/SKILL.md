@@ -13,7 +13,7 @@ By default, only report. Do not edit files, open PRs or post anything.
 
 1. Read `docs/decisions.md`. What is settled there stays settled, and a dropped idea comes back only with a new reason that you can name.
 2. Check that the code is current: `git fetch origin main`, then `git log --oneline HEAD..origin/main`. If that lists commits, read from `origin/main` or say how old your copy is.
-3. List the open pull requests. Someone may already be changing what you are about to suggest.
+3. List the open pull requests: `gh api "repos/sayron123/jubeline/pulls?state=open" --jq '.[]|"\(.number) \(.title)"'` (`gh pr` does not work in the cloud). Someone may already be changing what you are about to suggest.
 4. Pick the size. A question about one idea or one area needs only that part. "Team check" means the whole app.
 
 ## 2. Three points of view

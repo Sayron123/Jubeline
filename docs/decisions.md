@@ -17,7 +17,7 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 ### The video stays on screen while music plays
 
 - **Date:** 2026-12-23, phones 2026-12-24
-- **Chose:** the YouTube player is always in sight, at least 200 by 200 pixels, with nothing on top of it. There is no hidden or sound-only playback.
+- **Chose:** while music plays, the YouTube player must be in sight, at least 200 by 200 pixels, with nothing on top of it. We offer no hidden or sound-only playback.
 - **Why:** YouTube's rules. Its [player page](https://developers.google.com/youtube/player_parameters) asks for 200 by 200. Its [developer policies](https://developers.google.com/youtube/terms/developer-policies) forbid background players and splitting the sound from the video.
 - **Should work:** the song pauses when the video has no room (`onRoom` in `features/player/lib/phone.ts`). In the desktop app, minimizing turns the window into the mini player (`features/player/lib/away.ts`).
 - **Does not work yet:** on the website, a song goes on when you switch to another browser tab. Nothing there pauses it (PR 39 left it as it was).
@@ -26,11 +26,11 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 ### The Android floating window is at least 240dp
 
 - **Date:** 2026-12-24
-- **Chose:** the window starts at 288 by 240dp and can't get smaller (`AndroidManifest.xml`, `Floating.java`). It was 202dp.
+- **Chose:** the window starts at 288 by 240dp (dp is Android's size unit) and can't get smaller than 240dp each way (`AndroidManifest.xml`, `Floating.java`, PR 70). It was 202dp.
 - **Why:** Android counts these dp at the phone's factory display size. A Redmi Note 13 set about 5% larger got 193 pixels, so our own 200 pixel rule paused the song.
 - **Should work:** Android 11 or later, with a display size up to 20% above factory. Above that the song pauses until you pinch the window larger. On Android 8 to 10 the song pauses when you leave the app.
 - **Watch out:** YouTube's rules do not mention floating windows. We keep the size and the "in sight" rule, but YouTube has not said that this is fine (PR 68).
-- **How sure:** real phone for the problem. The owner's notes say the new size is confirmed on a real phone too, but PR 70 still says "not tested yet".
+- **How sure:** real phone for the problem. The owner says the new size works on a real phone too. PR 70 was written before that and still says "not tested yet".
 
 ### Small video: built, being removed
 
@@ -47,7 +47,7 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 
 - **Date:** 2026-12-24. **Being changed.**
 - **Chose:** people will no longer add their own YouTube key. Until that is merged, **Settings > AI** still has the field.
-- **Why:** we found no YouTube rule that names this. It is a risk, because the [developer policies](https://developers.google.com/youtube/terms/developer-policies) say that a key belongs to one app, may not be given to others, and that extra projects may not be used to get more quota.
+- **Why:** we found no YouTube rule that names this. It is a risk, because the [developer policies](https://developers.google.com/youtube/terms/developer-policies) say that a key belongs to one app, may not be given to others, and that extra projects may not be used to get a higher daily limit (quota).
 - **Instead:** share search results between people (the server already keeps them for up to 24 hours, `shared/lib/server.ts`) and ask YouTube for more quota.
 - **Watch out:** more quota needs [a check by YouTube](https://developers.google.com/youtube/v3/guides/quota_and_compliance_audits), and YouTube can say no.
 - **How sure:** not tested. We don't know if the shared limit is enough without personal keys.
@@ -82,9 +82,9 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 ### Phones use the simple mascot
 
 - **Date:** 2026-12-24. **Being changed.**
-- **Chose:** phones and tablets always play the simple drawings (`useLite` in `features/mas/sprite.tsx`). The plan is to let a person choose otherwise.
-- **Why:** older phones are weak. An older Android phone showed only 5 to 13 pictures a second before the phone layout was made lighter (PR 53). The mascot was one of several causes.
-- **How sure:** machine, with a slowed-down browser. Not tested on a real old phone after the change.
+- **Chose:** on phones, tablets and narrow pages, Puff, Moon and Sun play the simple drawings, never **Smooth** (`features/mas/sprite.tsx`). The plan is to let a person choose otherwise.
+- **Why:** older phones are weak. In a browser slowed down to act like one, the app showed 5 to 13 pictures a second. After PR 53 made the mascot, the background and other things lighter, it showed 46 to 61.
+- **How sure:** machine. Not tested on a real old phone.
 
 ## What we will not build
 
