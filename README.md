@@ -1,6 +1,6 @@
 # Jubeline
 
-Jubeline is a compact YouTube music player with playlists, a phone remote and Puff, a voice and text assistant. It runs as a [web app](https://jubeline.vercel.app) and as desktop and mobile apps that ship their own copy of the player.
+Jubeline is a compact music player that works with YouTube, with playlists, a phone remote and Puff, a voice and text assistant. It runs as a [web app](https://jubeline.vercel.app) and as desktop and mobile apps that ship their own copy of the player.
 
 | Route | Use |
 | --- | --- |

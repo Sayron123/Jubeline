@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Jubeline",
     short_name: "Jubeline",
-    description: "A YouTube music remote with queue and playlists.",
+    description: "A music player that works with YouTube, with a queue and playlists.",
     start_url: "/player",
     scope: "/",
     display: "standalone",
