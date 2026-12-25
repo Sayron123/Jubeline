@@ -3,8 +3,9 @@
 import { useRef, useState } from "react";
 import type { Cfg } from "@/features/settings/cfg";
 import { useCfg } from "@/features/settings/provider";
+import { useLite, useTouchOnly } from "@/shared/hooks/phone";
 import { useArt } from "./art";
-import { SPRITES, mascotWidth, moveOf, type MascotState } from "./prefs";
+import { SPRITES, follows, lookKey, mascotWidth, moveOf, type MascotState } from "./prefs";
 import PenguSkin from "./pengu";
 import PuffSvg from "./puff";
 import SpriteSkin from "./sprite";
@@ -32,14 +33,16 @@ type SkinProps = ArtProps & { mas: Cfg["mas"]; src?: string; buffer?: ArrayBuffe
 function Art({ state, move, mas, src, buffer }: SkinProps) {
   const [broken, setBroken] = useState(false);
   const fail = () => setBroken(true);
-  const { skin, follow } = mas;
+  const { skin } = mas;
+  const lite = useLite();
+  const follow = follows(mas, useTouchOnly());
   if (!broken && SPRITES[skin])
     return (
       <SpriteSkin
         dir={SPRITES[skin]}
         state={state}
         headphones={mas.headphones}
-        look={mas.look}
+        look={mas[lookKey(lite)]}
         follow={follow}
         move={move}
         onError={fail}

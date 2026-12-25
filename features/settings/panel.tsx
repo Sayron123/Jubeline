@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import type { Look } from "@/shared/lib/sync-look";
+import { useTouchOnly } from "@/shared/hooks/phone";
 import { Btn, Glass, Icn, Tab } from "@/shared/ui";
 import SyncStatus from "@/shared/ui/sync";
 import { useAuth } from "@/features/auth/auth";
@@ -24,16 +25,17 @@ import General from "./general";
 import { useLeave } from "./leave";
 import { useCfg } from "./provider";
 import Shortcuts from "./shortcuts";
+import { offered } from "./tabs";
 import "./panel.css";
 
-const tabs = [
-  ["General", SlidersHorizontal, General],
-  ["AI", AudioLines, Ai],
-  ["Shortcuts", Keyboard, Shortcuts],
-  ["Devices", MonitorSmartphone, Devices],
-  ["Account", CircleUserRound, Account],
-  ["Customize", Palette, Customize],
-] as const;
+const sections = [
+  { name: "General", icon: SlidersHorizontal, View: General },
+  { name: "AI", icon: AudioLines, View: Ai },
+  { name: "Shortcuts", icon: Keyboard, View: Shortcuts },
+  { name: "Devices", icon: MonitorSmartphone, View: Devices },
+  { name: "Account", icon: CircleUserRound, View: Account },
+  { name: "Customize", icon: Palette, View: Customize },
+];
 
 /** The settings provider reports words. Any other word is a problem. */
 const LOOKS: Record<string, Look> = { "": "none", "Syncing…": "busy", Synced: "done", "On this device": "device" };
@@ -52,8 +54,9 @@ function enter(el: HTMLButtonElement) {
 }
 
 export default function Settings({ onClose, page = false, beforeLeave }: Props) {
-  const [tab, setTab] = useState(0);
-  const [title, , View] = tabs[tab];
+  const [chosen, setChosen] = useState("General");
+  const { tabs, shown } = offered(sections, chosen, useTouchOnly());
+  const { name: title, View } = shown;
   const { status } = useCfg();
   const inline = !!onClose;
   const auth = useAuth();
@@ -73,12 +76,12 @@ export default function Settings({ onClose, page = false, beforeLeave }: Props) 
       <div className="pref-rail">
         <strong>Settings</strong>
         <nav aria-label="Settings sections">
-          {tabs.map(([name, icon], i) => (
+          {tabs.map(({ name, icon }, i) => (
             <Tab
               key={name}
               ref={inline && i === 0 ? enter : undefined}
-              aria-current={tab === i ? "page" : undefined}
-              onClick={() => setTab(i)}
+              aria-current={title === name ? "page" : undefined}
+              onClick={() => setChosen(name)}
             >
               <Icn icon={icon} />
               {name}
