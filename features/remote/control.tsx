@@ -41,22 +41,19 @@ export function useScanner(done?: () => void) {
 
 type Props = { auth: Auth; pcs: Player[]; playing: boolean };
 
-/** The phone's side of the remote, in the Account tab. PCs show phones.tsx there instead. */
+/**
+ * The PCs this phone can control, in its Account tab. Shows nothing while there are none. PCs show phones.tsx there
+ * instead.
+ */
 export default function Control({ auth, pcs, playing }: Props) {
-  const go = useGo();
   const control = useControl(auth.usr?.id);
-  const scanner = useScanner(() => {
-    closeCodeForm();
-    go("/remote");
-  });
   const me = auth.ses?.user.id;
   const saved = useLast();
   // A PC paired by code is on someone else's channel, so this phone can't see from here whether it is open.
   const paired = !!me && saved?.me === me && (saved.owner !== me || !auth.usr);
-  const scans = canScan();
-  const has = paired || pcs.length > 0;
   const isLastPc = (pc: Player) => saved?.me === me && saved?.owner === me && saved?.want?.dev === pc.dev;
   const canReopen = paired || pcs.some(isLastPc);
+  if (!paired && !pcs.length) return null;
 
   return (
     <section aria-label="Control your PC" className="card">
@@ -83,37 +80,47 @@ export default function Control({ auth, pcs, playing }: Props) {
           </button>
         </div>
       ))}
-      {!has && (
-        <p className="card-state">
-          No PC connected yet
-          <small>This phone works as a remote. The music plays on your PC.</small>
-        </p>
-      )}
-      <div className="row wrap">
-        {scans && (
-          <button type="button" className={has ? "btn" : "btn solid"} onClick={scanner.scan} disabled={scanner.busy || !auth.ready}>
-            {scanner.busy ? "Connecting…" : "Scan QR"}
-          </button>
-        )}
-        <Link href="/remote" className={has || scans ? "btn" : "btn solid"} onClick={openCodeForm}>
-          Type code
-        </Link>
-      </div>
-      <p className="hint">
-        {has
-          ? "For another PC, choose Account on that PC, then Connect a phone."
-          : auth.usr
-            ? "Your PC shows up here while Jubeline is open on it. Or choose Account on your PC, then Connect a phone."
-            : "On your PC, choose Account, then Connect a phone. Or sign in below with your PC's account and skip the code."}
-      </p>
-      {!has && !scans && <p className="hint">To scan, point your phone&apos;s camera at the QR code on your PC.</p>}
       {playing && <p className="hint">{MUSIC_STOPS}</p>}
-      {scanner.msg && (
-        <p className="notice" role="status">
-          {scanner.msg}
-        </p>
-      )}
     </section>
+  );
+}
+
+/** The other way to a PC, folded away: a code, for a PC with another account or none. */
+export function ControlByCode({ auth, playing }: Omit<Props, "pcs">) {
+  const go = useGo();
+  const scanner = useScanner(() => {
+    closeCodeForm();
+    go("/remote");
+  });
+  const scans = canScan();
+  return (
+    <details className="card by-code">
+      <summary>Control a PC with a code</summary>
+      <div>
+        <p className="hint">On the PC, choose Account, then Connect a phone. {!scans && "Point your phone's camera at the QR code there, or type the code here."}</p>
+        <div className="row wrap">
+          {scans && (
+            <button type="button" className="btn" onClick={scanner.scan} disabled={scanner.busy || !auth.ready}>
+              {scanner.busy ? "Connecting…" : "Scan QR"}
+            </button>
+          )}
+          <Link href="/remote" className="btn" onClick={openCodeForm}>
+            Type code
+          </Link>
+        </div>
+        <p className="hint">
+          {auth.usr
+            ? "Your own PCs need no code. They show up on this page while Jubeline is open on them."
+            : "Is it your own PC? Sign in with the same account on both, and you need no code."}
+        </p>
+        {playing && <p className="hint">{MUSIC_STOPS}</p>}
+        {scanner.msg && (
+          <p className="notice" role="status">
+            {scanner.msg}
+          </p>
+        )}
+      </div>
+    </details>
   );
 }
 

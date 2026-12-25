@@ -513,17 +513,53 @@ html[data-phone] body {
 
 /* Account */
 .ph-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 18px;
-  margin-top: 18px;
-  border-top: 1px solid var(--line);
+  justify-items: stretch;
+  gap: 0;
+  margin-top: 2px;
+  padding-bottom: 2px;
 }
-.ph-links a {
+.by-code {
+  display: block;
+  padding-block: 2px;
+}
+.by-code > div {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 12px;
+}
+.by-code summary {
+  width: 100%;
+  list-style: none;
+}
+.by-code summary::-webkit-details-marker {
+  display: none;
+}
+.ph-links a,
+.by-code summary {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   min-height: 48px;
-  color: var(--muted);
+  text-decoration: none;
+}
+.ph-links a + a {
+  border-top: 1px solid var(--line);
+}
+.ph-links a::after,
+.by-code summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+  border: solid var(--muted);
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+.by-code summary::after {
+  transform: rotate(135deg);
+}
+.by-code[open] summary::after {
+  transform: rotate(-45deg);
 }
 
 /* The small player, which swipes hide (ui/phone/tuck.ts). The page reaches down behind it all the time and is only cut

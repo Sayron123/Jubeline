@@ -1286,7 +1286,8 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
                 </div>
               )}
               {!native && tab === "account" && (
-                <footer className="ph-links">
+                <footer className="card ph-links">
+                  <h3>About</h3>
                   {phone && <Link href="/">About Jubeline</Link>}
                   {links}
                 </footer>

@@ -601,7 +601,7 @@ html[data-refraction] .web .prefs::before {
     display: none;
   }
   .web[data-side] .ph-links {
-    display: flex;
+    display: grid;
   }
   .side-bar {
     gap: 2px;
