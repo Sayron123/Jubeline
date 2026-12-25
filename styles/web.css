@@ -23,7 +23,7 @@
   --page: min(clamp(360px, var(--wide) * 0.28, 440px), var(--room) - 356px);
   /* What the song, the next songs and the player bar leave. A short window has no room for the next songs. */
   --tall: calc(max(var(--high) - 318px, min(310px, var(--high) - 200px)) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
-  /* The video, always 16:9. YouTube asks for at least 200 by 200 pixels, which is 356 wide. */
+  /* The video, 16:9 while songs follow it. YouTube asks for at least 200 by 200 pixels, which is 356 wide. */
   --vw: max(356px, min(var(--room) - var(--page), var(--tall) * 16 / 9));
   --vh: calc(var(--vw) * 9 / 16);
   --vx: calc(var(--left) + (var(--room) - var(--page) - var(--vw)) / 2);
@@ -51,6 +51,11 @@ html[data-float] .desk.web {
   /* The song beside it needs 232px. The page below keeps more than half of the window. */
   --vw: clamp(360px, min(var(--room) - 232px, var(--high) * 0.36 * 16 / 9), 640px);
   --vx: var(--left);
+}
+/* No song follows, so the video takes the room of their list too. --vh is only for the backdrop of pop-ups here. */
+.desk.web:not([data-stack], :has([data-next])) {
+  --vw: calc(var(--room) - var(--page));
+  --vh: calc(var(--high) - var(--off) - 162px - env(safe-area-inset-bottom, 0px));
 }
 .web .widget {
   display: grid;
@@ -83,14 +88,18 @@ html[data-float] .desk.web {
   justify-self: center;
   width: var(--vw);
 }
-/* Nothing plays: there is no video to keep in shape, so the picture takes all the room above the song's name. */
-.web:not([data-stack]) .widget:has(.sleeve) {
-  grid-template-rows: minmax(0, 1fr) auto auto;
+.web .deck:not(:fullscreen) .screen {
+  overflow: hidden;
+  border-radius: 13px; /* as .sleeve */
+}
+/* Nothing plays or nothing follows: the picture or the video takes all the room above the song's name. */
+.web:not([data-stack]) .widget:is(:has(.sleeve), :not(:has([data-next]))) {
+  grid-template-rows: minmax(200px, 1fr) auto auto;
 }
 .web:not([data-stack]) .deck:has(.sleeve) {
   width: 100%;
 }
-.web:not([data-stack]) .widget:has(.sleeve) .now-panel {
+.web:not([data-stack]) .widget:is(:has(.sleeve), :not(:has([data-next]))) .now-panel {
   width: 100%;
   container-type: normal;
 }
