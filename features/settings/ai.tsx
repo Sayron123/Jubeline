@@ -355,7 +355,7 @@ export default function Ai() {
       </div>
       <details className="pref-more">
         <summary>Use your own keys (optional)</summary>
-        <p className="pref-lead">Your own key uses your quota with the provider, so Jubeline’s daily AI limits don’t apply. Song searches still count.</p>
+        <p className="pref-lead">Your own key uses your quota with the provider, so Jubeline’s daily AI limits don’t apply. Song searches still use Jubeline’s daily limit.</p>
         <small>
           Keys stay in {desktop() ? "the operating system’s secure store" : "this browser’s local storage"} and need
           HTTPS. Remove them before you share this device.{" "}

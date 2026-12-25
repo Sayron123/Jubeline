@@ -5,17 +5,17 @@ import { mine, type Library } from "./mine";
 type Props = Library & {
   query: string;
   row: (t: Track) => ReactNode;
-  /** Whether YouTube results follow. They get their own heading when both lists show. */
-  results: boolean;
+  /** The heading of the YouTube results below, if there are any. */
+  next?: string;
 };
 
 /** Songs the person already has, above the YouTube results. They show while typing and cost no search. */
-export function MineFirst({ query, likes, playlists, history, row, results }: Props) {
+export function MineFirst({ query, likes, playlists, history, row, next }: Props) {
   const found = useMemo(() => mine(query, { likes, playlists, history }), [query, likes, playlists, history]);
   return (
     <>
       <p className="sr-only" role="status">
-        {found.length > 0 && `${found.length} in your library.`}
+        {found.length > 0 && `${found.length} ${found.length === 1 ? "song" : "songs"} in your library.`}
       </p>
       {found.length > 0 && (
         <section className="mine" aria-label="In your library">
@@ -27,7 +27,7 @@ export function MineFirst({ query, likes, playlists, history, row, results }: Pr
           </ul>
         </section>
       )}
-      {results && found.length > 0 && <h3 className="mine-next">On YouTube</h3>}
+      {next && found.length > 0 && <h3 className="mine-next">{next}</h3>}
     </>
   );
 }

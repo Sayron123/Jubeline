@@ -10,7 +10,7 @@ Desktop and Android packages require a published release and permission to acces
 
 ## What happens when search runs out?
 
-Searches come back at midnight Pacific time. The message shows that in your own time. Until then you can:
+Searches come back at midnight Pacific time. **Search** shows that in your own time. Until then you can:
 
 - paste a YouTube video or playlist link, which does not use a search
 - play songs from your playlists, likes and history. **Search** shows matching ones while you type

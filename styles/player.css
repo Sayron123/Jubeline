@@ -1401,8 +1401,12 @@ html:has(.cut) .dlg::backdrop {
 }
 .mine h3,
 .mine-next {
-  margin: 0;
+  margin: 6px 0 0;
   font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.seek-results > .hint {
+  margin: 0;
 }
 .finder .seek-results {
   gap: 8px;

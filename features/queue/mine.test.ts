@@ -36,6 +36,10 @@ test("a song that is no longer liked and a deleted playlist don't match", () => 
 });
 
 test("one letter, nothing or a link matches nothing", () => {
-  const library = played(t("a", "https youtu.be a"));
+  const library = played(t("dQw4w9WgXcQ", "A song"));
   for (const q of ["", " a ", "https://youtu.be/dQw4w9WgXcQ"]) assert.deepEqual(ids(q, library), []);
+});
+
+test("a title as long as a video ID is still found", () => {
+  assert.deepEqual(ids("Radioactive", played(t("a", "Radioactive", "Imagine Dragons"))), ["a"]);
 });

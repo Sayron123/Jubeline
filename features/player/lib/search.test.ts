@@ -58,6 +58,16 @@ test("the shared cache keeps the words and the results for a week, never who ask
   assert.ok(!JSON.stringify([p_key, p_value]).includes("u:search-7"));
 });
 
+test("an empty answer is not kept", async (ctx) => {
+  let items: object[] = [];
+  const seen = fake(ctx, { youtube: () => Response.json({ items }) });
+  assert.deepEqual(await searchTracks("out tomorrow", null), { ok: true, results: [], cached: false });
+  items = [{ id: { videoId: "12345678901" }, snippet: { title: "Song" } }];
+  const next = await searchTracks("out tomorrow", null);
+  assert.ok(next.ok && next.results.length === 1);
+  assert.equal(seen.youtube.length, 2);
+});
+
 test("a person's limit stops them before the shared one, and others go on", async (ctx) => {
   const seen = fake(ctx);
   const shared = ctx.mock.method(searchCap, "take", async () => true);
@@ -84,7 +94,7 @@ test("when YouTube says the day is used up, it isn't asked again, and nothing is
 
 test("the message says what is used up, when it comes back and what still works", () => {
   for (const text of [usedUp("cap", null), usedUp("user_cap", guest(1)), usedUp("user_cap", user(1))])
-    assert.match(text, /used.*come back at midnight Pacific time\..*links and your library still work/);
+    assert.match(text, /used.*come back at midnight Pacific time\..*links and your library still work in the player\./);
   assert.match(usedUp("user_cap", guest(1)), /Sign in for more/);
   for (const text of [usedUp("cap", guest(1)), usedUp("user_cap", user(1))]) assert.doesNotMatch(text, /Sign in/);
 });

@@ -30,7 +30,8 @@ export async function searchTracks(raw: string, who: Who | null = null): Promise
       q,
     });
     const results = parseSearch(json);
-    await searchCache.set(key, results);
+    // An empty answer may be a hiccup or a song that comes out tomorrow, so it is not kept for everyone.
+    if (results.length) await searchCache.set(key, results);
     return { ok: true, results, cached: false };
   } catch (e) {
     if (e instanceof YouTubeError) {
@@ -48,5 +49,5 @@ export async function searchTracks(raw: string, who: Who | null = null): Promise
 export function usedUp(reason: "cap" | "user_cap", who: Who | null): string {
   const what = reason === "cap" ? "Today’s YouTube searches are used up for everyone." : "You used your YouTube searches for today.";
   const signIn = reason === "user_cap" && who?.kind === "guest" ? " Sign in for more." : "";
-  return `${what} They come back at midnight Pacific time.${signIn} YouTube links and your library still work.`;
+  return `${what} They come back at midnight Pacific time.${signIn} YouTube links and your library still work in the player.`;
 }

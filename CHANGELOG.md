@@ -14,7 +14,7 @@
 - Search shows matching songs from your likes, playlists and history while you type. They don't use a search.
 - The same search by different people now counts once in 7 days, so the daily searches last longer. Saved results don't count toward your limit.
 - An account now has 10 new searches a day instead of 20, so more people get a turn. Guests keep 5.
-- When searches run out, the message says when they come back in your own time, and what still works.
+- When searches run out, the message says when they come back and what still works. Search shows it in your own time.
 - You can no longer add your own YouTube key. A saved one is deleted from your device. Your AI keys stay.
 
 ### Windows, Mac and Android apps

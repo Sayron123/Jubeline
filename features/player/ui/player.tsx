@@ -19,6 +19,7 @@ import { buildState, type RemoteCmd } from "@/features/remote/protocol";
 import { move, nextIndex, prevIndex, removeAt, soonIndex } from "@/features/queue/queue";
 import { PhoneSong, PhoneSortable, Songs } from "@/features/queue/phone-row";
 import { SongActs, TrackRow, type SongActions } from "@/features/queue/row";
+import { headingOf } from "@/features/queue/find";
 import { MineFirst } from "@/features/queue/mine-list";
 import { Finder, SearchForm, Seeking, useSearch } from "@/features/queue/search";
 import { EMPTY, load, save } from "@/features/player/lib/storage";
@@ -1296,7 +1297,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                           playlists={allPlaylists}
                           history={plays}
                           row={song}
-                          results={!!found?.tracks.length}
+                          next={found?.tracks.length ? headingOf(found.kind, found.query) : undefined}
                         />
                         {!found && (
                           <div className="discovery">

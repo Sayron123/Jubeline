@@ -8,7 +8,7 @@ import { Btn, Icn } from "@/shared/ui";
 import { foundText, holdFor, plan } from "./find";
 import { TrackRow } from "./row";
 
-type Found = { tracks: Track[]; kind: "search" | "playlist" | "video" };
+type Found = { tracks: Track[]; kind: "search" | "playlist" | "video"; query: string };
 
 /** Song search by text, video link or playlist link. It runs on submit only: YouTube searches are limited per day. */
 export function useSearch(notify: (msg: string) => void) {
@@ -43,7 +43,7 @@ export function useSearch(notify: (msg: string) => void) {
       show = () => {
         setRemaining(typeof body.remaining === "number" ? body.remaining : null);
         setSaid(foundText(count));
-        setFound(res.ok ? { tracks, kind } : null);
+        setFound(res.ok ? { tracks, kind, query: q } : null);
         if (!res.ok) notify(inLocalTime(body.message ?? "Something went wrong."));
         else if (count === 0) notify("No songs found.");
       };
