@@ -128,7 +128,7 @@ export function useSync({ userId, hydrated, library, apply, update }: Opts) {
     [pushPending],
   );
 
-  /** Deletes the plays of videos made for kids from the account. If that fails, the next start finds and tries them again. */
+  /** Deletes the plays of videos made for kids from the account. If that fails, the next sync tries again. */
   const forgetKids = useCallback(
     (ids: string[]) => {
       ids.forEach((id) => kids.current.add(id));
@@ -162,6 +162,9 @@ export function useSync({ userId, hydrated, library, apply, update }: Opts) {
     setStatus("syncing");
     try {
       const remote = await withTimeout(fetchRemote(sb));
+      // The merge below hides these plays, so only here can they still be found and deleted.
+      const left = remote.history.filter((h) => h.track.kids || kids.current.has(h.track.id));
+      forgetKids([...new Set(left.map((h) => h.track.id))]);
 
       const cur = lib.current;
       const merged: Library = {
@@ -186,7 +189,7 @@ export function useSync({ userId, hydrated, library, apply, update }: Opts) {
       busy.current = false;
     }
     void pushPending().then(loadPictures);
-  }, [userId, hydrated, pushPending, loadPictures]);
+  }, [userId, hydrated, pushPending, loadPictures, forgetKids]);
 
   useEffect(() => {
     if (!userId) {
