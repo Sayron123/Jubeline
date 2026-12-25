@@ -27,6 +27,7 @@ import { inApp } from "@/features/player/hooks/float";
 import Talk from "./talk";
 import { STATE_TEXT, type LiveState } from "./live";
 import { readDraft } from "./tools";
+import type { Library } from "./mine";
 import type { Draft, PuffAction, PuffContext, PuffResponse } from "./types";
 
 type Msg = { id: number; from: "you" | "puff"; text: string; draft?: Draft };
@@ -37,6 +38,8 @@ const VOICE_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=o
 
 type Props = {
   getContext: () => PuffContext;
+  /** The person's own songs, or nothing when the message is not about them. "" asks for all, for a voice chat. */
+  getLibrary?: (msg: string) => Library | undefined;
   /** Returns a note when Puff's reply says more than what happened, such as a song that was already queued. */
   onActions: (actions: PuffAction[]) => string | void;
   mood: MascotState;
@@ -58,6 +61,7 @@ const LIVE_MOOD: Record<Exclude<LiveState, "ended">, MascotState> = {
 
 export default function PuffChat({
   getContext,
+  getLibrary,
   onActions,
   mood,
   onState,
@@ -157,15 +161,16 @@ export default function PuffChat({
     setBusy(true);
     setReplying(true);
     stateCb.current("thinking");
+    const mine = aiOn && payload.message ? getLibrary?.(payload.message) : undefined;
     try {
       const body: PuffResponse =
         aiOn && local && payload.message
-          ? await askLocal(cfg, payload.message, getContext())
+          ? await askLocal(cfg, payload.message, getContext(), mine)
           : await (
               await api("/api/puff", {
                 method: "POST",
                 headers: { "content-type": "application/json", ...(await authHeaders(aiOn)) },
-                body: JSON.stringify({ ...payload, ai: aiOn, tone: cfg.tone, lang: cfg.lang, context: getContext() }),
+                body: JSON.stringify({ ...payload, ai: aiOn, tone: cfg.tone, lang: cfg.lang, context: getContext(), mine }),
               })
             ).json();
       setResting(Boolean(body.rest) && body.rest !== "off");
@@ -401,6 +406,7 @@ export default function PuffChat({
           {open && aiOn && !local && duck && (
             <Talk
               getContext={getContext}
+              getLibrary={getLibrary}
               onActions={onActions}
               onDraft={(d) => savePlaylist && say("puff", "", d)}
               onText={(from, text) => say(from, text)}
