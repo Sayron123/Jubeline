@@ -22,7 +22,7 @@ import { SongActs, TrackRow, type SongActions } from "@/features/queue/row";
 import { headingOf } from "@/features/queue/find";
 import { MineFirst } from "@/features/queue/mine-list";
 import { Finder, SearchForm, Seeking, useSearch } from "@/features/queue/search";
-import { EMPTY, load, save } from "@/features/player/lib/storage";
+import { EMPTY, forget, load, save } from "@/features/player/lib/storage";
 import type { HistoryItem, Like, Plist, RepeatMode, Track } from "@/shared/lib/types";
 import { useAuth } from "@/features/auth/auth";
 import { AskPc } from "@/features/remote/control";
@@ -32,9 +32,9 @@ import type { MascotState } from "@/features/mas/prefs";
 import { away, useAway } from "../hooks/away";
 import { heardPlayer, inSight, useFloat } from "../hooks/float";
 import { full, useFull } from "../hooks/full";
+import { useJump } from "../hooks/jump";
 import { useRoom } from "../hooks/room";
-import { useSmallVideo } from "../hooks/size";
-import { offersSmall } from "../lib/size";
+import { useSide } from "../hooks/side";
 import { useSheet } from "./phone/sheet";
 import { Grip } from "./phone/grip";
 import { useBar } from "./phone/tuck";
@@ -88,7 +88,7 @@ import "@/styles/phone.css";
 import "@/styles/web.css";
 import "@/styles/mini.css";
 import "@/styles/full.css";
-import "@/styles/size.css";
+import "@/styles/like.css";
 import "@/styles/float.css";
 import { Link } from "@/shared/nav";
 import AccountPanel from "@/features/auth/account";
@@ -99,8 +99,8 @@ import { BottomBar, MiniBar, titleOf, TopBar } from "./phone/bars";
 import PhoneLibrary, { Chips, type Opened } from "./phone/library";
 import { back, BackPages, BackStep } from "./back";
 import { FullBar, FullButton } from "./full";
+import LikeButton from "./like";
 import Seek from "./seek";
-import { SizeButton } from "./size";
 import Tool from "./tool";
 import { NowPanel, PlayBar, Sidebar } from "./web";
 import PuffChat from "@/features/puff/chat";
@@ -152,9 +152,9 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const { cfg } = useCfg();
   const native = useDesktop();
   const phone = usePhone();
-  const littleVideo = useSmallVideo();
   // The three layouts: the phone's, the desktop app's window, and the website's page on a PC or tablet.
   const web = !phone && !native;
+  const side = useSide();
   const { maximized, mini: shrunk } = useWindowState();
   const [started, setStarted] = useState(false);
   const prevVol = useRef(80);
@@ -707,6 +707,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       setLikes(m.likes);
       setPlays(m.history);
     },
+    update: setPlaylists,
   });
 
   useEffect(() => {
@@ -721,7 +722,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       setLikes([]);
       setPlays([]);
       try {
-        localStorage.removeItem("jubeline:v1:" + id);
+        if (id) forget(id);
       } catch {}
     } else {
       setNotice("Signed out. Some changes could not upload yet, so they stayed on this device.");
@@ -826,6 +827,16 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     // On a phone the keyboard would cover half the chat before anything is read.
     if (!phone) requestAnimationFrame(() => stack.current?.querySelector<HTMLInputElement>(".chat input")?.focus());
   };
+  useJump((to) => {
+    // Without Puff there is nothing to ask, so the app just opens as it was.
+    if (to === "puff" && !cfg.puff) return;
+    void full.leave();
+    setPrefs(false);
+    setInfo(null);
+    setSaving(null);
+    if (to === "puff") openChat();
+    else open(to);
+  });
   useShortcuts(cfg.keys, {
     play: togglePlay,
     next,
@@ -849,9 +860,6 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             ? plays.length
             : null;
   const liked = !!track && isLiked(likes, track.id);
-
-  // Whether the video can be made small here (lib/size.ts).
-  const sizable = offersSmall({ video: started, mini: shrunk });
 
   const looksTools = looks && (
     <>
@@ -893,16 +901,9 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
         {track && (
           <>
             <Tool name="Share: copy YouTube link" icon={Share2} onClick={() => void share(track)} />
-            <Tool
-              name={liked ? "Unlike" : "Like"}
-              icon={ThumbsUp}
-              className="like"
-              aria-pressed={liked}
-              onClick={() => toggleLike(track)}
-            />
+            <LikeButton liked={liked} onToggle={() => toggleLike(track)} />
           </>
         )}
-        <SizeButton offered={sizable} />
         <FullButton video={started} />
       </div>
     </div>
@@ -1018,8 +1019,9 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     <main
       ref={shaped ? shapeTo : phone ? room.fit : web ? room.watch : undefined}
       data-page={phone ? pageOf(view) : undefined}
-      data-video={sizable && littleVideo ? "small" : undefined}
       data-still={(phone && still) || undefined}
+      data-side={web ? (side.open ? "open" : "closed") : undefined}
+      data-stack={(web && side.stacked) || undefined}
       className={"desk" + (phone ? " phone" : "") + (web ? " web" : "") + (native ? " native" : "") + (cut ? " cut" : "") + (lift ? " lift" : "")}
     >
       <div
@@ -1050,9 +1052,10 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             mini.win.document.body,
           )}
         {phone ? (
-          <TopBar view={view} video={started} sizable={sizable} onGo={open} gear={gear} settings={prefs} onSettings={() => setPrefs(!prefs)} />
+          <TopBar view={view} video={started} onGo={open} gear={gear} settings={prefs} onSettings={() => setPrefs(!prefs)} />
         ) : web ? (
           <Sidebar
+            open={side.open}
             tabs={tabs.filter(([id]) => id !== "puff" && id !== "account")}
             at={prefs ? "settings" : tabOf(view)}
             onGo={open}
@@ -1107,8 +1110,6 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 <img src="/mascots/chill.webp" alt="" />
               </div>
             )}
-            {/* The song's cover beside the small video, never over it. Only styles/size.css shows it. */}
-            {started && track && <img className="art" src={track.thumb} alt="" />}
             {native && now}
             {full.can() && (
               <FullBar
@@ -1124,6 +1125,19 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               />
             )}
           </section>
+          {web && (
+            <NowPanel
+              queue={q}
+              cur={cur}
+              shuffle={shf}
+              ready={ready}
+              onStart={playIndex}
+              onQueue={() => open("queue")}
+              list={started && (asPage || tab !== "queue")}
+            >
+              {nowTitle}
+            </NowPanel>
+          )}
           <section className="stack" ref={stack} aria-label={phone ? titleOf(view) : asPage ? "Settings" : web ? title : "Library"} hidden={small}>
             {web && (
               <div className="web-news">
@@ -1518,14 +1532,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             )}
           </section>
         </div>
-        {web && (
-          <>
-            <NowPanel queue={q} cur={cur} shuffle={shf} ready={ready} onStart={playIndex} onQueue={() => open("queue")}>
-              {nowTitle}
-            </NowPanel>
-            <PlayBar track={track} transport={transport} seek={seek} level={level} mini={miniButton} />
-          </>
-        )}
+        {web && <PlayBar track={track} transport={transport} seek={seek} level={level} mini={miniButton} />}
         {phone && track && parts.mini && (
           <MiniBar
             bar={bar}

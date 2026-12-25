@@ -5,7 +5,8 @@ Usage: python scripts/smooth-sheet.py [character ...]     (no name: every folder
 Needs: pip install opencv-python-headless numpy pillow    (in a virtual environment outside the repo)
 
 Reads public/mascots/puff/puff.json for the layout, and <character>/sheet.webp and sheet-bare.webp.
-Writes next to them sheet-smooth.webp, sheet-smooth-bare.webp and smooth.json.
+Writes next to them smooth.json, and smooth/<row>.webp and smooth/<row>-bare.webp for every animation. One file per
+animation, because a browser decodes a whole file to show any part of it: 5 MB for one of these, 44 MB for all in one.
 
 Each drawing becomes STEPS cells: the same drawing bent up to half way to the one before it and half way to the
 one after it. A cell never mixes two drawings, because open and closed eyes on top of each other look like ghosts.
@@ -73,15 +74,16 @@ def box(img, where):
 
 
 def build(src, dst):
-    """Writes one smooth sheet and returns the boxes of its drawings, row by row."""
+    """Writes the smooth cells of one sheet, a file per row, and returns the boxes of its drawings, row by row.
+    dst is the path of the files, with {row} for the number."""
     sheet = np.array(Image.open(src).convert("RGBA"))
     want = (meta["rows"] * FH, COLS * FW)
     if sheet.shape[:2] != want:
         sys.exit(f"{src} is {sheet.shape[1]} x {sheet.shape[0]}, but it must be {want[1]} x {want[0]}.")
-    out = np.zeros((len(ROWS) * FH, COLS * STEPS * FW, 4), np.uint8)
     boxes = []
-    for ri, row in enumerate(ROWS):
+    for row in ROWS:
         n = COUNT[row]
+        out = np.zeros((FH, n * STEPS * FW, 4), np.uint8)
         frames = [prem(sheet[row * FH:(row + 1) * FH, c * FW:(c + 1) * FW].astype(np.float32)) for c in range(n)]
         boxes.append([box(img, f"{src}: row {row}, column {c}") for c, img in enumerate(frames)])
         for i, img in enumerate(frames):
@@ -89,20 +91,22 @@ def build(src, dst):
             for s in range(STEPS):
                 t = (s + 0.5) / STEPS - 0.5
                 x = (i * STEPS + s) * FW
-                out[ri * FH:(ri + 1) * FH, x:x + FW] = unprem(warp(img, ahead if t > 0 else back, abs(t)))
-    Image.fromarray(out).save(dst, "WEBP", quality=88, method=6, exact=True)
-    print(dst, out.shape[1], "x", out.shape[0], os.path.getsize(dst) // 1024, "KB")
+                out[:, x:x + FW] = unprem(warp(img, ahead if t > 0 else back, abs(t)))
+        file = dst.format(row=row)
+        Image.fromarray(out).save(file, "WEBP", quality=88, method=6, exact=True)
+        print(file, out.shape[1], "x", out.shape[0], os.path.getsize(file) // 1024, "KB")
     return boxes
 
 
 names = sys.argv[1:] or sorted(d for d in os.listdir(ROOT) if os.path.exists(os.path.join(ROOT, d, "sheet.webp")))
 for name in names:
     d = os.path.join(ROOT, name)
+    os.makedirs(os.path.join(d, "smooth"), exist_ok=True)
     data = {
         "steps": STEPS,
         "rows": ROWS,
-        "boxes": build(os.path.join(d, "sheet.webp"), os.path.join(d, "sheet-smooth.webp")),
-        "bareBoxes": build(os.path.join(d, "sheet-bare.webp"), os.path.join(d, "sheet-smooth-bare.webp")),
+        "boxes": build(os.path.join(d, "sheet.webp"), os.path.join(d, meta["smooth"]["file"])),
+        "bareBoxes": build(os.path.join(d, "sheet-bare.webp"), os.path.join(d, meta["smooth"]["withoutHeadphones"])),
     }
     with open(os.path.join(d, "smooth.json"), "w", newline="\n") as f:
         json.dump(data, f, separators=(",", ":"))

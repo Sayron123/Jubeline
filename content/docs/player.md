@@ -6,12 +6,12 @@
 
 In a browser, the player fills the whole window:
 
-- The **sidebar** on the left opens Search, Queue, Playlists, Likes, History and Puff. Account, Settings, Docs, Privacy and Terms are at its bottom.
-- The **middle** shows what you picked. Settings opens here too, so the video stays in sight.
-- The **video** is on the right, with the song's name, its buttons and what is next in the queue. Press a song there to start it.
+- The **sidebar** on the left opens Search, Queue, Playlists, Likes, History and Puff. Account, Settings, Docs, Privacy and Terms are at its bottom. **Close sidebar** at its top leaves only the icons, and **Open sidebar** brings the names back. Your device remembers the choice.
+- The **video** is in the middle and grows with the window. Under it are the song's name, its buttons and, where there is room, what is next in the queue. Press a song there to start it. While the Queue page is open, the songs are only there.
+- The **right side** shows what you picked. Settings opens here too, so the video stays in sight.
 - The **player bar** at the bottom has the song, the playing buttons, the progress bar, the volume and the mini player.
 
-In a narrower window the sidebar shows only icons; point at one to see its name. Docs, Privacy and Terms are then at the end of Account. In a tall, narrow window the video moves above the page. The song keeps playing while you resize the window. If the window gets too small for the video, the song pauses and goes on when the video fits again.
+In a narrower window the sidebar starts closed; point at an icon to see its name, or open the sidebar. While it is closed, Docs, Privacy and Terms are at the end of Account. When the window is too narrow for everything side by side, the video moves above the page. The song keeps playing while you resize the window. If the window gets too small for the video, the song pauses and goes on when the video fits again.
 
 The desktop app has its own window with the same views as tabs.
 
@@ -44,6 +44,8 @@ Press **Like** (the thumbs-up) to like a song. You can return to earlier songs t
 
 A playlist works like a folder. Create one by name, open it, and add songs whenever you like: search inside it, or use **Add to playlist** in Search, Queue, Likes or History. A song that is already there is skipped. Inside a playlist you can rename it, reorder or remove songs, and delete it. **Start all** replaces the queue with the playlist, and **Add all to queue** keeps the current queue. **Save queue as playlist** stores the songs you have queued.
 
+To give a playlist its own picture, open it, press the square next to its name, then **Choose picture**. Jubeline uses the middle of the image as a small square and doesn't upload the original. The picture shows wherever the playlist does, and on your other devices if you are signed in. **Remove picture** is in the same place. JPEG, PNG, WebP, GIF and AVIF images work, SVG doesn't.
+
 You can open and edit playlists offline, and changes sync later if you are signed in. The songs need a connection, because YouTube does not allow downloading them.
 
 ## Controls
@@ -56,7 +58,6 @@ The video plays without YouTube's own buttons. Next to the song's name you'll fi
 
 - **Captions** turns captions on. The video reloads at the same second, playing or paused as it was. YouTube remembers captions you turned on, so if they stay after you turn this off, turn on **YouTube controls** and press CC.
 - **YouTube controls** brings back YouTube's own buttons, for example to change the resolution. The video reloads at the same second. Press it again to hide them.
-- **Small video** makes the video as small as YouTube allows, with the song's cover beside it, or below it on a phone held sideways. **Normal video** switches back, and your device remembers the choice. An upright phone changes only Home, as the other pages are just as tall either way.
 - **Full screen** fills the screen with the video. See [Full screen](#full-screen).
 - **Share** copies the song's YouTube link. If your browser won't allow copying, Jubeline shows the link so you can copy it yourself.
 
@@ -95,6 +96,8 @@ Go to the home screen or another app while a song plays, and the video goes on i
 The song pauses when nobody can see the video: when you close the window, push it off the edge of the screen, turn the screen off, or use a phone without the floating window. It also ends a recording or a voice chat, so the microphone is never on in the window.
 
 The notification shows the song and the same buttons. After the song paused because the video was out of sight, a button in it opens Jubeline first. If you don't want the floating window, turn off picture-in-picture for Jubeline in your phone's settings.
+
+Hold the Jubeline icon on your home screen for a small menu with **Search**, **Likes**, **Queue** and **Ask Puff**. Each opens Jubeline on that page. It never starts, stops or changes the song. Some phones show fewer than four. If Puff is turned off in Settings, **Ask Puff** just opens Jubeline.
 
 ## Can't play a video?
 

@@ -95,6 +95,8 @@ export type MascotPrefs = {
   accessory: Accessory;
   headphones: boolean;
   look: "smooth" | "sprites";
+  /** The same choice for phones and tablets. It is separate, so a computer's Smooth never makes a phone work harder. */
+  phoneLook: "smooth" | "sprites";
   /** What the mascot does while it is idle or music plays. See MOVE_IDS. */
   move: string;
   size: number;
@@ -113,12 +115,19 @@ export const DEFAULT_PREFS: MascotPrefs = {
   accessory: "headphones",
   headphones: true,
   look: "smooth",
+  phoneLook: "sprites",
   move: "idle",
   size: 140,
   visible: true,
   x: null,
   y: null,
 };
+
+/** Which of the two animation styles counts. `lite` is true on phones and tablets (useLite). */
+export const lookKey = (lite: boolean) => (lite ? "phoneLook" : "look");
+
+/** Whether the mascot looks at the cursor. A phone has none, and the saved choice waits for a computer. */
+export const follows = (mas: { follow: boolean }, touchOnly: boolean) => mas.follow && !touchOnly;
 
 const KEY = "jubeline:mascot:v1";
 
@@ -132,6 +141,7 @@ export function loadPrefs(): MascotPrefs {
       accessory: ACCESSORIES.includes(d.accessory as Accessory) ? (d.accessory as Accessory) : DEFAULT_PREFS.accessory,
       headphones: d.headphones !== false,
       look: d.look === "sprites" ? "sprites" : "smooth",
+      phoneLook: d.phoneLook === "smooth" ? "smooth" : "sprites",
       move: typeof d.move === "string" && MOVE_IDS.includes(d.move) ? d.move : DEFAULT_PREFS.move,
       size: typeof d.size === "number" ? Math.min(260, Math.max(80, d.size)) : DEFAULT_PREFS.size,
       visible: d.visible !== false,

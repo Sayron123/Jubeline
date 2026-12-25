@@ -33,3 +33,26 @@ test("the app origins are the ones the API allows", async () => {
   assert.ok(APP_ORIGINS.includes("https://localhost"));
   assert.ok(APP_ORIGINS.includes("capacitor://localhost"));
 });
+
+test("the shortcuts under Android's icon open the places the page knows, without ending the song", async () => {
+  const { PLACES } = await import("../features/player/lib/jump.ts");
+  const main = __dirname + "/android/app/src/main/";
+  const read = (path) => readFileSync(main + path, "utf8");
+  const all = (text, find) => [...text.matchAll(find)].map((m) => m[1]);
+  const xml = read("res/xml/shortcuts.xml");
+  const plugin = read("java/com/sayron123/jubeline/JumpPlugin.java");
+  const manifest = read("AndroidManifest.xml");
+  const activity = (name) => manifest.match(new RegExp(`<activity\\b[^>]*android:name="\\.${name}"[^>]*>`))[0];
+
+  assert.deepEqual(all(xml, /shortcutId="([^"]+)"/g), [...PLACES]);
+  assert.deepEqual(all(xml, /<extra android:name="com\.sayron123\.jubeline\.OPEN" android:value="([^"]+)"/g), [...PLACES]);
+  assert.match(plugin, /OPEN = "com\.sayron123\.jubeline\.OPEN"/);
+  assert.deepEqual(all(plugin.match(/PLACES = Arrays\.asList\((.+)\)/)[1], /"([^"]+)"/g), [...PLACES]);
+
+  // Android clears the task of what a shortcut opens. MainActivity's would take the song with it.
+  assert.deepEqual(new Set(all(xml, /targetClass="([^"]+)"/g)), new Set([cfg.appId + ".JumpActivity"]));
+  assert.deepEqual(new Set(all(xml, /targetPackage="([^"]+)"/g)), new Set([cfg.appId]));
+  assert.match(activity("JumpActivity"), /android:taskAffinity=""/);
+  assert.match(activity("JumpActivity"), /android:exported="false"/);
+  assert.match(activity("MainActivity"), /android:launchMode="singleTask"/);
+});

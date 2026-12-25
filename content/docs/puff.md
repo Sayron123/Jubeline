@@ -1,6 +1,6 @@
 # Puff
 
-Select **Puff** in the sidebar, or the mascot above the player in the desktop app, to chat. Try **next**, **pause**, **resume**, **louder** or **volume 40**. These typed commands work without a Gemini call. Type **play** or **queue** followed by a title for a search.
+Select **Puff** in the sidebar, or the mascot above the player in the desktop app, to chat. If **Show mascot** is off in **Settings → Customize**, a chat icon stands in for the mascot’s picture in the menu and the chat has no picture. Everything else works the same. Try **next**, **pause**, **resume**, **louder** or **volume 40**. These typed commands work without a Gemini call. Type **play** or **queue** followed by a title for a search.
 
 ## Ask for a mood
 

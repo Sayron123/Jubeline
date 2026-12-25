@@ -862,17 +862,80 @@ html:has(.cut) .dlg::backdrop {
   color: var(--muted);
   font-size: 12px;
 }
+.folder img {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: -1px 0 -1px -4px;
+  border-radius: 7px;
+  object-fit: cover;
+}
 .folder-head {
   display: flex;
   align-items: center;
   gap: 4px;
 }
+/* A playlist's own picture, or the place for one. */
+.pl-cover {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: 6px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--muted);
+}
+button.pl-cover:hover {
+  color: var(--text);
+}
+.pl-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pl-cover-now {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pl-cover-now .pl-cover {
+  width: 72px;
+  height: 72px;
+  margin: 0;
+  border-radius: 14px;
+}
+.pl-cover-now .hint {
+  margin: 0;
+}
 .folder-head h3 {
   margin: 0;
   font-size: 16px;
 }
-.folder-head small {
-  margin: 0 auto 0 6px;
+.folder-name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+/* A phone has no room for both side by side. */
+.phone .folder-name {
+  display: grid;
+  gap: 0;
+}
+.phone .folder-name h3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .modal {
   width: min(380px, calc(100vw - 32px));
@@ -899,6 +962,12 @@ html:has(.cut) .dlg::backdrop {
 }
 .modal .modal-sub {
   margin: -8px 0 0;
+}
+.modal .notice[role="alert"] {
+  position: static;
+  margin: 0;
+  background: var(--panel);
+  box-shadow: none;
 }
 @media (max-width: 390px) {
   .buddy {
@@ -959,6 +1028,13 @@ html:has(.cut) .dlg::backdrop {
   text-align: center;
   min-height: 0;
   max-height: none;
+}
+/* "Show mascot" is off: the greeting stands alone, so it is centered and larger. */
+.chat.empty .chat-log:first-child {
+  margin-top: auto;
+}
+.chat.empty .chat-log:first-child .bubble {
+  font-size: 16px;
 }
 .chat.empty .chat-log .bubble {
   max-width: 100%;

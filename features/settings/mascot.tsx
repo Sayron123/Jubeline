@@ -1,9 +1,9 @@
 import { useCallback, useState } from "react";
-import { useLite, usePhone } from "@/shared/hooks/phone";
+import { useLite, usePhone, useTouchOnly } from "@/shared/hooks/phone";
 import { Btn, Seg, Slider, Sw } from "@/shared/ui";
 import { MascotArt } from "@/features/mas/mas";
 import { MOVES } from "@/features/mas/sprite";
-import { ACCESSORIES, COLORS, PENGU_MOVES, SPRITES, clearUpload, loadManifest, loadUpload, mascotWidth, moveOf, saveUpload, shownMove } from "@/features/mas/prefs";
+import { ACCESSORIES, COLORS, PENGU_MOVES, SPRITES, clearUpload, loadManifest, loadUpload, lookKey, mascotWidth, moveOf, saveUpload, shownMove } from "@/features/mas/prefs";
 import type { Cfg } from "./cfg";
 import { useCfg } from "./provider";
 import { Choice, Colors, Field } from "./field";
@@ -23,6 +23,8 @@ export default function Mascot() {
   const mas = cfg.mas;
   const lite = useLite();
   const phone = usePhone();
+  const touchOnly = useTouchOnly();
+  const style = lookKey(lite);
   const [skins, setSkins] = useState<Awaited<ReturnType<typeof loadManifest>>>([]);
   const [file, setFile] = useState("");
   const [msg, setMsg] = useState("");
@@ -87,7 +89,7 @@ export default function Mascot() {
           ...(file || mas.skin === "upload" ? [{ id: "upload", name: file || "Upload needed", disabled: !file }] : []),
         ]}
       />
-      {(SPRITES[mas.skin] || pengu || canFollow) && (
+      {!touchOnly && (SPRITES[mas.skin] || pengu || canFollow) && (
         <Field name="Follow cursor" hint={
             canFollow
               ? "Only if the Rive file reacts to the pointer"
@@ -112,11 +114,11 @@ export default function Mascot() {
           </div>
           <div className="mas-head">
             <h3>Animations</h3>
-            {!pengu && !lite && (
+            {!pengu && (
               <Seg
                 label="Animation style"
-                value={mas.look}
-                onChange={(look) => set({ look })}
+                value={mas[style]}
+                onChange={(look) => set({ [style]: look })}
                 options={[
                   { id: "smooth", name: "Smooth" },
                   { id: "sprites", name: "Sprites" },
@@ -126,7 +128,10 @@ export default function Mascot() {
           </div>
           <p className="mas-note">
             What the mascot does while you relax or listen.
-            {lite && " It moves in simpler steps on phones and tablets, so the app runs smoothly."}
+            {lite &&
+              (pengu
+                ? " It moves in simpler steps on phones and tablets, so the app runs smoothly."
+                : " Sprites is lighter. Smooth looks smoother but uses more battery.")}
           </p>
           <div className="mas-moves" role="group" aria-label="Animation while you relax or listen">
             {(pengu ? PENGU_MOVES : MOVES).map((m, index) => (
