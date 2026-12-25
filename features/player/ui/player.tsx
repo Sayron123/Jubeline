@@ -30,6 +30,7 @@ import type { MascotState } from "@/features/mas/prefs";
 import { away, useAway } from "../hooks/away";
 import { heardPlayer, inSight, useFloat } from "../hooks/float";
 import { full, useFull } from "../hooks/full";
+import { useJump } from "../hooks/jump";
 import { useRoom } from "../hooks/room";
 import { useSmallVideo } from "../hooks/size";
 import { offersSmall } from "../lib/size";
@@ -824,6 +825,16 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     // On a phone the keyboard would cover half the chat before anything is read.
     if (!phone) requestAnimationFrame(() => stack.current?.querySelector<HTMLInputElement>(".chat input")?.focus());
   };
+  useJump((to) => {
+    // Without Puff there is nothing to ask, so the app just opens as it was.
+    if (to === "puff" && !cfg.puff) return;
+    void full.leave();
+    setPrefs(false);
+    setInfo(null);
+    setSaving(null);
+    if (to === "puff") openChat();
+    else open(to);
+  });
   useShortcuts(cfg.keys, {
     play: togglePlay,
     next,

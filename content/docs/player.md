@@ -96,6 +96,8 @@ The song pauses when nobody can see the video: when you close the window, push i
 
 The notification shows the song and the same buttons. After the song paused because the video was out of sight, a button in it opens Jubeline first. If you don't want the floating window, turn off picture-in-picture for Jubeline in your phone's settings.
 
+Hold the Jubeline icon on your home screen for a small menu with **Search**, **Likes**, **Queue** and **Ask Puff**. Each opens Jubeline on that page. It never starts, stops or changes the song. Some phones show fewer than four. If Puff is turned off in Settings, **Ask Puff** just opens Jubeline.
+
 ## Can't play a video?
 
 Check your connection and try the play button inside YouTube. Some videos block embedding or have regional restrictions. Choose another result if playback is unavailable.
