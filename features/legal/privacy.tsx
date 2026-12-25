@@ -12,8 +12,8 @@ export default function PrivacyBody() {
 
       <h2>On this device</h2>
       <p>
-        Jubeline uses localStorage for the queue, current track, volume, shuffle, repeat, playlists, likes, history and
-        settings. Guests keep their library here. Signing in can merge guest library data with the account. Supabase
+        Jubeline uses localStorage for the queue, current track, volume, shuffle, repeat, playlists and their
+        pictures, likes, history and settings. Guests keep their library here. Signing in can merge guest library data with the account. Supabase
         also keeps sign-in session data in browser storage. If you sign out without uploading changes, a library cache can remain on this device under your account ID.
       </p>
       <p>
@@ -27,6 +27,11 @@ export default function PrivacyBody() {
         playlists, likes, recent history and preferences such as language, shortcuts, appearance and Puff’s tone.
         Device-specific choices such as your microphone, endpoint URLs and local model name stay in local settings. Song
         records include YouTube video IDs, titles, channel names and thumbnail references.
+      </p>
+      <p>
+        When you choose a picture for a playlist, your device makes a small square copy of it. Only this copy is saved
+        on the device and, with an account, synced through Supabase. The original file is not uploaded, and the copy
+        leaves out its name and hidden details such as the place a photo was taken.
       </p>
       <p>
         To manage access, Jubeline records session IDs, device names, platforms and last-seen times. Phone pairing uses

@@ -1,3 +1,4 @@
+import { restamp } from "./picture.ts";
 import type { HistoryItem, Like, Plist } from "@/shared/lib/types";
 
 export const HISTORY_MAX = 200;
@@ -15,7 +16,21 @@ export function mergeNewest<T extends { updatedAt?: number }>(local: T[], remote
   return [...out.values()];
 }
 
-export const mergePlaylists = (local: Plist[], remote: Plist[]) => mergeNewest(local, remote, (p) => p.id);
+/**
+ * `remote` comes without pictures: they are synced apart, by their own stamp (picture-sync.ts). So a playlist keeps
+ * the picture it has here, whichever copy wins. A deleted one loses it, also when an older app deleted it. One that
+ * was edited here after another device deleted it lives on, and its picture is stamped again to outlast that delete.
+ */
+export function mergePlaylists(local: Plist[], remote: Plist[], now = Date.now()): Plist[] {
+  const mine = new Map(local.map((p) => [p.id, p]));
+  const gone = new Set(remote.filter((p) => p.deleted).map((p) => p.id));
+  return mergeNewest(local, remote, (p) => p.id).map((p) => {
+    const had = mine.get(p.id);
+    if (!had?.pictureAt) return p;
+    if (had.picture && gone.has(p.id)) return { ...p, ...restamp(had, p.deleted ? undefined : had.picture, now) };
+    return { ...p, picture: had.picture, pictureAt: had.pictureAt };
+  });
+}
 export const mergeLikes = (local: Like[], remote: Like[]) => mergeNewest(local, remote, (l) => l.track.id);
 
 /** Ties go by song, so that two copies of one entry end up side by side. */
