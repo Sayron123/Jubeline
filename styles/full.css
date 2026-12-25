@@ -43,6 +43,24 @@
   color: var(--text);
   outline: none;
 }
+.full-bar > * {
+  transition: opacity 0.2s;
+}
+/* Nobody touches anything (features/player/hooks/rest.ts). The controls fade and the video takes their room, but for a
+   strip at the edge: the page can see the mouse there, and not on YouTube's frame. The controls keep the focus and stay
+   there for screen readers, so they are not taken out. */
+.deck:fullscreen[data-rest] {
+  cursor: none;
+}
+.deck:fullscreen[data-rest] > .full-bar {
+  height: 6px;
+  padding-block: 0;
+  overflow: hidden;
+}
+.deck:fullscreen[data-rest] > .full-bar > * {
+  opacity: 0;
+  pointer-events: none;
+}
 .full-song {
   display: grid;
   line-height: 1.35;
@@ -118,6 +136,11 @@
   .full-bar .seek {
     grid-area: seek;
   }
+  /* The video has room above and below, so it stays where it is and the controls only fade. */
+  .deck:fullscreen[data-rest] > .full-bar {
+    height: auto;
+    padding-block: 12px 18px;
+  }
   .full-bar .full-exit {
     grid-area: exit;
   }
@@ -139,6 +162,11 @@
     height: auto;
     min-height: 0;
     padding: 10px 6px;
+  }
+  .deck:fullscreen[data-rest] > .full-bar {
+    width: 6px;
+    height: auto;
+    padding: 0;
   }
   .full-song {
     display: none;

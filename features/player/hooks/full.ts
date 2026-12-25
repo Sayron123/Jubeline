@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { makeFull } from "../lib/full";
+import { rest } from "./rest";
 
 /** The part of the page that holds the player. It fills the screen as it is: YouTube's frame never moves. */
 let deck: HTMLElement | null = null;
@@ -46,7 +47,9 @@ export const full = {
   hold(el: HTMLElement | null) {
     deck = el;
     el?.addEventListener("fullscreenchange", focus);
+    const stop = el && rest(el);
     return () => {
+      stop?.();
       el?.removeEventListener("fullscreenchange", focus);
       deck = null;
     };

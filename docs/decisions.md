@@ -23,6 +23,16 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **On the website:** the song pauses while its tab is hidden and goes on when you come back, unless you paused it yourself (`features/player/lib/tab.ts`). A song asked for from the pop-out mini player or a linked phone waits for the tab.
 - **How sure:** real computer for Windows (PR 39). Machine for the website and phones. Not tested on a Mac or an iPhone.
 
+### In full screen the controls go away after 3 seconds
+
+- **Date:** 2026-12-25
+- **Chose:** while a song plays and nobody touches anything, our controls fade and the video takes their room (`features/player/hooks/rest.ts`, `styles/full.css`). A press on the video, a key or the mouse at the screen's edge brings them back.
+- **Why:** the owner asked for it, as on YouTube. Before, they always showed, because the page can't see the mouse or a finger on YouTube's frame.
+- **Should work:** a 6 pixel strip stays free at the edge to notice the mouse. A press on the video is noticed because the frame takes the focus.
+- **Will not do:** put a see-through layer over the video to notice the mouse. YouTube allows nothing on top of its player.
+- **Does not work:** the mouse pointer stays in sight on the video. Only YouTube's page can hide it there.
+- **How sure:** machine, with the real YouTube player. Not tested on a real phone or in the apps.
+
 ### The Android floating window is at least 240dp
 
 - **Date:** 2026-12-24

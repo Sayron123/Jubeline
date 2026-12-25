@@ -69,7 +69,11 @@ When paused, YouTube may still show the title and one suggestion inside the vide
 
 Press **Full screen** next to the video's other buttons, or the F key. On a phone the button is also at the top of Search, Library and Puff. The song keeps playing at the same second, and the next songs stay in full screen.
 
-The song's name, previous, play or pause, next, the progress bar and **Exit full screen** are always in sight beside or under the video, never on top of it. On a phone, full screen turns the video sideways and hides the phone's own bars. Leave with **Exit full screen**, Escape, the F key or your phone's Back button.
+The song's name, previous, play or pause, next, the progress bar and **Exit full screen** are beside or under the video, never on top of it.
+
+While a song plays and you touch nothing for 3 seconds, they go away and the video gets their room. Bring them back with a press on the video, any key, or the mouse at the bottom edge of the screen. They also show when a new song starts, and stay while the song is paused. YouTube decides about the mouse pointer on the video, so it may stay in sight.
+
+On a phone, full screen turns the video sideways and hides the phone's own bars. Leave with **Exit full screen**, Escape, the F key or your phone's Back button.
 
 In the desktop app, minimizing full screen while a song plays opens the mini player, as it does for the full player.
 

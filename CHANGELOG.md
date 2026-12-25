@@ -19,7 +19,7 @@
 
 ### Player and playlists
 
-- Press **Full screen** or F to fill your screen with the video. The buttons stay beside it, never on top.
+- Press **Full screen** or F to fill your screen with the video. The buttons stay beside it, never on top. They go away when you touch nothing for 3 seconds.
 - Give a playlist its own picture: open it, press the square next to its name and choose one.
 - Ask Puff for a playlist from your own likes, history or playlists, such as "A calm playlist from my likes". It uses none of your searches.
 - Like moves when you press it, and the sync status draws a check when it is done.
