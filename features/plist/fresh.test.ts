@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BATCH, FRESH_MS, due, gone, newest, renew, swap, uneven, type Songs } from "./fresh.ts";
+import { BATCH, FRESH_MS, due, gone, kidsIn, newest, renew, swap, uneven, type Songs } from "./fresh.ts";
 import { mergeHistory, mergePlaylists } from "./merge.ts";
 import type { Track } from "@/shared/lib/types";
 
@@ -65,4 +65,13 @@ test("of a video YouTube no longer has, only the id is kept", () => {
   const track = swap(known(gone(id(1), NOW)))(song(1, NOW - FRESH_MS, "Secret title"));
   assert.equal(track.id, id(1));
   assert.doesNotMatch(JSON.stringify(track), /Secret|"c"/);
+});
+
+test("a video that turns out to be made for kids leaves the history, and stays where the person put it", () => {
+  const all = songs({ likes: [{ track: song(1), liked: true, updatedAt: 1 }], history: [{ track: song(1), at: 2 }, { track: song(2), at: 1 }] });
+  const found = known({ ...song(1, NOW), kids: true }, song(2, NOW));
+  const next = renew(all, found);
+  assert.deepEqual(next.history.map((h) => h.track.id), [id(2)]);
+  assert.equal(next.likes[0].track.kids, true);
+  assert.deepEqual(kidsIn(all.history, found), [id(1)]);
 });

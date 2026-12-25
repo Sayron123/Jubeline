@@ -1,3 +1,4 @@
+import { withoutKids } from "./merge.ts";
 import type { HistoryItem, Like, Plist, Track } from "@/shared/lib/types";
 
 /*
@@ -65,7 +66,7 @@ const bump = (at: number | undefined) => (at === undefined ? undefined : at + 1)
 
 /**
  * Puts the newest details into everything that is kept. Lists without a change stay the same objects.
- * Playlists and likes get a stamp that is one higher, so that sync sends them.
+ * Videos that turn out to be made for kids leave the history. Playlists and likes get a stamp that is one higher, so that sync sends them.
  */
 export function renew<S extends Omit<Songs, "queue">>(songs: S, known: Map<string, Track>): S {
   const one = swap(known);
@@ -79,12 +80,19 @@ export function renew<S extends Omit<Songs, "queue">>(songs: S, known: Map<strin
       const track = one(l.track);
       return track === l.track ? l : { ...l, track, updatedAt: l.updatedAt + 1 };
     }),
-    history: each(songs.history, (h) => {
-      const track = one(h.track);
-      return track === h.track ? h : { ...h, track };
-    }),
+    history: withoutKids(
+      each(songs.history, (h) => {
+        const track = one(h.track);
+        return track === h.track ? h : { ...h, track };
+      }),
+    ),
   };
 }
+
+/** The songs in the history that turn out to be made for kids. */
+export const kidsIn = (history: HistoryItem[], known: Map<string, Track>) => [
+  ...new Set(history.filter((h) => h.track.kids || known.get(h.track.id)?.kids).map((h) => h.track.id)),
+];
 
 /** Whether a song is kept somewhere with older details than elsewhere. */
 export function uneven(songs: Songs): boolean {

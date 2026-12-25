@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { mergeHistory, mergeLikes, mergePlaylists } from "./merge";
+import { historyKey, historyToSend, historyWaits, mergeHistory, mergeLikes, mergePlaylists } from "./merge";
 import { getSupabase } from "@/features/auth/supabase";
 import { putPictures } from "./picture";
 import { fetchPictures, fetchStamps, pushPicture, stale, unsent, type Stamps } from "./picture-sync";
-import { fetchRemote, pushHistory, pushLikes, pushPlaylists } from "./sync";
+import { dropHistory, fetchRemote, pushHistory, pushLikes, pushPlaylists } from "./sync";
 import type { SyncStatus } from "./words";
 import { isOnline, logProblem, problemOf } from "@/shared/lib/problem";
 import type { HistoryItem, Like, Plist } from "@/shared/lib/types";
@@ -26,7 +26,6 @@ type Opts = {
   update: (change: (all: Plist[]) => Plist[]) => void;
 };
 
-const hkey = (h: HistoryItem) => `${h.track.id}@${h.at}`;
 export const OWNER_KEY = "jubeline:sync-owner";
 const TIMEOUT_MS = 10_000;
 /** Pictures are larger, and nothing waits for them. */
@@ -51,6 +50,8 @@ export function useSync({ userId, hydrated, library, apply, update }: Opts) {
   const pushedLk = useRef(new Map<string, number>());
   /** What the server has, with when each song was last checked: a song with newer details is sent again. */
   const pushedHist = useRef(new Map<string, number>());
+  /** Videos made for kids. The server may still have plays of them, uploaded before that was known. */
+  const kids = useRef(new Set<string>());
   /** The pictures on the server: null while its database can't hold any, undefined until asked after a pull. */
   const pictures = useRef<Stamps | null | undefined>(undefined);
   const sending = useRef<Promise<boolean> | null>(null);
@@ -65,7 +66,7 @@ export function useSync({ userId, hydrated, library, apply, update }: Opts) {
     const { playlists, likes, history } = lib.current;
     const pl = playlists.filter((p) => !pushedPl.current.has(p.id) || (pushedPl.current.get(p.id) as number) < (p.updatedAt ?? 0));
     const lk = likes.filter((l) => !pushedLk.current.has(l.track.id) || (pushedLk.current.get(l.track.id) as number) < l.updatedAt);
-    const hs = history.filter((h) => (pushedHist.current.get(hkey(h)) ?? -1) < (h.track.checked ?? 0));
+    const hs = historyToSend(history, pushedHist.current);
     if (pl.length + lk.length + hs.length === 0) return true;
     busy.current = true;
     setStatus("syncing");
@@ -73,7 +74,7 @@ export function useSync({ userId, hydrated, library, apply, update }: Opts) {
       await withTimeout(Promise.all([pushPlaylists(sb, pl), pushLikes(sb, lk), pushHistory(sb, hs)]));
       for (const p of pl) pushedPl.current.set(p.id, p.updatedAt ?? 0);
       for (const l of lk) pushedLk.current.set(l.track.id, l.updatedAt);
-      for (const h of hs) pushedHist.current.set(hkey(h), h.track.checked ?? 0);
+      for (const h of hs) pushedHist.current.set(historyKey(h), h.track.checked ?? 0);
       setStatus("synced");
       return true;
     } catch (err) {
@@ -119,7 +120,23 @@ export function useSync({ userId, hydrated, library, apply, update }: Opts) {
   }, [pushLibrary, sendPictures]);
 
   /** Signing out waits for this, so it gives up on a slow upload; what is left stays on this device. */
-  const flush = useCallback(() => withTimeout(pushPending()).catch(() => false), [pushPending]);
+  const flush = useCallback(
+    () =>
+      withTimeout(pushPending())
+        .then((sent) => sent && !historyWaits(lib.current.history, pushedHist.current))
+        .catch(() => false),
+    [pushPending],
+  );
+
+  /** Deletes the plays of videos made for kids from the account. If that fails, the next start finds and tries them again. */
+  const forgetKids = useCallback(
+    (ids: string[]) => {
+      ids.forEach((id) => kids.current.add(id));
+      const sb = getSupabase();
+      if (sb && userId && ids.length) void dropHistory(sb, ids).catch((err) => logProblem("history", err));
+    },
+    [userId],
+  );
 
   const loadPictures = useCallback(async () => {
     const sb = getSupabase();
@@ -150,12 +167,12 @@ export function useSync({ userId, hydrated, library, apply, update }: Opts) {
       const merged: Library = {
         playlists: mergePlaylists(cur.playlists, remote.playlists),
         likes: mergeLikes(cur.likes, remote.likes),
-        history: mergeHistory(cur.history, remote.history),
+        history: mergeHistory(cur.history, remote.history.filter((h) => !kids.current.has(h.track.id))),
       };
 
       pushedPl.current = new Map(remote.playlists.map((p) => [p.id, p.updatedAt ?? 0]));
       pushedLk.current = new Map(remote.likes.map((l) => [l.track.id, l.updatedAt]));
-      pushedHist.current = new Map(remote.history.map((h) => [hkey(h), h.track.checked ?? 0]));
+      pushedHist.current = new Map(remote.history.map((h) => [historyKey(h), h.track.checked ?? 0]));
       pictures.current = undefined;
       pulled.current = userId;
 
@@ -203,5 +220,5 @@ export function useSync({ userId, hydrated, library, apply, update }: Opts) {
     };
   }, [userId, pull, pushPending]);
 
-  return { status, syncNow: pull, flush };
+  return { status, syncNow: pull, flush, forgetKids };
 }
