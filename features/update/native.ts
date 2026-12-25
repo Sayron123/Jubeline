@@ -1,5 +1,5 @@
 import { desktop, invoke } from "@/features/dev/bridge";
-import { offer } from "./manifest";
+import { offer, readNotes } from "./manifest";
 import { updater, type Port, type Updater } from "./updater";
 
 /** What Android's app injects into the page. Nothing here needs the @capacitor/core package. */
@@ -14,7 +14,10 @@ const NAME = "AppUpdate";
 
 const windowsOrMac: Port = {
   current: () => invoke<string>("app_version"),
-  check: () => invoke<string | null>("check_update"),
+  async check() {
+    const found = await invoke<{ version: string; notes: string | null } | null>("check_update");
+    return found && { version: found.version, notes: readNotes(found.notes) };
+  },
   async install(tell) {
     const heard = (ev: Event) => tell((ev as CustomEvent<number>).detail);
     window.addEventListener("jubeline-update", heard);
