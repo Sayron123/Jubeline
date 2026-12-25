@@ -22,7 +22,7 @@
   --room: calc(var(--wide) - var(--left) - var(--gap) - var(--right)); /* for the video and the view together */
   --page: min(clamp(360px, var(--wide) * 0.28, 440px), var(--room) - 356px);
   /* What the song, the next songs and the player bar leave. A short window has no room for the next songs. */
-  --tall: calc(max(var(--high) - 290px, min(310px, var(--high) - 200px)) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  --tall: calc(max(var(--high) - 318px, min(310px, var(--high) - 200px)) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   /* The video, always 16:9. YouTube asks for at least 200 by 200 pixels, which is 356 wide. */
   --vw: max(356px, min(var(--room) - var(--page), var(--tall) * 16 / 9));
   --vh: calc(var(--vw) * 9 / 16);
@@ -449,7 +449,7 @@ html[data-refraction] .web .prefs::before {
   grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
   align-content: start;
   gap: 0 8px;
-  max-height: round(down, 100cqh - 90px, 48px); /* whole rows only: 90px is the song and the heading, 48px a row */
+  max-height: round(down, 100cqh - 90px, 80px); /* whole rows only: 90px is the song and the heading, 80px a row */
   margin: 0;
   padding: 0;
   overflow: auto;
@@ -461,7 +461,7 @@ html[data-refraction] .web .prefs::before {
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 48px;
+  min-height: 80px;
   padding: 5px 6px;
   border: 0;
   border-radius: 10px;
@@ -471,6 +471,7 @@ html[data-refraction] .web .prefs::before {
 .soon li button:hover:enabled {
   background: var(--panel);
 }
+/* YouTube asks for at least 120 by 70 when a press on its picture starts the video. */
 .soon img {
   flex: none;
   border-radius: 6px;
@@ -571,7 +572,7 @@ html[data-refraction] .web .prefs::before {
 .web[data-stack] .soon {
   display: none; /* less than one whole song would fit */
 }
-@container now (max-height: 149px) {
+@container now (max-height: 169px) {
   .soon {
     display: none; /* the same, under the video */
   }

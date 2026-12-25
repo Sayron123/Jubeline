@@ -33,6 +33,12 @@ export function mergePlaylists(local: Plist[], remote: Plist[], now = Date.now()
 }
 export const mergeLikes = (local: Like[], remote: Like[]) => mergeNewest(local, remote, (l) => l.track.id);
 
+/**
+ * Videos made for kids stay out of the history: YouTube asks apps not to track them (Developer Policies III.E.4.j).
+ * A list without one stays the same object.
+ */
+export const withoutKids = (list: HistoryItem[]) => (list.some((h) => h.track.kids) ? list.filter((h) => !h.track.kids) : list);
+
 /** Ties go by song, so that two copies of one entry end up side by side. */
 const newest = (a: HistoryItem, b: HistoryItem) => b.at - a.at || a.track.id.localeCompare(b.track.id);
 
@@ -42,7 +48,7 @@ const newest = (a: HistoryItem, b: HistoryItem) => b.at - a.at || a.track.id.loc
  */
 export function mergeHistory(local: HistoryItem[], remote: HistoryItem[]): HistoryItem[] {
   const out: HistoryItem[] = [];
-  for (const h of [...local, ...remote].sort(newest)) {
+  for (const h of withoutKids([...local, ...remote]).sort(newest)) {
     const last = out.at(-1);
     // The first time, with the newest details of the song.
     if (last?.track.id === h.track.id) out[out.length - 1] = (last.track.checked ?? 0) > (h.track.checked ?? 0) ? { ...h, track: last.track } : h;
@@ -57,9 +63,22 @@ export function toUpload<T extends { updatedAt?: number }>(merged: T[], remote: 
   return merged.filter((m) => !have.has(key(m)) || stamp(m) > (have.get(key(m)) as number));
 }
 
+export const historyKey = (h: HistoryItem) => `${h.track.id}@${h.at}`;
+
+/**
+ * The entries to upload. One that YouTube was not asked about yet waits, as it may be made for kids.
+ * @param sent - what the server has, with when each song was last checked
+ */
+export const historyToSend = (list: HistoryItem[], sent: Map<string, number>) =>
+  withoutKids(list).filter((h) => h.track.checked !== undefined && (sent.get(historyKey(h)) ?? -1) < h.track.checked);
+
+/** Whether an entry is only on this device, because it still waits for that answer. */
+export const historyWaits = (list: HistoryItem[], sent: Map<string, number>) =>
+  list.some((h) => h.track.checked === undefined && !sent.has(historyKey(h)));
+
 /** Logs a song once until a different song plays, however long it loops. */
 export function addHistory(list: HistoryItem[], item: HistoryItem): HistoryItem[] {
-  if (list[0]?.track.id === item.track.id) return list;
+  if (item.track.kids || list[0]?.track.id === item.track.id) return list;
   return [item, ...list].slice(0, HISTORY_MAX);
 }
 

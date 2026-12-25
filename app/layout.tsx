@@ -12,7 +12,7 @@ import { Prefs } from "@/features/settings/provider";
 
 export const metadata: Metadata = {
   title: "Jubeline",
-  description: "A YouTube music remote with queue and playlists.",
+  description: "A music player that works with YouTube, with a queue and playlists.",
   applicationName: "Jubeline",
   appleWebApp: { capable: true, title: "Jubeline", statusBarStyle: "black-translucent" },
   icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },

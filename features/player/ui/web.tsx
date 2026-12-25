@@ -134,7 +134,7 @@ export function NowPanel({ children, queue, cur, shuffle, ready, onStart, onQueu
             {soon.map((t, i) => (
               <li key={`${t.id}-${from + i}`}>
                 <button type="button" disabled={!ready} aria-label={`Start ${t.title}`} title={t.title} onClick={() => onStart(from + i)}>
-                  <img src={t.thumb} alt="" width={48} height={36} loading="lazy" />
+                  <img src={t.thumb} alt="" width={124} height={70} loading="lazy" />
                   <span>
                     <strong>{t.title}</strong>
                     <small>{t.channel}</small>

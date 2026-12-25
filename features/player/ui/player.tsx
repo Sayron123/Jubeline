@@ -29,7 +29,7 @@ import { useAuth } from "@/features/auth/auth";
 import { AskPc } from "@/features/remote/control";
 import { usePcs, useRemoteHost } from "@/features/remote/host";
 import { useSync } from "@/features/plist/use-sync";
-import { renew, swap } from "@/features/plist/fresh";
+import { kidsIn, renew, swap } from "@/features/plist/fresh";
 import { useFresh } from "@/features/plist/use-fresh";
 import type { MascotState } from "@/features/mas/prefs";
 import { away, useAway } from "../hooks/away";
@@ -753,6 +753,7 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
     setPlaylists(next.playlists);
     setLikes(next.likes);
     setPlays(next.history);
+    sync.forgetKids(kidsIn(plays, known));
   });
 
   useEffect(() => {

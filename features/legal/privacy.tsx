@@ -60,6 +60,11 @@ export default function PrivacyBody() {
         those details and keeps only the video ID.
       </p>
       <p>
+        The same answer says whether a video is made for kids. Jubeline does not keep those in your history: a play can
+        show there for a few seconds until YouTube has answered, and is not sent to your account. A like, or a song you
+        put in the queue or a playlist, stays until you remove it.
+      </p>
+      <p>
         Your device contacts Google to load thumbnails and the YouTube player, which can serve ads. These requests
         reveal network and browser information such as your IP address. See the{" "}
         <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a> and{" "}

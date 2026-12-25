@@ -66,6 +66,24 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Watch out:** raise `VERSION` in that file only when everybody must agree again.
 - **How sure:** machine. Not tested in the desktop and Android apps.
 
+### A picture that starts a song is at least 120 by 70
+
+- **Date:** 2026-12-25
+- **Chose:** 124 by 70 pixels in the phone's song lists (`features/queue/phone-row.tsx`) and in the website's next songs (`NowPanel` in `features/player/ui/web.tsx`).
+- **Why:** YouTube's [required functionality](https://developers.google.com/youtube/terms/required-minimum-functionality) asks for it when a press on the picture starts the video.
+- **Should work:** pictures that start nothing can stay small, such as in the player bar and in the rows on a PC, where only the Start button starts a song.
+- **Watch out:** fewer songs fit. On phones the buttons are under the title, or the title would have no room. On the website the video is up to 28 pixels shorter than before, and a window under about 630 pixels high shows no next songs.
+- **How sure:** machine, at 320, 376 and 1000 to 1920 pixels wide. Not tested on a real phone.
+
+### Videos made for kids stay out of History
+
+- **Date:** 2026-12-25
+- **Chose:** they play as usual, but no play of them is kept or synced (`withoutKids` in `features/plist/merge.ts`). Likes, the queue and playlists stay, because people make those themselves.
+- **Why:** the [developer policies](https://developers.google.com/youtube/terms/developer-policies) (III.E.4.j) ask apps to look up this mark and turn off tracking. History is the only list Jubeline makes by itself.
+- **Should work:** a new song is checked about two seconds after it is added. Until then its play is only on the device, so History syncs a few seconds later than likes.
+- **Watch out:** plays uploaded before this can be deleted only after `supabase/migrations/20261225120000_history_delete.sql` has run.
+- **How sure:** machine, with pretend YouTube answers. Not tested with a real account.
+
 ## Search and keys
 
 ### Personal YouTube keys: being removed

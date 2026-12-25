@@ -65,3 +65,8 @@ export async function pushHistory(sb: SupabaseClient, list: HistoryItem[]) {
   if (rows.length === 0) return;
   check(await sb.from("history").upsert(rows, { onConflict: "user_id,video_id,played_at" }));
 }
+
+/** Deletes every play of these videos. Needs supabase/migrations/20261225120000_history_delete.sql. */
+export async function dropHistory(sb: SupabaseClient, ids: string[]) {
+  if (ids.length) check(await sb.from("history").delete().in("video_id", ids));
+}

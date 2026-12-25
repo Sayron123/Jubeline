@@ -20,19 +20,21 @@ export function Songs<T>({ items, children }: { items: T[]; children: (item: T) 
 
 type SongProps = { t: Track; note?: string; ready: boolean; current?: boolean; onStart: () => void; children: ReactNode };
 
-/** A song on a phone: press it to start it. The buttons beside it are 44px wide each. */
+/** A song on a phone: press it to start it. Its buttons, 44px wide each, are under the title, beside the channel. */
 function Song({ t, note, ready, current, onStart, children }: SongProps) {
   return (
     <div className="song">
       <button type="button" className="song-go" aria-label={`Start ${t.title}`} aria-current={current || undefined} disabled={!ready} onClick={onStart}>
-        <img src={t.thumb} alt="" width={56} height={42} loading="lazy" decoding="async" />
+        <img src={t.thumb} alt="" width={124} height={70} loading="lazy" decoding="async" />
         <span className="info">
           <span className="t">{t.title}</span>
-          <span className="c">{t.channel}</span>
-          {note && <span className="c">{note}</span>}
+          <span className="by">
+            <span className="c">{t.channel}</span>
+            {note && <span className="c">{note}</span>}
+          </span>
         </span>
       </button>
-      {children}
+      <div className="song-acts">{children}</div>
     </div>
   );
 }
