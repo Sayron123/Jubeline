@@ -68,6 +68,17 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Should work:** without the settings there is no button, and `/api/hum` answers `{"on":false}`.
 - **How sure:** machine, with a pretend ACRCloud. The live site answered "off" on 2026-12-24. Not tested: real humming.
 
+## Puff
+
+### Puff may read your own songs, but only when you ask
+
+- **Date:** 2026-12-25
+- **Chose:** Puff makes playlists from likes, history and playlists with the `my_music` tool (`features/puff/mine.ts`). The app sends the songs only when the message is about them, and the AI gets only the one list it asks for.
+- **Why:** it uses no YouTube search, which is our scarcest limit, and it is something a plain search can't do.
+- **Will not do:** train a model on people's songs, send songs with every message, or change a saved playlist without a press on **Save**.
+- **Watch out:** YouTube's [developer policies](https://developers.google.com/youtube/terms/developer-policies) ask us to say in the privacy page who gets the data, and we do. We found nothing in them about AI, and we did not read all of them word for word. Their [guide](https://developers.google.com/youtube/terms/developer-policies-guide) forbids new numbers made from YouTube data, so Puff gives no scores or statistics.
+- **How sure:** machine, with a pretend AI. How well the real AI chooses is measured with `npm run puff:score` (it needs a Gemini key).
+
 ## How the app is built
 
 ### One shared UI for the website and the apps

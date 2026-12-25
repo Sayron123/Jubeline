@@ -76,6 +76,12 @@ export default function PrivacyBody() {
         channels, back to Gemini.
       </p>
       <p>
+        When a message is about your own songs, such as “a playlist from my likes”, the app also sends your newest likes
+        and history and your playlists to Jubeline’s server: names, video IDs, titles and channels, at most 100 songs per
+        list. The server passes Gemini only the list Puff asks for and stores none of it. Other messages don’t send your
+        songs. In a voice chat, your device sends the list Puff asks for straight to Gemini.
+      </p>
+      <p>
         Showing microphones in General settings briefly checks permission without uploading audio. Pressing the
         microphone button in Puff chat with permission starts a recording. It stops after 60 seconds or when you stop
         it. The browser sends the actual encoded sound clip, including any background speech, through Jubeline’s server
@@ -111,7 +117,7 @@ export default function PrivacyBody() {
       <p>
         With your own AI service, such as Anthropic, OpenAI, Groq or a local model, that service receives your requests,
         player context, tone and language directly from your device when a model is needed. It also receives the search
-        results it asks for: video IDs, titles and channels. Song searches still use Jubeline and YouTube. The connection
+        results it asks for: video IDs, titles and channels, and in the same way the list of your own songs it asks for. Song searches still use Jubeline and YouTube. The connection
         test sends a short test prompt. Anthropic can’t read sound, so with it, voice recordings go through Jubeline’s
         server to Gemini, and only the words go to Anthropic after you send them. Voice input is off with OpenRouter,
         Ollama and other services. Each service has its own rules for the data it gets. A custom text-to-speech service

@@ -34,9 +34,10 @@ pub fn app_version(app: AppHandle) -> String {
     app.package_info().version.to_string()
 }
 
-/// Asks the fixed address for a newer version and remembers it. Returns its number, or null when there is none.
+/// Asks the fixed address for a newer version and remembers it. Returns its number and what is new, or null when
+/// there is none.
 #[tauri::command]
-pub async fn check_update(app: AppHandle, pending: State<'_, Pending>) -> Result<Option<String>, &'static str> {
+pub async fn check_update(app: AppHandle, pending: State<'_, Pending>) -> Result<Option<serde_json::Value>, &'static str> {
     if !has_key(&app) {
         return Err("off");
     }
@@ -53,9 +54,9 @@ pub async fn check_update(app: AppHandle, pending: State<'_, Pending>) -> Result
         .build()
         .map_err(|e| reason(&e))?;
     let found = updater.check().await.map_err(|e| reason(&e))?;
-    let version = found.as_ref().map(|update| update.version.clone());
+    let offer = found.as_ref().map(|update| serde_json::json!({ "version": update.version, "notes": update.body }));
     *pending.0.lock().map_err(|_| "failed")? = found;
-    Ok(version)
+    Ok(offer)
 }
 
 /// Downloads the version check_update found, checks its signature, installs it and starts it. Runs only after

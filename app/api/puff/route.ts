@@ -1,5 +1,6 @@
 import { personal, badKey } from "../../../features/auth/personal.ts";
 import { GeminiError, readAudio, readContext, runGemini, transcribe, type GeminiResult } from "../../../features/puff/ai.ts";
+import { readLibrary } from "../../../features/puff/mine.ts";
 import { HELP, parseBasic, type BasicIntent } from "../../../features/puff/basic.ts";
 import type { PuffAction, PuffResponse, RestReason } from "../../../features/puff/types.ts";
 import { searchTracks, usedUp } from "../../../features/player/lib/search.ts";
@@ -192,6 +193,7 @@ export async function POST(req: Request) {
         readContext(body.context),
         {
           call,
+          mine: readLibrary(body.mine),
           search: async (q) => {
             const r = await searchTracks(q, who);
             return r.ok ? { ok: true, results: r.results, cached: r.cached } : { ok: false, reason: r.reason };

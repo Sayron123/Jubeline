@@ -12,6 +12,12 @@ With AI on, ask “Make me a 90s rock playlist” or “A playlist for a rainy e
 
 Searches are scarce, so one request makes at most two real searches and uses up to 10 songs from each. A cached search costs nothing. When searches are used up, or few songs turn up, Puff says so and offers what it found.
 
+### From songs you already have
+
+Puff can also make a playlist from your own music: “A calm playlist from my likes”, “Songs I played, but only the loud ones” or “A short mix from my Gym playlist.” This uses none of your searches, because Puff picks from your songs instead of looking for new ones. It looks at your newest 100 likes, your newest 100 played songs, or up to 100 songs of a playlist. You can ask it to play or queue them too.
+
+Puff chooses by title and channel. It can't hear the songs, so check the card before you save it. Your song titles go to the AI only when your message is about your own music. See [Privacy](/privacy).
+
 ## Talk to Puff
 
 Choose your microphone in **Settings → General**. With AI on, press the microphone, allow access and speak. Your words land in the chat box so you can edit them before you send them. The round arrow button appears once there is text, and Enter sends too. Press Stop to finish early. Recording stops after 60 seconds or when you go quiet.
