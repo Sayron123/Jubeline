@@ -1,4 +1,3 @@
-import { badKey, personal } from "../../../../features/auth/personal.ts";
 import { whoIs } from "../../../../features/auth/identity.ts";
 import { limitMessage, linkFetch } from "../../../../features/player/lib/links.ts";
 import { YouTubeError, parseVideos } from "../../../../features/player/lib/youtube.ts";
@@ -11,18 +10,15 @@ const headers = { "Cache-Control": "no-store" };
  * title, so that the app forgets the old one (features/plist/fresh.ts).
  */
 export async function GET(req: Request) {
-  const yt = personal(req, "youtube");
-  if (yt === false) return badKey();
   const ids = [...new Set((new URL(req.url).searchParams.get("ids") ?? "").split(","))];
   if (ids.length > BATCH || !ids.every((id) => /^[\w-]{11}$/.test(id)))
     return Response.json({ error: "bad_ids", message: "Those are not video ids." }, { status: 400, headers });
   try {
-    const who = yt ? null : await whoIs(req);
+    const who = await whoIs(req);
     const json = await linkFetch<Parameters<typeof parseVideos>[0]>(
       "videos",
       { part: "snippet,status", id: ids.join(","), maxResults: String(BATCH) },
       who,
-      yt,
       "fresh",
     );
     // An answer of another shape must not make the app forget its songs.

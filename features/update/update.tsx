@@ -29,6 +29,29 @@ function Action({ state, store, solid }: { state: State; store: Updater; solid?:
   );
 }
 
+/** What is new in the version on offer. Nothing for a release without a list. */
+function News({ state: { notes, next } }: { state: State }) {
+  if (!notes.length) return null;
+  return (
+    <ul className="update-news" aria-label={`What’s new in ${next}`}>
+      {notes.map((point) => (
+        <li key={point}>{point}</li>
+      ))}
+    </ul>
+  );
+}
+
+/** The same list behind a press, where there is little room. */
+function MoreNews({ state }: { state: State }) {
+  if (!state.notes.length) return null;
+  return (
+    <details>
+      <summary>What’s new</summary>
+      <News state={state} />
+    </details>
+  );
+}
+
 /** Settings > General in the desktop and Android apps. */
 export function Updates() {
   const state = useUpdate();
@@ -43,6 +66,7 @@ export function Updates() {
         </div>
         <Action state={state} store={updates} />
       </div>
+      <MoreNews state={state} />
       <Progress state={state} />
     </>
   );
@@ -79,6 +103,8 @@ function Ask({ state, store }: { state: State; store: Updater }) {
           New version <b>{state.next}</b>
           {state.current && <small>You have {state.current}</small>}
         </p>
+        {state.notes.length > 0 && <h4>What’s new</h4>}
+        <News state={state} />
         <p role="status">{ready ? "The music stops and the app closes while it updates." : describe(state).text}</p>
         <Progress state={state} />
         {!loading && (
@@ -117,6 +143,7 @@ export function UpdateNote() {
           <Icn icon={X} size={14} />
         </Btn>
       )}
+      <MoreNews state={state} />
       <Progress state={state} />
     </div>
   );

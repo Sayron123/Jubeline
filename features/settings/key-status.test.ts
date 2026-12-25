@@ -28,8 +28,7 @@ test("the status names the key that requests use", () => {
 });
 
 test("a built-in key is promised only when the server has one", () => {
-  assert.match(keyNote({ youtube: true, gemini: true }), /don’t need/);
-  for (const built of [null, undefined, { youtube: false, gemini: false }, { youtube: true, gemini: false }])
-    assert.doesNotMatch(keyNote(built), /don’t need/);
-  assert.match(keyNote({ youtube: true, gemini: false }), /YouTube only.*Gemini key below/);
+  assert.match(keyNote(true), /don’t need/);
+  for (const built of [null, undefined, false]) assert.doesNotMatch(keyNote(built), /don’t need/);
+  assert.match(keyNote(false), /Add your own AI key/);
 });

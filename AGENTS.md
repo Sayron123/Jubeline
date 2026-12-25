@@ -35,3 +35,7 @@ Do not add `useEffect` or `useLayoutEffect`. Use, in this order:
 - Import `Link`, `usePath` and `Redirect` from `@/shared/nav`, never from `next/*`.
 - Call API routes with `api()` and build links to the hosted site with `siteUrl()`, both from `@/shared/lib/site`.
 - A new variable that the browser reads must also be listed in `spa/vite.config.ts`. Only public values belong there.
+
+## Decisions
+
+`docs/decisions.md` says what we chose, why, and what we will not build. Read it before you suggest or change how something works. A PR that changes one of those choices also updates that page.

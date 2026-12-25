@@ -3,13 +3,14 @@ import type { Plist } from "@/shared/lib/types";
 
 /** The tabs of the PC layout. */
 export type Tab = "search" | "queue" | "playlists" | "likes" | "history" | "puff" | "account";
-/** Everything the player can show. Home and the library's overview are only on phones. */
-export type View = Tab | "home" | "library";
+/** Everything the player can show. Home, the library's overview and the swipe page are only on phones. */
+export type View = Tab | "home" | "library" | "swipe";
 /** A page of the phone layout. The library holds four of the views. */
-export type Page = "home" | "search" | "library" | "puff" | "account";
+export type Page = "home" | "search" | "library" | "swipe" | "puff" | "account";
 
 /** The tab a PC shows for a view, so that a window made wider goes on where it was. */
-export const tabOf = (view: View): Tab => (view === "home" ? "search" : view === "library" ? "playlists" : view);
+export const tabOf = (view: View): Tab => 
+  view === "home" ? "search" : view === "library" ? "playlists" : view === "swipe" ? "queue" : view;
 
 export const pageOf = (view: View): Page =>
   view === "queue" || view === "playlists" || view === "likes" || view === "history" ? "library" : view;
@@ -18,11 +19,12 @@ export const pageOf = (view: View): Page =>
  * The parts of the phone layout around a page.
  * @param started - the YouTube player is there: a song plays, loads or is paused
  * @param track - a song is chosen, which can be left from the last visit
- * @returns `video`: the player or, on Home, the picture in its place. `mini`: the small bar with the song.
+ * @returns `video`: the player or, on Home and the swipe page, the picture in its place. `mini`: the small bar with
+ *   the song. Those two pages have its buttons already.
  */
 export const partsOf = (view: View, started: boolean, track: boolean) => ({
-  video: started || view === "home",
-  mini: track && view !== "home",
+  video: started || view === "home" || view === "swipe",
+  mini: track && view !== "home" && view !== "swipe",
 });
 
 /** YouTube's smallest allowed player, in CSS pixels, each way. */
@@ -52,12 +54,10 @@ export function clearOf(video: Box | null, page: Box): { top: number; left: numb
  * Music never plays from a video that has no room, for example under the keyboard of a phone held sideways. The song
  * pauses, and goes on when the room is back.
  * @param held - this rule paused the song
- * @param floating - the video is in the Android app's floating window. There the song goes on only when the app is
- *   opened again, so pinching the window smaller and larger never makes it flicker.
  */
-export function onRoom(room: boolean, { sounding, held, floating = false }: { sounding: boolean; held: boolean; floating?: boolean }) {
+export function onRoom(room: boolean, { sounding, held }: { sounding: boolean; held: boolean }) {
   if (!room && sounding) return { step: "pause", held: true } as const;
-  if (room && held && !floating) return { step: "resume", held: false } as const;
+  if (room && held) return { step: "resume", held: false } as const;
   return { step: "none", held } as const;
 }
 

@@ -1,8 +1,9 @@
 import { personal, badKey } from "../../../features/auth/personal.ts";
 import { GeminiError, readAudio, readContext, runGemini, transcribe, type GeminiResult } from "../../../features/puff/ai.ts";
+import { readLibrary } from "../../../features/puff/mine.ts";
 import { HELP, parseBasic, type BasicIntent } from "../../../features/puff/basic.ts";
 import type { PuffAction, PuffResponse, RestReason } from "../../../features/puff/types.ts";
-import { searchTracks } from "../../../features/player/lib/search.ts";
+import { searchTracks, usedUp } from "../../../features/player/lib/search.ts";
 import { hashIp, whoIs, type Who } from "../../../features/auth/identity.ts";
 import { geminiRest, geminiRpm, leftToday, personCap, puffCap, puffPerIp } from "../../../shared/lib/server.ts";
 
@@ -128,12 +129,10 @@ function simpleActions(i: Exclude<BasicIntent, { type: "song" }>): PuffAction[] 
 }
 
 export async function POST(req: Request) {
-  const yt = personal(req, "youtube");
-  if (yt === false) return badKey();
   const own = personal(req, "gemini");
   if (own === false) return badKey();
   const reply = respond.bind(null, Boolean(own));
-  const who = own && yt ? null : await whoIs(req);
+  const who = await whoIs(req);
   let body: Record<string, unknown>;
   try {
     body = await req.json();
@@ -194,8 +193,9 @@ export async function POST(req: Request) {
         readContext(body.context),
         {
           call,
+          mine: readLibrary(body.mine),
           search: async (q) => {
-            const r = await searchTracks(q, who, yt);
+            const r = await searchTracks(q, who);
             return r.ok ? { ok: true, results: r.results, cached: r.cached } : { ok: false, reason: r.reason };
           },
         },
@@ -215,16 +215,14 @@ export async function POST(req: Request) {
   }
 
   if (basic && basic.type === "song") {
-    const r = await searchTracks(basic.query, who, yt);
+    const r = await searchTracks(basic.query, who);
     if (!r.ok) {
       const text =
-        r.reason === "user_cap"
-          ? "You used your searches for today. They come back at midnight Pacific time."
-          : r.reason === "cap"
-            ? "Search is off until reset (midnight Pacific time)."
-            : r.reason === "no_key"
-              ? "Search is not set up yet."
-              : "Search failed. Try again.";
+        r.reason === "user_cap" || r.reason === "cap"
+          ? usedUp(r.reason, who)
+          : r.reason === "no_key"
+            ? "Search is not set up yet."
+            : "Search failed. Try again.";
       return await reply(who, { reply: text, actions: [], mode: "basic", rest });
     }
     const track = r.results[0];

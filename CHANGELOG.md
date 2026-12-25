@@ -2,16 +2,54 @@
 
 ## 0.7.0 (2026-12-24)
 
+- Android: the video goes on in a small floating window when you leave the app.
+- Ask Puff for a playlist from your own likes, history or playlists.
+- Phones: press Swipe in Liked or Queue to go through your songs one at a time.
+- Full screen: press the button or F, with the controls beside the video.
+- Search shows songs you already have while you type.
+- Fixed: Repeat one no longer gets stuck on a song that can’t be played.
+
 ### Website
 
-- On a computer, the player now fills the whole browser window instead of floating in a small box. The menu is on the left with names, your page is in the middle, the video and the next songs are on the right, and one player bar runs along the bottom.
+- On a computer, the player now fills the whole browser window instead of floating in a small box. The menu is on the left, the video and the next songs are in the middle, your page is on the right, and one player bar runs along the bottom. **Close sidebar** makes the menu small.
 - In a narrower window the menu shows only icons, and in a tall, narrow one the video moves above the page. Resizing never restarts the song. If the window gets too low for the video, the song pauses and goes on when it fits again.
 - Settings opens in the middle, and pop-ups open beside or below the video, so nothing covers it.
+- When you switch to another browser tab, minimize the browser or cover it completely, the song pauses. It goes on when you come back. YouTube's rules ask for this. The desktop app still plays while you do something else.
 - The pop-out mini player fills its own window and changes its layout when you resize it. It follows your theme and colors while it is open.
+
+### Player and playlists
+
+- Press **Full screen** or F to fill your screen with the video. The buttons stay beside it, never on top.
+- Give a playlist its own picture: open it, press the square next to its name and choose one.
+- Ask Puff for a playlist from your own likes, history or playlists, such as "A calm playlist from my likes". It uses none of your searches.
+- Like moves when you press it, and the sync status draws a check when it is done.
+- Songs show the channel name just as YouTube gives it, so some now end in "- Topic".
+- The names and pictures of your saved songs stay up to date. If a video is gone from YouTube, it says "Video not available".
+- Pages that list songs show the "Developed with YouTube" logo.
+- With Repeat one on, a song that can't be played no longer stops the music. Jubeline goes on to the next one.
+
+### Phones
+
+- On Android, the video goes on in a small floating window when you leave the app, and a notification shows the song with previous, play and next.
+- On Android, hold the Jubeline icon for a small menu with Search, Likes, Queue and Ask Puff.
+- In the Android app, the phone's side buttons and Jubeline's volume slider move together.
+- Press **Swipe** in Liked or in the Queue to go through your songs one at a time: up for the next, down for the one before.
+- In the Library, tiles glide when you switch between list and grid or sort them.
+- Swipe up to hide the song bar and swipe down to bring it back.
+- Choose how the mascot moves, **Smooth** or **Sprites**. With **Show mascot** off, it is gone from the chat too.
+
+### Search
+
+- Search shows matching songs from your likes, playlists and history while you type. They don't use a search.
+- A clear loading animation shows while Jubeline looks for songs.
+- The same search by different people now counts once in 7 days, so the daily searches last longer. Saved results don't count toward your limit.
+- An account now has 10 new searches a day instead of 20, so more people get a turn. Guests keep 5.
+- When searches run out, the message says when they come back and what still works. Search shows it in your own time.
+- You can no longer add your own YouTube key. A saved one is deleted from your device. Your AI keys stay.
 
 ### Windows, Mac and Android apps
 
-- Jubeline asks about a new version in a pop-up when it opens, with **Update now** and **Not now**. **Not now** asks once more, a day later at the earliest. While a video is on screen, the small note in the player asks instead. Versions up to 0.6.0 still show only the note.
+- Jubeline asks about a new version in a pop-up when it opens, with **Update now** and **Not now**. **Not now** asks once more, a day later at the earliest. While a video is on screen, the small note in the player asks instead. From the update after this one, both also list what is new. Versions up to 0.6.0 still show only the note.
 - The Windows icon is now just the J, larger and without the dark square. So is the icon in the browser tab. If your taskbar still shows the old one, unpin Jubeline and pin it again.
 
 ### Look

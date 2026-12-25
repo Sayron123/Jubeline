@@ -1,0 +1,123 @@
+# Decisions
+
+What we chose for Jubeline and why, so nobody has to argue it twice. This page is for people who work on the code. The help for users is in `content/docs`.
+
+**Add one** when a choice would be hard to guess from the code, or when we drop an idea. Copy the last entry, keep it short, and put it under the right heading. Give proof: a file, a PR or a source.
+
+**Change one** in the same PR that changes the choice. Update the date. If an idea is dropped, keep the entry and say why, so it does not come back without a new reason.
+
+**How sure** uses these words:
+
+- **Real phone** or **real computer**: a person or a test used the real app there.
+- **Machine**: automatic tests, or a browser that pretends to be the phone or the app.
+- **Not tested**: we think so, but nobody has tried it.
+
+## Playing music
+
+### The video stays on screen while music plays
+
+- **Date:** 2026-12-23, phones 2026-12-24, hidden tabs 2026-12-25
+- **Chose:** while music plays, the YouTube player must be in sight, at least 200 by 200 pixels, with nothing on top of it. We offer no hidden or sound-only playback.
+- **Why:** YouTube's rules. Its [player page](https://developers.google.com/youtube/player_parameters) asks for 200 by 200. Its [developer policies](https://developers.google.com/youtube/terms/developer-policies) forbid background players and splitting the sound from the video.
+- **Should work:** the song pauses when the video has no room (`onRoom` in `features/player/lib/phone.ts`). In the desktop app, minimizing turns the window into the mini player (`features/player/lib/away.ts`).
+- **On the website:** the song pauses while its tab is hidden and goes on when you come back, unless you paused it yourself (`features/player/lib/tab.ts`). A song asked for from the pop-out mini player or a linked phone waits for the tab.
+- **How sure:** real computer for Windows (PR 39). Machine for the website and phones. Not tested on a Mac or an iPhone.
+
+### The Android floating window is at least 240dp
+
+- **Date:** 2026-12-24
+- **Chose:** the window starts at 288 by 240dp (dp is Android's size unit) and can't get smaller than 240dp each way (`AndroidManifest.xml`, `Floating.java`, PR 70). It was 202dp.
+- **Why:** Android counts these dp at the phone's factory display size. A Redmi Note 13 set about 5% larger got 193 pixels, so our own 200 pixel rule paused the song.
+- **Should work:** Android 11 or later, with a display size up to 20% above factory. Above that the song pauses until you pinch the window larger. On Android 8 to 10 the song pauses when you leave the app.
+- **Watch out:** YouTube's rules do not mention floating windows. We keep the size and the "in sight" rule, but YouTube has not said that this is fine (PR 68).
+- **How sure:** real phone for the problem. The owner says the new size works on a real phone too, but the text of PR 70 still says "not tested yet".
+
+### The swipe page plays your own songs only
+
+- **Date:** 2026-12-25
+- **Chose:** on phones, one song at a time from the queue or the liked songs: swipe up for the next, down for the one before (`features/player/ui/phone/swipe.tsx`). There is no feed of new videos.
+- **Why:** the owner asked for something like Reels. A feed would use up the daily searches and copy YouTube itself. Your own songs need no search.
+- **Should work:** the card stays under the video. A swipe on the video does nothing, because YouTube's player keeps those touches.
+- **How sure:** machine: a browser that pretends to be a phone, with the real YouTube player. Not tested on a real phone.
+
+### Small video: built, being removed
+
+- **Date:** 2026-12-24. **Being changed** in PR 73.
+- **Chose:** remove the **Small video** button, which made the video 200 by 200 with the song's cover beside it (PR 69).
+- **Why:** the wish was a picture instead of a moving video. This still showed the moving video, only smaller.
+- **Will not do:** hide or cover a playing video.
+- **Idea, not tested:** play the song's album version, whose video is often only a still cover. Nobody has checked how often one exists or whether search finds it.
+- **How sure:** machine for the button. Not tested on a real phone.
+
+### Saved song details are asked for again after 25 days
+
+- **Date:** 2026-12-25
+- **Chose:** the player asks YouTube again for the title, channel and picture of saved songs, 50 songs for each unit (`features/plist/fresh.ts`). If a video is gone, only its ID stays. Names stay as YouTube gives them, also with "- Topic".
+- **Why:** the [developer policies](https://developers.google.com/youtube/terms/developer-policies) let an app keep these details for 30 days. The five days between are for days without internet.
+- **Does not work yet:** it only runs while someone uses Jubeline. Songs on the server of a person who stopped coming get older than 30 days. That needs a daily job on the server.
+- **How sure:** machine, with pretend YouTube answers. Not tested with a real account.
+
+## Search and keys
+
+### Personal YouTube keys: being removed
+
+- **Date:** 2026-12-24. **Being changed** in PR 72.
+- **Chose:** people no longer add their own YouTube key. Personal AI keys stay.
+- **Why:** we found no YouTube rule that names this. It is a risk, because the [developer policies](https://developers.google.com/youtube/terms/developer-policies) say that a key belongs to one app, may not be given to others, and that extra projects may not be used to get a higher daily limit (quota).
+- **Instead:** share search results between people for longer (`searchCache` in `shared/lib/server.ts`: 24 hours before PR 72, 7 days with it) and ask YouTube for more quota.
+- **Watch out:** more quota needs [a check by YouTube](https://developers.google.com/youtube/v3/guides/quota_and_compliance_audits), and YouTube can say no.
+- **How sure:** not tested. We don't know if the shared limit is enough without personal keys.
+
+### Hum search exists but is off
+
+- **Date:** 2026-12-24
+- **Chose:** keep the code (PR 63) and hide the button until the three `ACRCLOUD_` settings are set.
+- **Why:** the service that recognizes the song, ACRCloud, costs money after a 14-day trial.
+- **Should work:** without the settings there is no button, and `/api/hum` answers `{"on":false}`.
+- **How sure:** machine, with a pretend ACRCloud. The live site answered "off" on 2026-12-24. Not tested: real humming.
+
+## Puff
+
+### Puff may read your own songs, but only when you ask
+
+- **Date:** 2026-12-25
+- **Chose:** Puff makes playlists from likes, history and playlists with the `my_music` tool (`features/puff/mine.ts`). The app sends the songs only when the message is about them, and the AI gets only the one list it asks for.
+- **Why:** it uses no YouTube search, which is our scarcest limit, and it is something a plain search can't do.
+- **Will not do:** train a model on people's songs, send songs with every message, or change a saved playlist without a press on **Save**.
+- **Watch out:** YouTube's [developer policies](https://developers.google.com/youtube/terms/developer-policies) ask us to say in the privacy page who gets the data, and we do. We found nothing in them about AI, and we did not read all of them word for word. Their [guide](https://developers.google.com/youtube/terms/developer-policies-guide) forbids new numbers made from YouTube data, so Puff gives no scores or statistics.
+- **How sure:** machine, with a pretend AI. How well the real AI chooses is measured with `npm run puff:score` (it needs a Gemini key).
+
+## How the app is built
+
+### One shared UI for the website and the apps
+
+- **Date:** 2026-12-22
+- **Chose:** screens live in `features/`. `app/` (Next.js website and API) and `spa/` (Vite, for the desktop and phone apps) both use them.
+- **Why:** one fix reaches every place. Before, the apps loaded the website, and the logo opened the marketing page (PR 21).
+- **Should work:** code in `features/`, `shared/` and `styles/` runs in both. The rules are in `AGENTS.md`.
+- **Watch out:** a change goes live on the website with the merge, but reaches the apps only with the next release.
+- **How sure:** machine: CI builds both. Real computer for Windows (PR 21).
+
+### No new `useEffect`
+
+- **Date:** 2026-12-22
+- **Chose:** no new `useEffect` or `useLayoutEffect`. `AGENTS.md` lists what to use instead.
+- **Why:** React says to [avoid effects](https://react.dev/learn/you-might-not-need-an-effect) that only follow other state: they draw twice and are easy to get wrong.
+- **Should work:** `shared/effects.test.ts` fails above the limit. Lower the limit when you remove one. Never raise it.
+- **How sure:** machine.
+
+### Phones use the simple mascot
+
+- **Date:** 2026-12-24. **Being changed** in PR 75.
+- **Chose:** on phones, tablets and narrow pages, Puff, Moon and Sun play the simple drawings (**Sprites**) unless a person chooses **Smooth** (`features/mas/sprite.tsx`). The choice comes with PR 75. Before it, phones have only the simple ones.
+- **Why:** older phones are weak. In a browser slowed down to act like one, the app showed 5 to 13 pictures a second. After PR 53 made the mascot, the background and other things lighter, it showed 46 to 61.
+- **How sure:** machine. Not tested on a real old phone.
+
+## What we will not build
+
+- **Date:** 2026-12-24
+- **Downloads or offline songs:** YouTube's rules forbid storing its videos. The [help page](../content/docs/faq.md) says no too.
+- **Ad blocking:** YouTube's rules forbid blocking or changing its ads.
+- **Removing vocals:** it needs the sound apart from the video, which YouTube's rules forbid.
+- **Lyrics without a licence:** lyrics belong to their writers. With a licence we can talk about it again.
+- **How sure:** the first three are in YouTube's [developer policies](https://developers.google.com/youtube/terms/developer-policies). The lyrics rule is the owner's choice. None of the four is in the code.

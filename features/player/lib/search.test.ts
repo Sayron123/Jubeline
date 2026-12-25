@@ -1,28 +1,100 @@
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
-import { searchTracks } from "./search.ts";
+import type { Who } from "../../auth/identity.ts";
+import { searchTracks, usedUp } from "./search.ts";
 import { searchCap, searchCache, personCap } from "../../../shared/lib/server.ts";
+import { resetBreaker } from "../../../shared/lib/store.ts";
 
-const who = { kind: "guest", key: "g:sample" } as const;
-test("personal searches skip both counters and caches and keep the key out of URLs", async (ctx) => {
-  const take = ctx.mock.method(searchCap, "take", async () => false);
-  const per = ctx.mock.method(personCap("search", who), "take", async () => false);
-  const read = ctx.mock.method(searchCache, "get", async () => undefined);
-  const save = ctx.mock.method(searchCache, "set", async () => {});
-  const lock = ctx.mock.method(searchCap, "lock", async () => {});
-  const calls: { url: string; key: string | null }[] = [];
-  ctx.mock.method(globalThis, "fetch", async (url: URL, opts: RequestInit) => {
-    calls.push({ url: url.href, key: new Headers(opts.headers).get("x-goog-api-key") });
-    if (calls.length > 1) return Response.json({ error: { errors: [{ reason: "quotaExceeded" }] } }, { status: 403 });
-    return Response.json({ items: [{ id: { videoId: "12345678901" }, snippet: { title: "Song" } }] });
+const guest = (n: number): Who => ({ kind: "guest", key: `g:search-${n}` });
+const user = (n: number): Who => ({ kind: "user", key: `u:search-${n}` });
+
+/** YouTube and the shared store, both fake. Without `store`, only this process's memory is used. */
+function fake(ctx: TestContext, { store = false, youtube }: { store?: boolean; youtube?: () => Response } = {}) {
+  const before = { ...process.env };
+  process.env.YOUTUBE_API_KEY = "test-placeholder";
+  delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+  process.env.SUPABASE_URL = store ? "https://store.test" : "";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = store ? "test-service-key" : "";
+  resetBreaker();
+  ctx.after(() => {
+    process.env = before;
   });
-  const first = await searchTracks("song", who, "sample-private-key");
-  assert.ok(first.ok && first.results.length === 1);
-  assert.equal(calls[0].key, "sample-private-key");
-  assert.equal(calls[0].url.includes("sample-private-key"), false);
-  assert.deepEqual(await searchTracks("again", who, "other-private-key"), { ok: false, reason: "cap" });
-  assert.equal(calls[1].key, "other-private-key");
-  for (const spy of [take, per, read, save, lock]) assert.equal(spy.mock.callCount(), 0);
-  assert.deepEqual(await searchTracks("shared", who), { ok: false, reason: "user_cap" });
-  assert.equal(per.mock.callCount(), 1);
+  const seen = { youtube: [] as URL[], saved: [] as Record<string, unknown>[], keys: [] as (string | null)[] };
+  ctx.mock.method(globalThis, "fetch", async (input: string | URL, opts: RequestInit = {}) => {
+    const url = new URL(input);
+    if (url.hostname === "www.googleapis.com") {
+      seen.youtube.push(url);
+      seen.keys.push(new Headers(opts.headers).get("x-goog-api-key"));
+      return youtube?.() ?? Response.json({ items: [{ id: { videoId: "12345678901" }, snippet: { title: "Song" } }] });
+    }
+    if (url.pathname.endsWith("/cache_put")) seen.saved.push(JSON.parse(String(opts.body)));
+    return Response.json(url.pathname.endsWith("/take_daily") ? 1 : null);
+  });
+  return seen;
+}
+
+test("the same search by different people, typed in different ways, asks YouTube once", async (ctx) => {
+  const seen = fake(ctx);
+  const first = await searchTracks("Beyoncé Halo", guest(1));
+  assert.ok(first.ok && !first.cached);
+  for (const [i, typed] of ["beyoncé halo", "  BEYONCÉ   halo ", "Beyonce\u0301 Halo"].entries()) {
+    const again = await searchTracks(typed, user(i));
+    assert.ok(again.ok && again.cached, typed);
+    assert.deepEqual(again.results, first.results);
+    assert.equal(await personCap("search", user(i)).remaining(), 10, "a saved result costs the person nothing");
+  }
+  assert.equal(seen.youtube.length, 1);
+  assert.deepEqual(seen.keys, ["test-placeholder"]);
+  assert.ok(!seen.youtube[0].href.includes("test-placeholder"), "the key stays out of the address");
+});
+
+test("the shared cache keeps the words and the results for a week, never who asked", async (ctx) => {
+  const seen = fake(ctx, { store: true });
+  await searchTracks("who asked this", user(7));
+  assert.equal(seen.saved.length, 1);
+  const { p_kind, p_key, p_ttl_seconds, p_value } = seen.saved[0];
+  assert.deepEqual([p_kind, p_key, p_ttl_seconds], ["search", "who asked this", 7 * 24 * 60 * 60]);
+  assert.ok(Number(p_ttl_seconds) <= 30 * 24 * 60 * 60, "YouTube allows at most 30 days");
+  assert.ok(!JSON.stringify([p_key, p_value]).includes("u:search-7"));
+});
+
+test("an empty answer is not kept", async (ctx) => {
+  let items: object[] = [];
+  const seen = fake(ctx, { youtube: () => Response.json({ items }) });
+  assert.deepEqual(await searchTracks("out tomorrow", null), { ok: true, results: [], cached: false });
+  items = [{ id: { videoId: "12345678901" }, snippet: { title: "Song" } }];
+  const next = await searchTracks("out tomorrow", null);
+  assert.ok(next.ok && next.results.length === 1);
+  assert.equal(seen.youtube.length, 2);
+});
+
+test("a person's limit stops them before the shared one, and others go on", async (ctx) => {
+  const seen = fake(ctx);
+  const shared = ctx.mock.method(searchCap, "take", async () => true);
+  for (let i = 0; i < 10; i++) assert.ok((await searchTracks(`fair ${i}`, user(20))).ok);
+  assert.deepEqual(await searchTracks("fair 10", user(20)), { ok: false, reason: "user_cap" });
+  assert.equal(shared.mock.callCount(), 10, "a refused search takes nothing from the others");
+  assert.ok((await searchTracks("fair 0", user(20))).ok, "saved results still work");
+  for (let i = 0; i < 5; i++) assert.ok((await searchTracks(`guest ${i}`, guest(20))).ok);
+  assert.deepEqual(await searchTracks("guest 5", guest(20)), { ok: false, reason: "user_cap" });
+  assert.equal(seen.youtube.length, 15);
+});
+
+test("when YouTube says the day is used up, it isn't asked again, and nothing is saved", async (ctx) => {
+  const seen = fake(ctx, { youtube: () => Response.json({ error: { errors: [{ reason: "quotaExceeded" }] } }, { status: 403 }) });
+  const lock = ctx.mock.method(searchCap, "lock", async () => {});
+  const save = ctx.mock.method(searchCache, "set", async () => {});
+  assert.deepEqual(await searchTracks("over the limit", null), { ok: false, reason: "cap" });
+  assert.equal(lock.mock.callCount(), 1);
+  assert.equal(save.mock.callCount(), 0);
+  ctx.mock.method(searchCap, "take", async () => false);
+  assert.deepEqual(await searchTracks("over again", null), { ok: false, reason: "cap" });
+  assert.equal(seen.youtube.length, 1);
+});
+
+test("the message says what is used up, when it comes back and what still works", () => {
+  for (const text of [usedUp("cap", null), usedUp("user_cap", guest(1)), usedUp("user_cap", user(1))])
+    assert.match(text, /used.*come back at midnight Pacific time\..*links and your library still work in the player\./);
+  assert.match(usedUp("user_cap", guest(1)), /Sign in for more/);
+  for (const text of [usedUp("cap", guest(1)), usedUp("user_cap", user(1))]) assert.doesNotMatch(text, /Sign in/);
 });

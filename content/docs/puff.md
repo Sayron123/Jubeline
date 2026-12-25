@@ -1,6 +1,6 @@
 # Puff
 
-Select **Puff** in the sidebar, or the mascot above the player in the desktop app, to chat. Try **next**, **pause**, **resume**, **louder** or **volume 40**. These typed commands work without a Gemini call. Type **play** or **queue** followed by a title for a search.
+Select **Puff** in the sidebar, or the mascot above the player in the desktop app, to chat. If **Show mascot** is off in **Settings → Customize**, a chat icon stands in for the mascot’s picture in the menu and the chat has no picture. Everything else works the same. Try **next**, **pause**, **resume**, **louder** or **volume 40**. These typed commands work without a Gemini call. Type **play** or **queue** followed by a title for a search.
 
 ## Ask for a mood
 
@@ -12,13 +12,19 @@ With AI on, ask “Make me a 90s rock playlist” or “A playlist for a rainy e
 
 Searches are scarce, so one request makes at most two real searches and uses up to 10 songs from each. A cached search costs nothing. When searches are used up, or few songs turn up, Puff says so and offers what it found.
 
+### From songs you already have
+
+Puff can also make a playlist from your own music: “A calm playlist from my likes”, “Songs I played, but only the loud ones” or “A short mix from my Gym playlist.” This uses none of your searches, because Puff picks from your songs instead of looking for new ones. It looks at your newest 100 likes, your newest 100 played songs, or up to 100 songs of a playlist. You can ask it to play or queue them too.
+
+Puff chooses by title and channel. It can't hear the songs, so check the card before you save it. Your song titles go to the AI only when your message is about your own music. See [Privacy](/privacy).
+
 ## Talk to Puff
 
 Choose your microphone in **Settings → General**. With AI on, press the microphone, allow access and speak. Your words land in the chat box so you can edit them before you send them. The round arrow button appears once there is text, and Enter sends too. Press Stop to finish early. Recording stops after 60 seconds or when you go quiet.
 
 Jubeline sends the recording and player context to the server for Google Gemini. Free-tier submissions may be reviewed or used to improve Google products. Keep private information out of chat and recordings. See [Privacy](/privacy).
 
-If you use your own OpenAI or Groq key, the recording goes straight from your device to that service. With Anthropic, Google Gemini turns the recording into text and Claude answers. With OpenRouter, Ollama and other services, the microphone is off. See [Get your API keys](/docs/keys).
+If you use your own OpenAI or Groq key, the recording goes straight from your device to that service. With Anthropic, Google Gemini turns the recording into text and Claude answers. With OpenRouter, Ollama and other services, the microphone is off. See [Get your AI key](/docs/keys).
 
 ## Have a voice chat
 

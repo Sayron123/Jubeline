@@ -121,7 +121,7 @@ html[data-phone] body {
 .phone .deck[hidden] {
   display: none;
 }
-.phone[data-page="home"] .deck {
+.phone:is([data-page="home"], [data-page="swipe"]) .deck {
   height: max(200px, min(56.25vw, 45cqh));
 }
 .phone .cover {
@@ -140,13 +140,14 @@ html[data-phone] body {
   height: auto;
   position: relative;
   display: grid;
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr); /* the library's chips stay above what scrolls */
   padding: 0;
   border: 0;
   border-radius: 0;
   background: none;
 }
 .phone .stack-body {
+  grid-row: 2;
   padding: 8px var(--pad) calc(20px + var(--bottom));
   overscroll-behavior: contain;
   font-size: 14px;
@@ -246,7 +247,7 @@ html[data-phone] body {
   color: var(--muted);
   font-size: 12px;
 }
-.phone .ph-now input[type="range"] {
+.phone :is(.ph-now, .ph-one) input[type="range"] {
   height: 32px;
 }
 .phone .transport {
@@ -284,8 +285,7 @@ html[data-phone] body {
 .ph-chips {
   display: flex;
   gap: 8px;
-  margin: 0 calc(-1 * var(--pad)) 10px;
-  padding: 0 var(--pad);
+  padding: 8px var(--pad) 2px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -324,29 +324,26 @@ html[data-phone] body {
   margin-bottom: 14px;
 }
 .ph-sort {
-  position: relative;
-  display: flex;
-  align-items: center;
-  max-width: 100%;
+  min-width: 132px;
   margin-right: auto;
 }
-.ph-sort select {
-  appearance: none;
-  width: 100%;
-  min-height: 44px;
-  padding: 0 36px 0 16px;
-  border: 0;
+.ph-sort .pick-btn {
+  padding: 0 14px 0 16px;
+  border-color: transparent;
   border-radius: 99px;
   background: var(--gloss) var(--panel);
   box-shadow: var(--shine);
-  font-size: 14px;
   font-weight: 600;
-  text-overflow: ellipsis;
 }
-.ph-sort svg {
-  position: absolute;
-  right: 14px;
-  pointer-events: none;
+.ph-sort .pick-list {
+  right: auto;
+  left: 0;
+  border-radius: 18px;
+}
+.ph-sort .pick-list li {
+  min-height: 44px;
+  border-radius: 13px;
+  white-space: nowrap;
 }
 .phone .ph-shelf > .tool {
   background: var(--gloss) var(--panel);
@@ -837,7 +834,7 @@ html[data-phone] .modal .inp {
     min-height: 46px;
   }
   /* While typing, the video and the field are what matters. */
-  .widget:has(:is(input:not([type="range"], [type="checkbox"]), textarea):focus) > :is(.ph-top, .ph-nav) {
+  .widget:has(:is(input:not([type="range"], [type="checkbox"]), textarea):focus) :is(.ph-top, .ph-nav, .ph-chips) {
     display: none;
   }
 }
@@ -963,6 +960,65 @@ html[data-phone] .modal .inp {
 }
 .phone[data-glide][data-page="home"] :is(.deck, .stack-body) {
   transition: transform 0.34s cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+
+/* The swipe page (ui/phone/swipe.tsx). It is as tall as the room under the video and cuts the card off at its edge, so
+   a card on its way out never covers the video. */
+.phone[data-page="swipe"] .stack-body {
+  display: grid;
+  padding-block: 0;
+  overflow: hidden;
+}
+.phone[data-page="swipe"] .ph-news:empty {
+  display: none;
+}
+.ph-swipe {
+  min-height: 0;
+  touch-action: pan-x; /* up and down are ours */
+}
+.ph-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  height: 100%;
+  translate: 0 var(--pull, 0px);
+  transition: translate 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ph-swipe[data-held] .ph-card {
+  transition: none;
+}
+/* Not .ph-now: by that name ui/phone/sheet.ts knows Home, and it would drag the video along with a swipe. */
+.ph-one {
+  display: grid;
+  gap: 4px;
+}
+.ph-after {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+}
+.ph-after span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.phone:not([data-still]) .ph-card[data-way] {
+  animation: ph-swipe-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ph-card[data-way="next"] {
+  --from: 60%;
+}
+.ph-card[data-way="prev"] {
+  --from: -60%;
+}
+@keyframes ph-swipe-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--from);
+  }
 }
 
 /* A press answers at once, with more shine and a little smaller, and springs back. */

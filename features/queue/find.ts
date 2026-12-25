@@ -21,4 +21,8 @@ export const MIN_SHOWN = 400;
 /** How much longer to keep an answer back after `ms`, so that a loader that has appeared does not just flash. */
 export const holdFor = (ms: number) => (ms <= SHOW_AFTER ? 0 : Math.max(0, SHOW_AFTER + MIN_SHOWN - ms));
 
+/** Names what the results are for: the field may already say something else. */
+export const headingOf = (kind: "search" | "playlist" | "video", query: string) =>
+  kind === "search" ? `On YouTube: “${query}”` : "From your link";
+
 export const foundText = (n: number) => (n === 0 ? "" : `${n} ${n === 1 ? "song" : "songs"} found.`);

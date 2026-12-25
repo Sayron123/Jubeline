@@ -322,7 +322,7 @@ a.tool:hover,
   border-radius: 11px;
 }
 .update-note p {
-  flex: 1 1 160px;
+  flex: 1 1 120px;
   margin: 0;
 }
 .update-note progress {
@@ -331,6 +331,24 @@ a.tool:hover,
 .update-ask {
   display: grid;
   gap: 12px;
+}
+.update-note details {
+  flex: 1 1 100%;
+}
+.update-news {
+  display: grid;
+  gap: 6px;
+  max-height: min(42vh, 340px);
+  margin: 0;
+  padding-left: 18px;
+  overflow-y: auto;
+}
+details > .update-news {
+  max-height: min(24vh, 160px);
+  margin-top: 8px;
+}
+.update-ask h4 {
+  margin: 0;
 }
 .update-ask p {
   margin: 0;
@@ -862,23 +880,90 @@ html:has(.cut) .dlg::backdrop {
   color: var(--muted);
   font-size: 12px;
 }
+.folder img {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: -1px 0 -1px -4px;
+  border-radius: 7px;
+  object-fit: cover;
+}
 .folder-head {
   display: flex;
   align-items: center;
   gap: 4px;
 }
+/* A playlist's own picture, or the place for one. */
+.pl-cover {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: 6px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--muted);
+}
+button.pl-cover:hover {
+  color: var(--text);
+}
+.pl-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pl-cover-now {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pl-cover-now .pl-cover {
+  width: 72px;
+  height: 72px;
+  margin: 0;
+  border-radius: 14px;
+}
+.pl-cover-now .hint {
+  margin: 0;
+}
 .folder-head h3 {
   margin: 0;
   font-size: 16px;
 }
-.folder-head small {
-  margin: 0 auto 0 6px;
+.folder-name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+/* A phone has no room for both side by side. */
+.phone .folder-name {
+  display: grid;
+  gap: 0;
+}
+.phone .folder-name h3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .modal {
   width: min(380px, calc(100vw - 32px));
   max-height: min(480px, calc(100dvh - 32px));
   padding: 0;
   overflow: auto;
+}
+/* Room for the list of what is new and the buttons. */
+.modal:has(.update-ask) {
+  max-height: min(600px, calc(100dvh - 32px));
 }
 .modal-body {
   display: grid;
@@ -899,6 +984,12 @@ html:has(.cut) .dlg::backdrop {
 }
 .modal .modal-sub {
   margin: -8px 0 0;
+}
+.modal .notice[role="alert"] {
+  position: static;
+  margin: 0;
+  background: var(--panel);
+  box-shadow: none;
 }
 @media (max-width: 390px) {
   .buddy {
@@ -959,6 +1050,13 @@ html:has(.cut) .dlg::backdrop {
   text-align: center;
   min-height: 0;
   max-height: none;
+}
+/* "Show mascot" is off: the greeting stands alone, so it is centered and larger. */
+.chat.empty .chat-log:first-child {
+  margin-top: auto;
+}
+.chat.empty .chat-log:first-child .bubble {
+  font-size: 16px;
 }
 .chat.empty .chat-log .bubble {
   max-width: 100%;
@@ -1394,6 +1492,19 @@ html:has(.cut) .dlg::backdrop {
 }
 .seek-results:empty {
   display: none;
+}
+.mine {
+  display: grid;
+  gap: 6px;
+}
+.mine h3,
+.mine-next {
+  margin: 6px 0 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.seek-results > .hint {
+  margin: 0;
 }
 .finder .seek-results {
   gap: 8px;

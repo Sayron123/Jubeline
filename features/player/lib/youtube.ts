@@ -83,8 +83,8 @@ export function parseVideos(json: { items?: { id?: string; snippet?: Snippet; st
   return out;
 }
 
-export async function ytFetch<T>(path: string, params: Record<string, string>, own?: string | null): Promise<T> {
-  const key = own ?? process.env.YOUTUBE_API_KEY;
+export async function ytFetch<T>(path: string, params: Record<string, string>): Promise<T> {
+  const key = process.env.YOUTUBE_API_KEY;
   if (!key) throw new YouTubeError("YOUTUBE_API_KEY is not set", 503);
   const url = new URL(`${API}/${path}`);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);

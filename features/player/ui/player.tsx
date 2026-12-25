@@ -14,13 +14,16 @@ import {
   unique,
 } from "@/features/puff/actions";
 import { addHistory, isLiked, setLike } from "@/features/plist/merge";
+import { aboutMine, library } from "@/features/puff/mine";
 import type { PuffAction, PuffContext } from "@/features/puff/types";
 import { buildState, type RemoteCmd } from "@/features/remote/protocol";
-import { move, nextIndex, prevIndex, removeAt, soonIndex } from "@/features/queue/queue";
+import { move, nextIndex, prevIndex, removeAt, skipIndex, soonIndex } from "@/features/queue/queue";
 import { PhoneSong, PhoneSortable, Songs } from "@/features/queue/phone-row";
 import { SongActs, TrackRow, type SongActions } from "@/features/queue/row";
+import { headingOf } from "@/features/queue/find";
+import { MineFirst } from "@/features/queue/mine-list";
 import { Finder, SearchForm, Seeking, useSearch } from "@/features/queue/search";
-import { EMPTY, load, save } from "@/features/player/lib/storage";
+import { EMPTY, forget, load, save } from "@/features/player/lib/storage";
 import type { HistoryItem, Like, Plist, RepeatMode, Track } from "@/shared/lib/types";
 import { useAuth } from "@/features/auth/auth";
 import { AskPc } from "@/features/remote/control";
@@ -32,9 +35,9 @@ import type { MascotState } from "@/features/mas/prefs";
 import { away, useAway } from "../hooks/away";
 import { heardPlayer, inSight, useFloat } from "../hooks/float";
 import { full, useFull } from "../hooks/full";
+import { useJump } from "../hooks/jump";
 import { useRoom } from "../hooks/room";
-import { useSmallVideo } from "../hooks/size";
-import { offersSmall } from "../lib/size";
+import { useSide } from "../hooks/side";
 import { useSheet } from "./phone/sheet";
 import { Grip } from "./phone/grip";
 import { useBar } from "./phone/tuck";
@@ -90,7 +93,7 @@ import "@/styles/phone.css";
 import "@/styles/web.css";
 import "@/styles/mini.css";
 import "@/styles/full.css";
-import "@/styles/size.css";
+import "@/styles/like.css";
 import "@/styles/float.css";
 import { Link } from "@/shared/nav";
 import AccountPanel from "@/features/auth/account";
@@ -98,11 +101,12 @@ import InstallButton from "@/features/install/btn";
 import Mascot from "@/features/mas/mas";
 import MiniPlayer, { useMiniWindow } from "./mini";
 import { BottomBar, MiniBar, titleOf, TopBar } from "./phone/bars";
+import SwipePage from "./phone/swipe";
 import PhoneLibrary, { Chips, type Opened } from "./phone/library";
 import { back, BackPages, BackStep } from "./back";
 import { FullBar, FullButton } from "./full";
+import LikeButton from "./like";
 import Seek from "./seek";
-import { SizeButton } from "./size";
 import Tool from "./tool";
 import { NowPanel, PlayBar, Sidebar } from "./web";
 import PuffChat from "@/features/puff/chat";
@@ -154,9 +158,9 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const { cfg } = useCfg();
   const native = useDesktop();
   const phone = usePhone();
-  const littleVideo = useSmallVideo();
   // The three layouts: the phone's, the desktop app's window, and the website's page on a PC or tablet.
   const web = !phone && !native;
+  const side = useSide();
   const { maximized, mini: shrunk } = useWindowState();
   const [started, setStarted] = useState(false);
   const prevVol = useRef(80);
@@ -173,6 +177,8 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const pickUp = useRef<Resume | null>(null);
   // The queue ran out and the player was taken away. Previous then starts the last song again.
   const over = useRef(false);
+  /** The songs that could not be played, by id, since one last did. */
+  const failed = useRef(new Set<string>());
   // A song was asked to play and has not yet played or paused. With the player's state it says whether music
   // counts as playing for the desktop app's hidden-window rule (features/player/lib/away.ts).
   const loading = useRef(false);
@@ -321,24 +327,39 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   }, [clock]);
 
   const goNext = useCallback(
-    (auto = false) => {
+    (auto = false, skip = false) => {
       const { queue: q, current: c, shuffle: sh, repeat: rp } = live.current;
-      const loop = auto && rp === "one";
+      const loop = auto && !skip && rp === "one";
+      const at = { length: q.length, index: c, shuffle: sh };
       const n =
         (sh && !loop ? soonIndex(soon.current, q) : null) ??
-        nextIndex({ length: q.length, index: c, shuffle: sh, repeat: auto ? rp : rp === "one" ? "all" : rp });
+        (skip
+          ? skipIndex({ ...at, repeat: rp, failed: (i) => failed.current.has(q[i].id) })
+          : nextIndex({ ...at, repeat: auto ? rp : rp === "one" ? "all" : rp }));
       if (n === null) {
+        failed.current.clear();
         // The last song ended. Removing the player, not covering it, also removes YouTube's end screen.
         if (auto) {
           unload();
           over.current = true;
         }
-        return;
+        return false;
       }
       playIndex(n);
+      return true;
     },
     [playIndex, unload],
   );
+
+  /** Goes to the song before, however long this one has played. False if there is none. */
+  const goBack = useCallback(() => {
+    const { queue: q, current: c } = live.current;
+    const r = prevIndex(history.current, q.length, c);
+    if (!r) return false;
+    history.current = r.history;
+    playIndex(r.index, undefined, false);
+    return true;
+  }, [playIndex]);
 
   const goPrev = useCallback(() => {
     const p = playerRef.current;
@@ -352,11 +373,8 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       playIndex(c, undefined, false);
       return;
     }
-    const r = prevIndex(history.current, q.length, c);
-    if (!r) return;
-    history.current = r.history;
-    playIndex(r.index, undefined, false);
-  }, [playIndex]);
+    goBack();
+  }, [playIndex, goBack]);
 
   useEffect(() => {
     if (!started) return;
@@ -403,6 +421,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               if (e.data !== YT_STATE.BUFFERING && e.data !== YT_STATE.UNSTARTED) loading.current = false;
               if (e.data === YT_STATE.PLAYING) {
                 setPlaying(true);
+                failed.current.clear();
                 const t = pendingLog.current;
                 if (t) {
                   pendingLog.current = null;
@@ -423,7 +442,8 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 return;
               }
               const t = live.current.queue[live.current.current];
-              goNext(true);
+              if (t) failed.current.add(t.id);
+              goNext(true, true);
               setNotice(`Skipped "${t?.title ?? "a video"}": it can't be played here.`);
             },
           },
@@ -576,12 +596,12 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     go(to);
   };
 
-  const playAll = (tracks: Track[]) => {
+  const playAll = (tracks: Track[], to: View = phone ? "home" : "queue") => {
     const list = unique(tracks);
     if (list.length === 0) return;
     setQ(list);
     playIndex(0, list);
-    go(phone ? "home" : "queue");
+    go(to);
   };
 
   const dropFromQueue = (i: number) => {
@@ -710,6 +730,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       setLikes(m.likes);
       setPlays(m.history);
     },
+    update: setPlaylists,
   });
 
   useFresh(hydrated ? { queue: q, playlists: allPlaylists, likes, history: plays } : null, (known) => {
@@ -735,7 +756,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       setLikes([]);
       setPlays([]);
       try {
-        localStorage.removeItem("jubeline:v1:" + id);
+        if (id) forget(id);
       } catch {}
     } else {
       setNotice("Signed out. Some changes could not upload yet, so they stayed on this device.");
@@ -841,6 +862,16 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     // On a phone the keyboard would cover half the chat before anything is read.
     if (!phone) requestAnimationFrame(() => stack.current?.querySelector<HTMLInputElement>(".chat input")?.focus());
   };
+  useJump((to) => {
+    // Without Puff there is nothing to ask, so the app just opens as it was.
+    if (to === "puff" && !cfg.puff) return;
+    void full.leave();
+    setPrefs(false);
+    setInfo(null);
+    setSaving(null);
+    if (to === "puff") openChat();
+    else open(to);
+  });
   useShortcuts(cfg.keys, {
     play: togglePlay,
     next,
@@ -864,9 +895,6 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             ? plays.length
             : null;
   const liked = !!track && isLiked(likes, track.id);
-
-  // Whether the video can be made small here (lib/size.ts).
-  const sizable = offersSmall({ video: started, mini: shrunk });
 
   const looksTools = looks && (
     <>
@@ -908,16 +936,10 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
         {track && (
           <>
             <Tool name="Share: copy YouTube link" icon={Share2} onClick={() => void share(track)} />
-            <Tool
-              name={liked ? "Unlike" : "Like"}
-              icon={ThumbsUp}
-              className="like"
-              aria-pressed={liked}
-              onClick={() => toggleLike(track)}
-            />
+            <LikeButton liked={liked} onToggle={() => toggleLike(track)} />
+            {tab === "swipe" && <Tool name="Add to playlist" icon={ListPlus} onClick={() => setSaving([track])} />}
           </>
         )}
-        <SizeButton offered={sizable} />
         <FullButton video={started} />
       </div>
     </div>
@@ -1003,6 +1025,9 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       </TrackRow>
     );
   const parts = partsOf(view, started, !!track);
+  const following = nextIndex({ length: q.length, index: cur, shuffle: false, repeat: rep === "one" ? "all" : rep });
+  /** The line under a song on the swipe page. */
+  const after = shf ? "Swipe up for a random song" : following === null ? "This is the last song" : `Next: ${q[following].title}`;
   // The phone's page with tiles. It is the library as a whole, or only the playlists.
   const isShelf = phone && (view === "library" || view === "playlists");
   const ask = <AskPc me={auth.usr?.id} pcs={pcs} playing={playing} />;
@@ -1042,8 +1067,9 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     <main
       ref={shaped ? shapeTo : phone ? room.fit : web ? room.watch : undefined}
       data-page={phone ? pageOf(view) : undefined}
-      data-video={sizable && littleVideo ? "small" : undefined}
       data-still={(phone && still) || undefined}
+      data-side={web ? (side.open ? "open" : "closed") : undefined}
+      data-stack={(web && side.stacked) || undefined}
       className={"desk" + (phone ? " phone" : "") + (web ? " web" : "") + (native ? " native" : "") + (cut ? " cut" : "") + (lift ? " lift" : "")}
     >
       <div
@@ -1074,9 +1100,10 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             mini.win.document.body,
           )}
         {phone ? (
-          <TopBar view={view} video={started} sizable={sizable} onGo={open} gear={gear} settings={prefs} onSettings={() => setPrefs(!prefs)} />
+          <TopBar view={view} video={started} onGo={open} gear={gear} settings={prefs} onSettings={() => setPrefs(!prefs)} />
         ) : web ? (
           <Sidebar
+            open={side.open}
             tabs={tabs.filter(([id]) => id !== "puff" && id !== "account")}
             at={prefs ? "settings" : tabOf(view)}
             onGo={open}
@@ -1131,8 +1158,6 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 <img src="/mascots/chill.webp" alt="" />
               </div>
             )}
-            {/* The song's cover beside the small video, never over it. Only styles/size.css shows it. */}
-            {started && track && <img className="art" src={track.thumb} alt="" />}
             {native && now}
             {full.can() && (
               <FullBar
@@ -1148,6 +1173,19 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               />
             )}
           </section>
+          {web && (
+            <NowPanel
+              queue={q}
+              cur={cur}
+              shuffle={shf}
+              ready={ready}
+              onStart={playIndex}
+              onQueue={() => open("queue")}
+              list={started && (asPage || tab !== "queue")}
+            >
+              {nowTitle}
+            </NowPanel>
+          )}
           <section className="stack" ref={stack} aria-label={phone ? titleOf(view) : asPage ? "Settings" : web ? title : "Library"} hidden={small}>
             {web && (
               <div className="web-news">
@@ -1169,6 +1207,8 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 ))}
               </nav>
             )}
+            {/* Above the part that scrolls, so they stay in place. */}
+            {phone && pageOf(view) === "library" && !(opened.open && isShelf) && <Chips view={view} onGo={open} />}
             <div ref={phone ? sheet.fit : undefined} className={tab === "puff" ? "stack-body flush" : "stack-body"} tabIndex={native ? undefined : -1} hidden={asPage}>
               {/* Hidden by styles/phone.css where there is one position only. */}
               {phone && tab === "home" && <Grip sheet={sheet} />}
@@ -1178,13 +1218,15 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 {!web && news}
               </div>
               {tab === "home" && <section className="ph-now" aria-label="Player">{now}</section>}
-              {phone && pageOf(view) === "library" && !(opened.open && isShelf) && <Chips view={view} onGo={open} />}
               {/* The other pages of a phone have their name in the top bar. */}
               {phone && count !== null && !isShelf && heading}
 
               <div className="chat-wrap" hidden={tab !== "puff"}>
                 <PuffChat
                   getContext={puffContext}
+                  getLibrary={(msg) =>
+                    !msg || aboutMine(msg, playlists.map((p) => p.name)) ? library(msg, likes, plays, playlists) : undefined
+                  }
                   onActions={runActions}
                   mood={mood}
                   onState={setChatState}
@@ -1254,6 +1296,11 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                         <button type="button" className="btn" onClick={() => addToQueue(likedTracks)}>
                           Add all to queue
                         </button>
+                        {phone && (
+                          <button type="button" className="btn" onClick={() => playAll(likedTracks, "swipe")} disabled={!ready}>
+                            Swipe
+                          </button>
+                        )}
                       </div>
                       <Songs items={likedTracks}>
                         {(t) => (
@@ -1315,6 +1362,14 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                       <Seeking label={seeking} />
                     ) : (
                       <div className="seek-results">
+                        <MineFirst
+                          query={find.query}
+                          likes={likes}
+                          playlists={allPlaylists}
+                          history={plays}
+                          row={song}
+                          next={found?.tracks.length ? headingOf(found.kind, found.query) : undefined}
+                        />
                         {!found && (
                           <div className="discovery">
                             <p>Paste a video or playlist link to add music without using a search.</p>
@@ -1364,6 +1419,15 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                           <button
                             type="button"
                             className="btn solid"
+                            onClick={() => playNow(t)}
+                            disabled={!ready}
+                            aria-label={`Start ${t.title}`}
+                          >
+                            Start
+                          </button>
+                          <button
+                            type="button"
+                            className="btn"
                             onClick={() => addToQueue([t])}
                             aria-label={`Add to queue: ${t.title}`}
                           >
@@ -1395,6 +1459,19 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                         <button type="button" className="btn" onClick={() => setSaving(q)}>
                           Save as playlist
                         </button>
+                        {phone && (
+                          <button
+                            type="button"
+                            className="btn"
+                            onClick={() => {
+                              if (!playing) resume();
+                              open("swipe");
+                            }}
+                            disabled={!ready}
+                          >
+                            Swipe
+                          </button>
+                        )}
                       </div>
                       {phone ? (
                         <PhoneSortable
@@ -1465,6 +1542,17 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 </div>
               )}
 
+              {phone && tab === "swipe" &&
+                (track ? (
+                  <SwipePage id={track.id} after={after} onGo={(way) => (way === "next" ? goNext() : goBack())}>
+                    {nowTitle}
+                    {seek}
+                    {transport}
+                  </SwipePage>
+                ) : (
+                  <p className="hint">The queue is empty. Open your liked songs in the Library and press Swipe.</p>
+                ))}
+
               {isShelf && (
                 <PhoneLibrary
                   view={view === "library" ? "library" : "playlists"}
@@ -1526,14 +1614,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             )}
           </section>
         </div>
-        {web && (
-          <>
-            <NowPanel queue={q} cur={cur} shuffle={shf} ready={ready} onStart={playIndex} onQueue={() => open("queue")}>
-              {nowTitle}
-            </NowPanel>
-            <PlayBar track={track} transport={transport} seek={seek} level={level} mini={miniButton} />
-          </>
-        )}
+        {web && <PlayBar track={track} transport={transport} seek={seek} level={level} mini={miniButton} />}
         {phone && track && parts.mini && (
           <MiniBar
             bar={bar}

@@ -1,6 +1,6 @@
-/** The website's layout on a PC (styles/web.css): a sidebar, the chosen view, the video with its song, and one player bar. */
+/** The website's layout on a PC (styles/web.css): a sidebar, the video with its song, the chosen view, and one player bar. */
 import type { ReactNode, Ref } from "react";
-import { MessageCircle, Settings, UserRound, type LucideIcon } from "lucide-react";
+import { MessageCircle, PanelLeftClose, PanelLeftOpen, Settings, UserRound, type LucideIcon } from "lucide-react";
 import { MascotArt } from "@/features/mas/mas";
 import { mascotWidth, type MascotState } from "@/features/mas/prefs";
 import { useCfg } from "@/features/settings/provider";
@@ -8,6 +8,7 @@ import { Link } from "@/shared/nav";
 import type { Track } from "@/shared/lib/types";
 import { Icn } from "@/shared/ui";
 import Brand from "@/shared/ui/brand";
+import { toggleSide } from "../hooks/side";
 import type { Tab } from "../lib/phone";
 
 type ItemProps = {
@@ -16,14 +17,15 @@ type ItemProps = {
   label?: string;
   icon: ReactNode;
   on: boolean;
+  /** The sidebar is open, so the name is in sight. If not, it is the tooltip. */
+  open: boolean;
   onClick: () => void;
   ref?: Ref<HTMLButtonElement>;
 };
 
-/** An icon with its name. In a narrow window only the icon shows, and the name is the tooltip. */
-function Item({ name, label, icon, on, onClick, ref }: ItemProps) {
+function Item({ name, label, icon, on, open, onClick, ref }: ItemProps) {
   return (
-    <button ref={ref} type="button" className="side-item" title={label ?? name} aria-label={label} aria-current={on ? "page" : undefined} onClick={onClick}>
+    <button ref={ref} type="button" className="side-item" title={open ? undefined : (label ?? name)} aria-label={label} aria-current={on ? "page" : undefined} onClick={onClick}>
       <i>{icon}</i>
       <span>{name}</span>
     </button>
@@ -31,6 +33,8 @@ function Item({ name, label, icon, on, onClick, ref }: ItemProps) {
 }
 
 type SideProps = {
+  /** Names beside the icons, or icons only. */
+  open: boolean;
   /** The library's views, from the player's own list. */
   tabs: [Tab, string, LucideIcon][];
   /** The view on screen, or "settings" while Settings is open in its place. */
@@ -46,18 +50,25 @@ type SideProps = {
   links: ReactNode;
 };
 
-export function Sidebar({ tabs, at, onGo, onChat, onSettings, gear, mood, calm, links }: SideProps) {
+export function Sidebar({ open, tabs, at, onGo, onChat, onSettings, gear, mood, calm, links }: SideProps) {
   const {
     cfg: { puff, mas },
   } = useCfg();
+  const press = open ? "Close sidebar" : "Open sidebar";
   return (
-    <header className="side-bar">
+    <header className="side-bar" id="side-bar">
       <Link href="/" className="side-logo" aria-label="Jubeline home" title="Jubeline home">
         <Brand />
       </Link>
+      <button type="button" className="side-item side-go" title={open ? undefined : press} aria-expanded={open} aria-controls="side-bar" onClick={toggleSide}>
+        <i>
+          <Icn icon={open ? PanelLeftClose : PanelLeftOpen} size={20} />
+        </i>
+        <span>{press}</span>
+      </button>
       <nav aria-label="Main">
         {tabs.map(([id, name, icon]) => (
-          <Item key={id} name={name} icon={<Icn icon={icon} size={20} />} on={at === id} onClick={() => onGo(id)} />
+          <Item key={id} name={name} icon={<Icn icon={icon} size={20} />} on={at === id} open={open} onClick={() => onGo(id)} />
         ))}
         {puff && (
           <Item
@@ -73,13 +84,14 @@ export function Sidebar({ tabs, at, onGo, onChat, onSettings, gear, mood, calm, 
               )
             }
             on={at === "puff"}
+            open={open}
             onClick={onChat}
           />
         )}
       </nav>
       <nav className="side-end" aria-label="Account and settings">
-        <Item name="Account" icon={<Icn icon={UserRound} size={20} />} on={at === "account"} onClick={() => onGo("account")} />
-        <Item ref={gear} name="Settings" icon={<Icn icon={Settings} size={20} />} on={at === "settings"} onClick={onSettings} />
+        <Item name="Account" icon={<Icn icon={UserRound} size={20} />} on={at === "account"} open={open} onClick={() => onGo("account")} />
+        <Item ref={gear} name="Settings" icon={<Icn icon={Settings} size={20} />} on={at === "settings"} open={open} onClick={onSettings} />
         <div className="side-links">{links}</div>
       </nav>
     </header>
@@ -98,12 +110,14 @@ type SongProps = {
   ready: boolean;
   onStart: (index: number) => void;
   onQueue: () => void;
+  /** Whether to list what follows. Not beside the Queue view, which has the same songs, nor without a video. */
+  list: boolean;
 };
 
 /** What plays now, under the video, and what follows it in the queue. */
-export function NowPanel({ children, queue, cur, shuffle, ready, onStart, onQueue }: SongProps) {
+export function NowPanel({ children, queue, cur, shuffle, ready, onStart, onQueue, list }: SongProps) {
   const from = cur + 1;
-  const soon = queue.slice(from, from + SOON);
+  const soon = list ? queue.slice(from, from + SOON) : [];
   return (
     <aside className="now-panel" aria-label="Now playing">
       {children}

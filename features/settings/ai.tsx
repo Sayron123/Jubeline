@@ -14,7 +14,7 @@ import { safeUrl } from "./safe";
 import { Voice } from "./voice";
 
 const NATURAL_VOICE_KEY: Kind = "gemini";
-const KEY_NAMES: Record<Kind, string> = { gemini: "Gemini", youtube: "YouTube", ai: "AI", anthropic: "Anthropic" };
+const KEY_NAMES: Record<Kind, string> = { gemini: "Gemini", ai: "AI", anthropic: "Anthropic" };
 
 /** @param stored - whether this device has a key, undefined while checking, null when storage can't be read */
 function ApiKey({ kind, stored, onStored }: { kind: Kind; stored: Found; onStored: (stored: boolean) => void }) {
@@ -75,31 +75,6 @@ function ApiKey({ kind, stored, onStored }: { kind: Kind; stored: Found; onStore
       </div>
       {msg && <small role="status">{msg}</small>}
     </form>
-  );
-}
-
-/** The same steps as content/docs/keys.md, next to the field they are for. */
-function YouTubeGuide() {
-  const site = (path: string, text: string) => (
-    <a href={"https://console.cloud.google.com/" + path} target="_blank" rel="noopener">
-      {text}
-    </a>
-  );
-  return (
-    <details className="pref-guide">
-      <summary>How to get a YouTube key</summary>
-      <ol>
-        <li>Open {site("projectcreate", "Google Cloud")}, sign in and create a project.</li>
-        <li>Open {site("apis/library/youtube.googleapis.com", "YouTube Data API v3")} and select Enable.</li>
-        <li>Open {site("apis/credentials", "Credentials")}, then select Create credentials and API key.</li>
-        <li>Restrict the key to YouTube Data API v3, so it can’t be used for anything else.</li>
-        <li>Copy the key, paste it below and select Save YouTube key.</li>
-      </ol>
-      <small>
-        By default, Google gives your project 100 searches a day, plus 10,000 units for playlist and video links. A video
-        link uses 1 unit and a playlist uses up to 4.
-      </small>
-    </details>
   );
 }
 
@@ -304,8 +279,8 @@ export default function Ai() {
   const why = useId();
   /** Keys saved on this device. */
   const [own, setOwn] = useState<Partial<Record<Kind, Found>>>({});
-  /** Keys the server has. Undefined while checking, null when the server didn't say. */
-  const [built, setBuilt] = useState<{ youtube: boolean; gemini: boolean } | null>();
+  /** Whether the server has a Gemini key. */
+  const [built, setBuilt] = useState<Found>();
 
   /** Browsers load their voices late, so this keeps the list current while the tab is open. */
   const watchVoices = useCallback(() => {
@@ -321,9 +296,9 @@ export default function Ai() {
     let live = true;
     api("/api/health", { signal: AbortSignal.timeout(8000) })
       .then((res) => res.json())
-      .then(({ keys }) => (typeof keys?.youtube === "boolean" && typeof keys.gemini === "boolean" ? keys : null))
+      .then(({ keys }) => (typeof keys?.gemini === "boolean" ? keys.gemini : null))
       .catch(() => null)
-      .then((keys) => live && setBuilt(keys));
+      .then((has) => live && setBuilt(has));
     return () => {
       live = false;
     };
@@ -332,7 +307,7 @@ export default function Ai() {
   /** Runs again when the provider changes. Reads only the keys in use, as a desktop system may ask before each one. */
   const checkDevice = useCallback(() => {
     let live = true;
-    for (const kind of new Set<Kind>(["youtube", NATURAL_VOICE_KEY, aiKey]))
+    for (const kind of new Set<Kind>([NATURAL_VOICE_KEY, aiKey]))
       readKey(kind).then(
         (key) => live && setOwn((prev) => ({ ...prev, [kind]: !!key })),
         () => live && setOwn((prev) => ({ ...prev, [kind]: null })),
@@ -371,31 +346,23 @@ export default function Ai() {
       </small>
       <div className="pref-field">
         <span>
-          YouTube<small>Search and playlists</small>
-        </span>
-        <Chip>{keyStatus(own.youtube, built && built.youtube)}</Chip>
-      </div>
-      <div className="pref-field">
-        <span>
           {aiName}
           <small>Puff’s AI replies</small>
         </span>
         <Chip>
-          {cfg.puff && cfg.ai ? keyStatus(own[aiKey], provider === "gemini" ? built && built.gemini : false) : "AI replies off"}
+          {cfg.puff && cfg.ai ? keyStatus(own[aiKey], provider === "gemini" ? built : false) : "AI replies off"}
         </Chip>
       </div>
       <details className="pref-more">
         <summary>Use your own keys (optional)</summary>
-        <p className="pref-lead">Your own key uses your quota with the provider, so Jubeline’s shared daily limits don’t apply.</p>
+        <p className="pref-lead">Your own key uses your quota with the provider, so Jubeline’s daily AI limits don’t apply. Song searches still use Jubeline’s daily limit.</p>
         <small>
           Keys stay in {desktop() ? "the operating system’s secure store" : "this browser’s local storage"} and need
           HTTPS. Remove them before you share this device.{" "}
           <Link href="/docs/keys" target="_blank" rel="noopener">
-            Help with all API keys
+            Help with AI keys
           </Link>
         </small>
-        <YouTubeGuide />
-        <ApiKey kind="youtube" stored={own.youtube} onStored={keep("youtube")} />
         <Choice
           name="AI provider"
           value={provider}

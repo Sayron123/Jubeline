@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { foundText, holdFor, MIN_SHOWN, plan, SHOW_AFTER } from "./find.ts";
+import { foundText, headingOf, holdFor, MIN_SHOWN, plan, SHOW_AFTER } from "./find.ts";
 
 test("text is searched for, a link is opened", () => {
   assert.deepEqual(plan("Galway girl"), { url: "/api/search?q=Galway%20girl", kind: "search", label: "Searching for “Galway girl”…" });
@@ -27,4 +27,9 @@ test("says how many songs were found; none is left to the notice", () => {
   assert.equal(foundText(0), "");
   assert.equal(foundText(1), "1 song found.");
   assert.equal(foundText(20), "20 songs found.");
+});
+
+test("the results say which search they belong to, and a link is not written out", () => {
+  assert.equal(headingOf("search", "Galway girl"), "On YouTube: “Galway girl”");
+  assert.equal(headingOf("playlist", "https://youtube.com/playlist?list=x"), "From your link");
 });

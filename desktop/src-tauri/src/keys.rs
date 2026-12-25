@@ -5,7 +5,8 @@ use crate::site::SITE;
 const FAIL: &str = "Key store unavailable";
 
 /// The key store entry for a kind of key. It is named after the hosted site so that keys saved by
-/// versions that loaded the site still work. Only bundled content can call these commands.
+/// versions that loaded the site still work. "youtube" is here only so that an old key can be deleted.
+/// Only bundled content can call these commands.
 fn service(kind: &str) -> Result<String, &'static str> {
     if !matches!(kind, "youtube" | "gemini" | "ai" | "anthropic") {
         return Err("Invalid key type");
@@ -45,7 +46,7 @@ pub fn write_key(kind: String, key: String) -> Result<(), &'static str> {
             Err(_) => Err(FAIL),
         };
     }
-    if !valid_key(&key) {
+    if kind == "youtube" || !valid_key(&key) {
         return Err("Invalid key format");
     }
     #[cfg(windows)]

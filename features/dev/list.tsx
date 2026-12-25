@@ -107,9 +107,14 @@ export default function Devices({ auth, leave, busy }: SessionActions) {
           </div>
         </>
       ) : (
-        <p>
-          <Link href="/login">Sign in</Link> to see the phones, computers and browsers that use your account.
-        </p>
+        <>
+          <p>Sign in to see the phones, computers and browsers that use your account.</p>
+          <div>
+            <Link className="btn solid" href="/login">
+              Sign in
+            </Link>
+          </div>
+        </>
       )}
       {desktop() && <Folder />}
     </>

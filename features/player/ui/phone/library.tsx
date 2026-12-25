@@ -1,13 +1,17 @@
-import { useState, type FormEvent } from "react";
-import { ChevronDown, History, LayoutGrid, List, ListMusic, Music, Plus, Search, ThumbsUp, X, type LucideIcon } from "lucide-react";
+import { useRef, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
+import { History, LayoutGrid, List, ListMusic, Music, Plus, Search, ThumbsUp, X, type LucideIcon } from "lucide-react";
 import { makeList, songs } from "@/features/plist/folder";
 import { OpenList, type ListActions } from "@/features/plist/lists";
 import Modal from "@/features/plist/modal";
 import type { Plist } from "@/shared/lib/types";
+import { useReducedMotion } from "@/shared/hooks/motion";
 import { Btn, Icn, Inp } from "@/shared/ui";
+import { Pick } from "@/shared/ui/pick";
 import { readShelf, shelve, SORTS, type Shelf, type View } from "../../lib/phone";
 import { BackStep } from "../back";
 import Tool from "../tool";
+import { glide } from "./glide";
 
 const CHIPS = [
   ["playlists", "Playlists"],
@@ -66,6 +70,8 @@ export default function PhoneLibrary({ view, lists, counts, opened, onOpen, onGo
   const [shelf, setShelf] = useState(load);
   const [find, setFind] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
+  const tiles = useRef<HTMLUListElement>(null);
+  const still = useReducedMotion();
 
   const list = opened.open && lists.find((l) => l.id === opened.id);
   if (list) {
@@ -73,14 +79,17 @@ export default function PhoneLibrary({ view, lists, counts, opened, onOpen, onGo
     return (
       <div className="ph-enter">
         <BackStep onBack={close} />
-        <OpenList key={list.id} pl={list} back={close} {...rest} />
+        <OpenList key={list.id} pl={list} lists={lists} back={close} {...rest} />
       </div>
     );
   }
 
   function show(change: Partial<Shelf>) {
     const next = { ...shelf, ...change };
-    setShelf(next);
+    const play = still ? undefined : glide(tiles.current);
+    // Drawn at once, so the tiles' new places can be measured.
+    flushSync(() => setShelf(next));
+    play?.();
     try {
       localStorage.setItem(KEY, JSON.stringify(next));
     } catch {}
@@ -103,16 +112,7 @@ export default function PhoneLibrary({ view, lists, counts, opened, onOpen, onGo
   return (
     <>
       <div className={opened.id ? "ph-shelf ph-enter" : "ph-shelf"}>
-        <label className="ph-sort">
-          <select aria-label="Sort playlists" value={shelf.sort} onChange={(ev) => show({ sort: ev.target.value as Shelf["sort"] })}>
-            {SORTS.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-          <Icn icon={ChevronDown} size={16} />
-        </label>
+        <Pick className="ph-sort" label="Sort playlists" value={shelf.sort} options={[...SORTS]} onChange={(sort) => show({ sort })} />
         <Tool
           name={find === null ? "Find a playlist" : "Close the search"}
           icon={find === null ? Search : X}
@@ -129,7 +129,7 @@ export default function PhoneLibrary({ view, lists, counts, opened, onOpen, onGo
           <Inp type="search" autoFocus value={find} onChange={(ev) => setFind(ev.target.value)} placeholder="Playlist name" aria-label="Find a playlist" />
         </div>
       )}
-      <ul className={"ph-tiles" + (shelf.grid ? "" : " as-list") + (opened.id ? " ph-enter" : "")}>
+      <ul ref={tiles} className={"ph-tiles" + (shelf.grid ? "" : " as-list") + (opened.id ? " ph-enter" : "")}>
         {fixed && (
           <>
             <Tile look="liked" icon={ThumbsUp} name="Liked" note={songs(counts.likes)} onClick={() => onGo("likes")} />
@@ -141,7 +141,7 @@ export default function PhoneLibrary({ view, lists, counts, opened, onOpen, onGo
           <Tile
             key={l.id}
             icon={Music}
-            cover={l.tracks.find((t) => t.thumb)?.thumb}
+            cover={l.picture ?? l.tracks.find((t) => t.thumb)?.thumb}
             name={l.name}
             note={songs(l.tracks.length)}
             autoFocus={l.id === opened.id}

@@ -3,16 +3,16 @@ import assert from "node:assert/strict";
 import { personal } from "./personal.ts";
 
 test("personal keys are scoped to a single HTTPS request and provider", () => {
-  const headers = { "x-youtube-key": "test-placeholder" };
+  const headers = { "x-gemini-key": "test-placeholder" };
   const req = new Request("https://example.com", { headers });
-  assert.equal(personal(req, "youtube"), headers["x-youtube-key"]);
-  assert.equal(personal(req, "gemini"), null);
-  assert.equal(personal(new Request("http://localhost", { headers }), "youtube"), false);
+  assert.equal(personal(req, "gemini"), headers["x-gemini-key"]);
+  assert.equal(personal(new Request("https://example.com", { headers: { "x-youtube-key": "test-placeholder" } }), "gemini"), null);
+  assert.equal(personal(new Request("http://localhost", { headers }), "gemini"), false);
   assert.equal(
-    personal(new Request("http://server", { headers: { ...headers, "x-forwarded-proto": "https" } }), "youtube"),
-    headers["x-youtube-key"],
+    personal(new Request("http://server", { headers: { ...headers, "x-forwarded-proto": "https" } }), "gemini"),
+    headers["x-gemini-key"],
   );
-  assert.equal(personal(new Request("https://example.com", { headers: { "x-youtube-key": "!" } }), "youtube"), false);
+  assert.equal(personal(new Request("https://example.com", { headers: { "x-gemini-key": "!" } }), "gemini"), false);
 });
 
 test("a Gemini key with a dot is accepted, and one with a space or slash is not", () => {

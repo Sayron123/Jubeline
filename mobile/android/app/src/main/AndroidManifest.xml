@@ -24,13 +24,27 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+
             <!-- YouTube asks for a player of at least 200 by 200. From Android 11 on, the floating window (Floating.java)
-                 starts at this size and can't be made smaller. A little more, so rounding never takes it below. -->
+                 starts at this size and can't be made smaller. Android counts these dp at the phone's factory display
+                 size. With a larger one the page gets fewer pixels: 202dp was 193 on a Redmi Note 13 set 5% larger.
+                 240dp is enough up to 20% larger. -->
             <layout
-                android:minWidth="202dp"
-                android:minHeight="202dp" />
+                android:minWidth="240dp"
+                android:minHeight="240dp" />
 
         </activity>
+
+        <!-- The empty affinity gives it a task of its own, the only one that a shortcut then clears. -->
+        <activity
+            android:name=".JumpActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

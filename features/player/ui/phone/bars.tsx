@@ -7,11 +7,10 @@ import type { Track } from "@/shared/lib/types";
 import { Icn } from "@/shared/ui";
 import { pageOf, type Page, type View } from "../../lib/phone";
 import { FullButton } from "../full";
-import { SizeButton } from "../size";
 import Tool from "../tool";
 import type { Bar } from "./tuck";
 
-const TITLES: Record<Page, string> = { home: "Home", search: "Search", library: "Library", puff: "Puff", account: "Account" };
+const TITLES: Record<Page, string> = { home: "Home", search: "Search", library: "Library", swipe: "Swipe", puff: "Puff", account: "Account" };
 export const titleOf = (view: View) => TITLES[pageOf(view)];
 
 const here = (yes: boolean) => (yes ? ("page" as const) : undefined);
@@ -20,24 +19,18 @@ type TopProps = {
   view: View;
   /** There is a video on the page. */
   video: boolean;
-  /** The video can be made small (../../lib/size.ts). */
-  sizable: boolean;
   onGo: (view: View) => void;
   gear: Ref<HTMLButtonElement>;
   settings: boolean;
   onSettings: () => void;
 };
 
-/**
- * The title of the page, with History, Account and Settings beside it. Home has the video's buttons next to the song.
- * Small video is here only on a phone held sideways, the one place where it changes the other pages (styles/size.css).
- */
-export function TopBar({ view, video, sizable, onGo, gear, settings, onSettings }: TopProps) {
+/** The title of the page, with History, Account and Settings beside it. Home and the swipe page have Full screen next to the song. */
+export function TopBar({ view, video, onGo, gear, settings, onSettings }: TopProps) {
   return (
     <header className="ph-top">
       <h1>{titleOf(view)}</h1>
-      <SizeButton offered={sizable && view !== "home"} />
-      <FullButton video={video && view !== "home"} />
+      <FullButton video={video && view !== "home" && view !== "swipe"} />
       <Tool name="History" icon={History} aria-current={here(view === "history")} onClick={() => onGo("history")} />
       <Tool name="Account" icon={UserRound} aria-current={here(view === "account")} onClick={() => onGo("account")} />
       <Tool name="Settings" icon={Settings} ref={gear} aria-expanded={settings} onClick={onSettings} />
@@ -68,7 +61,8 @@ export function BottomBar({ view, onGo, onChat, mood, calm }: NavProps) {
   const {
     cfg: { puff, mas },
   } = useCfg();
-  const page = pageOf(view);
+  // The swipe page is opened from the library.
+  const page = view === "swipe" ? "library" : pageOf(view);
   const at = [...MAIN.map(([id]) => id), ...(puff ? ["puff"] : [])].indexOf(page);
   return (
     <nav className="ph-nav" aria-label="Main">

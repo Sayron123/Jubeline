@@ -7,6 +7,7 @@ import { TrackRow } from "@/features/queue/row";
 import { Finder } from "@/features/queue/search";
 import { usePhone } from "@/shared/hooks/phone";
 import type { Track, Plist } from "@/shared/lib/types";
+import Cover from "./cover";
 import { addSongs, addedNote, dropList, dropSong, editList, makeList, songs } from "./folder";
 import Modal from "./modal";
 
@@ -33,7 +34,7 @@ export default function Lists({ q, lists, save, ...rest }: Props) {
   const [at, setAt] = useState({ id: "", open: false });
 
   const pl = at.open && lists.find((l) => l.id === at.id);
-  if (pl) return <OpenList key={pl.id} pl={pl} back={() => setAt({ ...at, open: false })} {...rest} />;
+  if (pl) return <OpenList key={pl.id} pl={pl} lists={lists} back={() => setAt({ ...at, open: false })} {...rest} />;
 
   function open(id: string) {
     notify("");
@@ -68,7 +69,7 @@ export default function Lists({ q, lists, save, ...rest }: Props) {
           {lists.map((l) => (
             <li key={l.id}>
               <button type="button" className="folder" autoFocus={l.id === at.id} onClick={() => open(l.id)}>
-                <Icn icon={Folder} />
+                {l.picture ? <img src={l.picture} alt="" /> : <Icn icon={Folder} />}
                 <strong>{l.name}</strong>
                 <small>{songs(l.tracks.length)}</small>
                 <Icn icon={ChevronRight} size={16} />
@@ -89,7 +90,9 @@ export default function Lists({ q, lists, save, ...rest }: Props) {
   );
 }
 
-export function OpenList({ pl, back, ready, update, start, startOne, add, notify }: ListActions & { pl: Plist; back: () => void }) {
+type OpenProps = ListActions & { pl: Plist; lists: Plist[]; back: () => void };
+
+export function OpenList({ pl, lists, back, ready, update, start, startOne, add, notify }: OpenProps) {
   const [name, setName] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const phone = usePhone();
@@ -127,8 +130,11 @@ export function OpenList({ pl, back, ready, update, start, startOne, add, notify
           >
             <Icn icon={ChevronLeft} />
           </button>
-          <h3 title={pl.name}>{pl.name}</h3>
-          <small>{songs(pl.tracks.length)}</small>
+          <Cover pl={pl} lists={lists} update={update} notify={notify} />
+          <div className="folder-name">
+            <h3 title={pl.name}>{pl.name}</h3>
+            <small>{songs(pl.tracks.length)}</small>
+          </div>
           <button
             type="button"
             className="tool"

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The menu under Jubeline's icon on the home screen, the most useful first: a launcher may show only a few. They open
+     JumpActivity, never MainActivity: Android clears the task of whatever a shortcut here opens, and with it the song. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="search"
+        android:enabled="true"
+        android:icon="@drawable/jump_search"
+        android:shortcutShortLabel="@string/jump_search">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.sayron123.jubeline"
+            android:targetClass="com.sayron123.jubeline.JumpActivity">
+            <extra android:name="com.sayron123.jubeline.OPEN" android:value="search" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="likes"
+        android:enabled="true"
+        android:icon="@drawable/jump_likes"
+        android:shortcutShortLabel="@string/jump_likes">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.sayron123.jubeline"
+            android:targetClass="com.sayron123.jubeline.JumpActivity">
+            <extra android:name="com.sayron123.jubeline.OPEN" android:value="likes" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="queue"
+        android:enabled="true"
+        android:icon="@drawable/jump_queue"
+        android:shortcutShortLabel="@string/jump_queue">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.sayron123.jubeline"
+            android:targetClass="com.sayron123.jubeline.JumpActivity">
+            <extra android:name="com.sayron123.jubeline.OPEN" android:value="queue" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="puff"
+        android:enabled="true"
+        android:icon="@drawable/jump_puff"
+        android:shortcutShortLabel="@string/jump_puff">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.sayron123.jubeline"
+            android:targetClass="com.sayron123.jubeline.JumpActivity">
+            <extra android:name="com.sayron123.jubeline.OPEN" android:value="puff" />
+        </intent>
+    </shortcut>
+</shortcuts>

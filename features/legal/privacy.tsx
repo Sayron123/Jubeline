@@ -12,8 +12,8 @@ export default function PrivacyBody() {
 
       <h2>On this device</h2>
       <p>
-        Jubeline uses localStorage for the queue, current track, volume, shuffle, repeat, playlists, likes, history and
-        settings. Guests keep their library here. Signing in can merge guest library data with the account. Supabase
+        Jubeline uses localStorage for the queue, current track, volume, shuffle, repeat, playlists and their
+        pictures, likes, history and settings. Guests keep their library here. Signing in can merge guest library data with the account. Supabase
         also keeps sign-in session data in browser storage. If you sign out without uploading changes, a library cache can remain on this device under your account ID.
       </p>
       <p>
@@ -27,6 +27,11 @@ export default function PrivacyBody() {
         playlists, likes, recent history and preferences such as language, shortcuts, appearance and Puff’s tone.
         Device-specific choices such as your microphone, endpoint URLs and local model name stay in local settings. Song
         records include YouTube video IDs, titles, channel names and thumbnail references.
+      </p>
+      <p>
+        When you choose a picture for a playlist, your device makes a small square copy of it. Only this copy is saved
+        on the device and, with an account, synced through Supabase. The original file is not uploaded, and the copy
+        leaves out its name and hidden details such as the place a photo was taken.
       </p>
       <p>
         To manage access, Jubeline records session IDs, device names, platforms and last-seen times. Phone pairing uses
@@ -44,8 +49,9 @@ export default function PrivacyBody() {
       <h2>YouTube and search</h2>
       <p>
         Jubeline uses YouTube API Services. Search terms and video or playlist IDs pass through the server to YouTube as
-        needed. The server can cache queries and results in memory and Supabase. Shared search results have a 24-hour
-        cache lifetime and playlists have six hours.
+        needed. The server can cache queries and results in memory and Supabase, without who searched. Shared search
+        results have a 7-day cache lifetime and playlists have six hours. Matches from your own library are found on your
+        device.
       </p>
       <p>
         The titles, channel names and thumbnail references of your saved songs come from YouTube. While you use
@@ -73,6 +79,12 @@ export default function PrivacyBody() {
         current song title and channel, play or pause state, queue size, volume, shuffle and repeat settings, and your
         tone and language preferences. Song searches can also send search results, including video IDs, titles and
         channels, back to Gemini.
+      </p>
+      <p>
+        When a message is about your own songs, such as “a playlist from my likes”, the app also sends your newest likes
+        and history and your playlists to Jubeline’s server: names, video IDs, titles and channels, at most 100 songs per
+        list. The server passes Gemini only the list Puff asks for and stores none of it. Other messages don’t send your
+        songs. In a voice chat, your device sends the list Puff asks for straight to Gemini.
       </p>
       <p>
         Showing microphones in General settings briefly checks permission without uploading audio. Pressing the
@@ -110,7 +122,7 @@ export default function PrivacyBody() {
       <p>
         With your own AI service, such as Anthropic, OpenAI, Groq or a local model, that service receives your requests,
         player context, tone and language directly from your device when a model is needed. It also receives the search
-        results it asks for: video IDs, titles and channels. Song searches still use Jubeline and YouTube. The connection
+        results it asks for: video IDs, titles and channels, and in the same way the list of your own songs it asks for. Song searches still use Jubeline and YouTube. The connection
         test sends a short test prompt. Anthropic can’t read sound, so with it, voice recordings go through Jubeline’s
         server to Gemini, and only the words go to Anthropic after you send them. Voice input is off with OpenRouter,
         Ollama and other services. Each service has its own rules for the data it gets. A custom text-to-speech service
@@ -135,11 +147,12 @@ export default function PrivacyBody() {
 
       <h2>Keys and usage limits</h2>
       <p>
-        Personal YouTube and Gemini keys are stored in web localStorage or the desktop operating system’s secure store.
-        Jubeline sends them in HTTPS request headers to its server for the relevant provider call. The app excludes
+        Personal Gemini keys are stored in web localStorage or the desktop operating system’s secure store.
+        Jubeline sends them in HTTPS request headers to its server for the call to Gemini. The app excludes
         these keys from settings sync, server storage and application logs. Keys for other AI services are stored the same
         way, and go only from your device to the service you chose, never to Jubeline’s server. On a shared device,
-        remove them before giving someone else access.
+        remove them before giving someone else access. Jubeline no longer uses personal YouTube keys. One saved by an
+        older version is deleted from the device when a newer version opens.
       </p>
       <p>
         Daily counters use account IDs for signed-in listeners and a hash of the network IP address for guests. Guest

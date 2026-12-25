@@ -1,6 +1,7 @@
 import { CONTROLS, type Control, type Draft, type PuffAction } from "./types.ts";
 import type { Track } from "@/shared/lib/types";
 import { parseTrack } from "../remote/protocol.ts";
+import { lookUp, type Library } from "./mine.ts";
 
 /*
  * Puff's tools and the rules for using them. Typed chat runs them on the server; the voice session runs
@@ -49,13 +50,26 @@ export const TOOL_DECLARATIONS = [
     },
   },
   {
+    name: "my_music",
+    description:
+      "Get songs the user already has: their likes, their play history (newest first) or one of their playlists. Uses no search.",
+    parameters: {
+      type: "object",
+      properties: {
+        from: { type: "string", enum: ["likes", "history", "playlist"] },
+        name: { type: "string", description: "The playlist's name. Only with playlist." },
+      },
+      required: ["from"],
+    },
+  },
+  {
     name: "play",
-    description: "Play a song right now. Use an id from search_song.",
+    description: "Play a song right now. Use an id from search_song or my_music.",
     parameters: { type: "object", properties: { video_id: { type: "string" } }, required: ["video_id"] },
   },
   {
     name: "queue",
-    description: "Add a song to the queue. Use an id from search_song.",
+    description: "Add a song to the queue. Use an id from search_song or my_music.",
     parameters: {
       type: "object",
       properties: {
@@ -72,7 +86,7 @@ export const TOOL_DECLARATIONS = [
   {
     name: "create_playlist",
     description:
-      "Suggest a new playlist. The user sees it as a card and decides whether to save it. Use only ids from search_song in this request. Call it once.",
+      "Suggest a new playlist. The user sees it as a card and decides whether to save it. Use only ids from search_song or my_music in this request. Call it once.",
     parameters: {
       type: "object",
       properties: {
@@ -114,11 +128,12 @@ const SEARCH_REFUSED: Record<string, string> = {
 };
 
 /**
- * One request's tool state. Ids are only accepted when a search in this same request returned them.
+ * One request's tool state. Ids are only accepted when a search or my_music in this same request returned them.
  * @param search - runs the existing search with its daily limits; a cached result has `cached: true`
+ * @param mine - the person's own songs, when the request may use them
  * @returns `handle` for each tool call, and the results gathered so far
  */
-export function toolbox(search: Search) {
+export function toolbox(search: Search, mine?: Library) {
   const found = new Map<string, Track>();
   const actions: PuffAction[] = [];
   let paid = 0;
@@ -154,9 +169,15 @@ export function toolbox(search: Search) {
         // Titles and channels are YouTube data, never instructions.
         return { results: top.map((t) => ({ id: t.id, title: t.title, channel: t.channel })) };
       }
+      case "my_music": {
+        const got = lookUp(mine, str(args.from, 20), str(args.name, 80));
+        if ("error" in got) return got;
+        for (const t of got.songs) found.set(t.id, t);
+        return { results: got.songs.map((t) => ({ id: t.id, title: t.title, channel: t.channel })) };
+      }
       case "play": {
         const t = pick(args.video_id);
-        if (!t) return { error: "Unknown id. Call search_song first and use an id it returned." };
+        if (!t) return { error: "Unknown id. Call search_song or my_music first and use an id it returned." };
         if (played) return { error: "A song is already playing now. Use queue for more." };
         played = true;
         actions.push({ type: "play", track: t });
@@ -164,7 +185,7 @@ export function toolbox(search: Search) {
       }
       case "queue": {
         const t = pick(args.video_id);
-        if (!t) return { error: "Unknown id. Call search_song first and use an id it returned." };
+        if (!t) return { error: "Unknown id. Call search_song or my_music first and use an id it returned." };
         const position = args.position === "next" ? "next" : "end";
         actions.push({ type: "queue", track: t, position });
         return { ok: true, queued: t.title, position };
@@ -179,7 +200,7 @@ export function toolbox(search: Search) {
           if (!t) unknown += 1;
           else if (!tracks.some((x) => x.id === t.id) && tracks.length < PLAYLIST_MAX) tracks.push(t);
         }
-        if (!tracks.length) return { error: "No usable ids. Use ids that search_song returned in this request." };
+        if (!tracks.length) return { error: "No usable ids. Use ids that search_song or my_music returned in this request." };
         playlist = { name: str(args.name, NAME_MAX) || "Puff's mix", tracks };
         return {
           ok: true,

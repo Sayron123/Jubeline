@@ -2,6 +2,7 @@ import type { Kind } from "../auth/keys.ts";
 import type { Cfg } from "../settings/cfg.ts";
 import { parseTrack } from "../remote/protocol.ts";
 import { AUDIO_MIMES, CUT_OFF, SYSTEM, describe, readContext } from "./ai.ts";
+import { aboutMine, type Library } from "./mine.ts";
 import { parseBasic, type BasicIntent } from "./basic.ts";
 import { PuffError, caller, isJson, ownError, type Net, type Post } from "./own-call.ts";
 import { FORMATS, type ToolResult } from "./own-formats.ts";
@@ -14,6 +15,8 @@ type Found = SearchResult & { message?: string };
 export type OwnDeps = Net & {
   readKey: (kind: Kind) => Promise<string>;
   search: (query: string) => Promise<Found>;
+  /** The person's own songs, when the message is about them. */
+  mine?: Library;
   /** Turns a recording into text on our server with Gemini. It gets the recording only, never the person's other keys. */
   gemini: (recording: Blob) => Promise<PuffResponse>;
 };
@@ -71,7 +74,7 @@ async function runTools(
 ): Promise<PuffResponse | null> {
   const format = FORMATS[service.format];
   const history: unknown[] = [{ role: "user", content: request }];
-  const tools = toolbox(deps.search);
+  const tools = toolbox(deps.search, deps.mine);
   let text = "";
   let instead = "";
 
@@ -138,8 +141,10 @@ async function runOneCommand(
  */
 export async function askOwn(cfg: Settings, msg: string, ctx: PuffContext, deps: OwnDeps): Promise<PuffResponse> {
   const wantsPlaylist = /playlist/i.test(msg);
+  // These need the tools: a plain search for "my likes" plays the wrong song.
+  const needsTools = wantsPlaylist || aboutMine(msg);
   const basic = parseBasic(msg);
-  if (basic && !(basic.type === "song" && wantsPlaylist)) return runBasic(basic, deps);
+  if (basic && !(basic.type === "song" && needsTools)) return runBasic(basic, deps);
 
   const service = serviceOf(cfg);
   const post = await open(service, deps);
@@ -149,7 +154,7 @@ export async function askOwn(cfg: Settings, msg: string, ctx: PuffContext, deps:
   if (done) return done;
   if (wantsPlaylist)
     return answer(
-      `The model “${service.model}” can’t make playlists. It can only do simple commands, like playing one song. Choose another model in Settings.`,
+      `The model “${service.model}” can’t make playlists or look through your songs. It can only do simple commands, like playing one song. Choose another model in Settings.`,
     );
   return runOneCommand(service, post, style, request, deps);
 }

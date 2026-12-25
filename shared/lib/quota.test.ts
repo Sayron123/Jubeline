@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DailyCap, RateLimiter, TtlCache, pacificDay } from "./quota.ts";
+import { DailyCap, RateLimiter, TtlCache, inLocalTime, nextPacificDay, pacificDay } from "./quota.ts";
 
 test("cap stops at the limit and resets at Pacific midnight", () => {
   let now = new Date("2026-12-19T10:00:00Z");
@@ -45,4 +45,23 @@ test("rate limiter allows max hits per window, per key", () => {
   assert.equal(r.take("b"), true);
   t = 1001;
   assert.equal(r.take("a"), true);
+});
+
+test("the next day starts at midnight in Los Angeles, also around the clock changes", () => {
+  for (const [now, next] of [
+    ["2026-12-24T10:00:00Z", "2026-12-25T08:00:00.000Z"], // winter
+    ["2026-07-01T06:59:00Z", "2026-07-01T07:00:00.000Z"], // summer, one minute before
+    ["2026-07-01T07:00:00Z", "2026-07-02T07:00:00.000Z"],
+    ["2026-12-31T20:00:00Z", "2027-01-01T08:00:00.000Z"],
+    ["2026-03-08T09:00:00Z", "2026-03-09T07:00:00.000Z"], // the clocks go forward today
+    ["2026-11-01T08:00:00Z", "2026-11-02T08:00:00.000Z"], // and back
+  ])
+    assert.equal(nextPacificDay(new Date(now)).toISOString(), next, now);
+});
+
+test("a limit message gets the reader's own clock time, other messages stay", () => {
+  const now = new Date("2026-12-24T10:00:00Z");
+  const time = new Date("2026-12-25T08:00:00Z").toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  assert.equal(inLocalTime("They come back at midnight Pacific time.", now), `They come back at ${time}.`);
+  assert.equal(inLocalTime("Search failed.", now), "Search failed.");
 });

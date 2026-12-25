@@ -1,16 +1,8 @@
-# Get your API keys
+# Get your AI key
 
-Jubeline works without keys, with shared daily limits. Your own keys lift those limits. Add them in **Settings > AI > Use your own keys (optional)**. They stay on your device.
+Jubeline works without a key, with daily limits. Your own AI key lifts the AI limits. Add it in **Settings > AI > Use your own keys (optional)**. It stays on your device.
 
-## YouTube API key
-
-1. Open the [Google Cloud console](https://console.cloud.google.com/) and create a project.
-2. Go to **APIs & Services > Library**, search for **YouTube Data API v3** and select **Enable**.
-3. Go to **APIs & Services > Credentials**, select **Create credentials > API key**.
-4. Under the key's restrictions, limit it to **YouTube Data API v3**.
-5. Paste the key into **Settings > AI > Use your own keys (optional) > YouTube API key**.
-
-By default, Google gives your project 100 searches a day, plus 10,000 units a day for playlist and video links. A video link uses 1 unit and a playlist uses up to 4.
+You can't add a YouTube key. YouTube searches use Jubeline's own key, with [daily limits](/docs/faq) shared by everyone. A YouTube key you added before is deleted from your device when you open Jubeline 0.7.0 or newer.
 
 ## AI API key
 
