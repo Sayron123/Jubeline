@@ -42,7 +42,7 @@ export default function Picker({ tracks, lists, update, notify, onClose }: Props
             return (
               <li key={pl.id}>
                 <button type="button" className="folder" onClick={() => add(pl)}>
-                  <Icn icon={Folder} />
+                  {pl.picture ? <img src={pl.picture} alt="" /> : <Icn icon={Folder} />}
                   <strong>{pl.name}</strong>
                   <small>{has ? "Already added" : songs(pl.tracks.length)}</small>
                   {has && <Icn icon={Check} size={16} />}

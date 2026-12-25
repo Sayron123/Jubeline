@@ -1,16 +1,20 @@
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
-import { load, save, EMPTY } from "./storage.ts";
+import { forget, load, save, EMPTY, PICTURES } from "./storage.ts";
 
 /** Stands in for localStorage until the test ends. */
-function memory(ctx: TestContext) {
+function memory(ctx: TestContext, room = Infinity) {
   const prev = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
   const mem = new Map<string, string>();
   Object.defineProperty(globalThis, "localStorage", {
     configurable: true,
     value: {
       getItem: (key: string) => mem.get(key) ?? null,
-      setItem: (key: string, value: string) => mem.set(key, value),
+      setItem: (key: string, value: string) => {
+        const used = [...mem].reduce((sum, [k, v]) => sum + (k === key ? 0 : k.length + v.length), 0);
+        if (used + key.length + value.length > room) throw new DOMException("full", "QuotaExceededError");
+        mem.set(key, value);
+      },
       removeItem: (key: string) => mem.delete(key),
     },
   });
@@ -53,4 +57,57 @@ test("a library saved before playlist folders still loads, with looped plays joi
   assert.deepEqual(lib.history.map((h) => [h.track.id, h.at]), [["a", 20], ["b", 10]]);
   save(lib);
   assert.deepEqual(load(), lib);
+});
+
+const picture = "data:image/webp;base64," + "A".repeat(4000);
+const withPicture = (songs = 1) => ({
+  ...EMPTY,
+  playlists: [
+    { id: "p", name: "Marvel", tracks: Array.from({ length: songs }, (_, i) => ({ id: "s" + i, title: "Song", channel: "", thumb: "" })), updatedAt: 1, picture, pictureAt: 5 },
+    { id: "q", name: "Plain", tracks: [], updatedAt: 1 },
+  ],
+});
+
+test("a picture is saved apart from the library and written only when it changes", (ctx) => {
+  const mem = memory(ctx);
+  load();
+  save(withPicture());
+  assert.ok(!mem.get("jubeline:v1")!.includes("data:image"));
+  assert.deepEqual(load(), withPicture());
+  save(withPicture());
+  mem.set(PICTURES, "untouched");
+  save({ ...withPicture(), volume: 10 });
+  assert.equal(mem.get(PICTURES), "untouched");
+  save({ ...withPicture(), playlists: [] });
+  assert.equal(mem.has(PICTURES), false);
+});
+
+test("a full storage drops pictures, never playlists", (ctx) => {
+  const mem = memory(ctx, 6000);
+  load();
+  save(withPicture());
+  assert.ok(mem.has(PICTURES));
+  save(withPicture(60));
+  assert.equal(load().playlists[0].tracks.length, 60);
+  assert.equal(load().playlists[0].name, "Marvel");
+  assert.equal(load().playlists[0].picture, undefined);
+});
+
+test("a guest's pictures move to the account with the library, and signing out removes them", (ctx) => {
+  const mem = memory(ctx);
+  load();
+  save(withPicture());
+  assert.deepEqual(load("me"), withPicture());
+  assert.deepEqual(load("me"), withPicture());
+  assert.deepEqual([...mem.keys()].sort(), ["jubeline:pictures:me", "jubeline:v1:me"]);
+  forget("me");
+  assert.equal(mem.size, 0);
+});
+
+test("a guest's library is used even when there is no room to move it", (ctx) => {
+  const mem = memory(ctx, 9000);
+  load();
+  save(withPicture(60));
+  assert.ok(mem.has(PICTURES));
+  assert.equal(load("me").playlists[0].tracks.length, 60);
 });

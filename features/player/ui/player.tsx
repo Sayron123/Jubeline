@@ -20,7 +20,7 @@ import { move, nextIndex, prevIndex, removeAt, soonIndex } from "@/features/queu
 import { PhoneSong, PhoneSortable, Songs } from "@/features/queue/phone-row";
 import { SongActs, TrackRow, type SongActions } from "@/features/queue/row";
 import { Finder, SearchForm, Seeking, useSearch } from "@/features/queue/search";
-import { EMPTY, load, save } from "@/features/player/lib/storage";
+import { EMPTY, forget, load, save } from "@/features/player/lib/storage";
 import type { HistoryItem, Like, Plist, RepeatMode, Track } from "@/shared/lib/types";
 import { useAuth } from "@/features/auth/auth";
 import { AskPc } from "@/features/remote/control";
@@ -719,7 +719,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       setLikes([]);
       setPlays([]);
       try {
-        localStorage.removeItem("jubeline:v1:" + id);
+        if (id) forget(id);
       } catch {}
     } else {
       setNotice("Signed out. Some changes could not upload yet, so they stayed on this device.");

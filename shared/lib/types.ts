@@ -13,6 +13,11 @@ export type Plist = {
   updatedAt?: number;
 
   deleted?: boolean;
+
+  /** A small square image as a data URL, checked by isPicture. */
+  picture?: string;
+  /** When the picture last changed. Set without a picture, it says that the picture was removed. */
+  pictureAt?: number;
 };
 
 export type Like = { track: Track; liked: boolean; updatedAt: number };

@@ -44,6 +44,8 @@ Press **Like** (the thumbs-up) to like a song. You can return to earlier songs t
 
 A playlist works like a folder. Create one by name, open it, and add songs whenever you like: search inside it, or use **Add to playlist** in Search, Queue, Likes or History. A song that is already there is skipped. Inside a playlist you can rename it, reorder or remove songs, and delete it. **Start all** replaces the queue with the playlist, and **Add all to queue** keeps the current queue. **Save queue as playlist** stores the songs you have queued.
 
+To give a playlist its own picture, open it, press the square next to its name, then **Choose picture**. Jubeline uses the middle of the image as a small square and doesn't upload the original. The picture shows wherever the playlist does, and on your other devices if you are signed in. **Remove picture** is in the same place. JPEG, PNG, WebP, GIF and AVIF images work, SVG doesn't.
+
 You can open and edit playlists offline, and changes sync later if you are signed in. The songs need a connection, because YouTube does not allow downloading them.
 
 ## Controls

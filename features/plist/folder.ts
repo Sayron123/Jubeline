@@ -1,3 +1,4 @@
+import { restamp } from "./picture.ts";
 import type { Plist, Track } from "@/shared/lib/types";
 
 /** The database refuses a playlist with more songs than this. */
@@ -65,7 +66,7 @@ export function dropSong(all: Plist[], id: string, at: number, now = Date.now())
 
 /** Keeps an empty marker, so that sync deletes the playlist on other devices too. */
 export function dropList(all: Plist[], id: string, now = Date.now()): Plist[] {
-  return editList(all, id, () => ({ tracks: [], deleted: true }), now);
+  return editList(all, id, (pl) => ({ tracks: [], deleted: true, ...(pl.picture && restamp(pl, undefined, now)) }), now);
 }
 
 export const songs = (n: number) => n + (n === 1 ? " song" : " songs");

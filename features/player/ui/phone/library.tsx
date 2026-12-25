@@ -73,7 +73,7 @@ export default function PhoneLibrary({ view, lists, counts, opened, onOpen, onGo
     return (
       <div className="ph-enter">
         <BackStep onBack={close} />
-        <OpenList key={list.id} pl={list} back={close} {...rest} />
+        <OpenList key={list.id} pl={list} lists={lists} back={close} {...rest} />
       </div>
     );
   }
@@ -141,7 +141,7 @@ export default function PhoneLibrary({ view, lists, counts, opened, onOpen, onGo
           <Tile
             key={l.id}
             icon={Music}
-            cover={l.tracks.find((t) => t.thumb)?.thumb}
+            cover={l.picture ?? l.tracks.find((t) => t.thumb)?.thumb}
             name={l.name}
             note={songs(l.tracks.length)}
             autoFocus={l.id === opened.id}
