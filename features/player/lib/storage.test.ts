@@ -25,40 +25,6 @@ function memory(ctx: TestContext, room = Infinity) {
   return mem;
 }
 
-test("old signed-in caches stay with their owner and guests keep a separate queue", (ctx) => {
-  const mem = memory(ctx);
-  const track = { id: "abc", title: "Song", channel: "Artist", thumb: "" };
-  const data = { ...EMPTY, queue: [track], current: 0, playlists: [{ id: "mine", name: "Private", tracks: [track] }] };
-  mem.set("jubeline:sync-owner", "first");
-  mem.set("jubeline:v1", JSON.stringify(data));
-  assert.deepEqual(load(), EMPTY);
-  assert.deepEqual(load("other"), EMPTY);
-  assert.deepEqual(load("first"), data);
-  save({ ...EMPTY, volume: 42 });
-  save({ ...EMPTY, volume: 16 }, "other");
-  assert.equal(load().volume, 42);
-  assert.equal(load("new").volume, 42);
-  assert.deepEqual(load(), EMPTY);
-  assert.deepEqual(load("next"), EMPTY);
-  assert.equal(load("other").volume, 16);
-  assert.deepEqual(load("first"), data);
-});
-
-test("a library saved before playlist folders still loads, with looped plays joined", (ctx) => {
-  const mem = memory(ctx);
-  const song = (id: string) => ({ id, title: id, channel: "", thumb: "" });
-  const playlists = [{ id: "no-stamp", name: "Old", tracks: [song("a"), song("a"), song("b")] }];
-  const likes = [{ track: song("a"), liked: true, updatedAt: 3 }];
-  const plays = [40, 30, 20].map((at) => ({ track: song("a"), at }));
-  const old = { queue: [song("a")], current: 0, volume: 50, shuffle: true, repeat: "one", playlists, likes, history: [...plays, { track: song("b"), at: 10 }] };
-  mem.set("jubeline:v1", JSON.stringify(old));
-  const lib = load();
-  assert.deepEqual({ ...lib, history: null }, { ...old, history: null });
-  assert.deepEqual(lib.history.map((h) => [h.track.id, h.at]), [["a", 20], ["b", 10]]);
-  save(lib);
-  assert.deepEqual(load(), lib);
-});
-
 const picture = "data:image/webp;base64," + "A".repeat(4000);
 const withPicture = (songs = 1) => ({
   ...EMPTY,
@@ -136,4 +102,38 @@ test("pictures stay when the library has no room even without them", (ctx) => {
   save(withPicture(400));
   assert.ok(mem.has(PICTURES));
   assert.equal(load().playlists[0].tracks.length, 1);
+});
+
+test("old signed-in caches stay with their owner and guests keep a separate queue", (ctx) => {
+  const mem = memory(ctx);
+  const track = { id: "abc", title: "Song", channel: "Artist", thumb: "" };
+  const data = { ...EMPTY, queue: [track], current: 0, playlists: [{ id: "mine", name: "Private", tracks: [track] }] };
+  mem.set("jubeline:sync-owner", "first");
+  mem.set("jubeline:v1", JSON.stringify(data));
+  assert.deepEqual(load(), EMPTY);
+  assert.deepEqual(load("other"), EMPTY);
+  assert.deepEqual(load("first"), data);
+  save({ ...EMPTY, volume: 42 });
+  save({ ...EMPTY, volume: 16 }, "other");
+  assert.equal(load().volume, 42);
+  assert.equal(load("new").volume, 42);
+  assert.deepEqual(load(), EMPTY);
+  assert.deepEqual(load("next"), EMPTY);
+  assert.equal(load("other").volume, 16);
+  assert.deepEqual(load("first"), data);
+});
+
+test("a library saved before playlist folders still loads, with looped plays joined", (ctx) => {
+  const mem = memory(ctx);
+  const song = (id: string) => ({ id, title: id, channel: "", thumb: "" });
+  const playlists = [{ id: "no-stamp", name: "Old", tracks: [song("a"), song("a"), song("b")] }];
+  const likes = [{ track: song("a"), liked: true, updatedAt: 3 }];
+  const plays = [40, 30, 20].map((at) => ({ track: song("a"), at }));
+  const old = { queue: [song("a")], current: 0, volume: 50, shuffle: true, repeat: "one", playlists, likes, history: [...plays, { track: song("b"), at: 10 }] };
+  mem.set("jubeline:v1", JSON.stringify(old));
+  const lib = load();
+  assert.deepEqual({ ...lib, history: null }, { ...old, history: null });
+  assert.deepEqual(lib.history.map((h) => [h.track.id, h.at]), [["a", 20], ["b", 10]]);
+  save(lib);
+  assert.deepEqual(load(), lib);
 });
