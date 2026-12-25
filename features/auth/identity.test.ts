@@ -67,7 +67,7 @@ test("each person has their own daily allowance, users get more than guests", as
   const user1 = { key: "u:1", kind: "user" as const };
   const user2 = { key: "u:2", kind: "user" as const };
   const guest = { key: "g:1", kind: "guest" as const };
-  for (let i = 0; i < 20; i++) assert.equal(await personCap("search", user1).take(), true);
+  for (let i = 0; i < 10; i++) assert.equal(await personCap("search", user1).take(), true);
   assert.equal(await personCap("search", user1).take(), false);
   assert.equal(await personCap("search", user2).take(), true);
   for (let i = 0; i < 5; i++) assert.equal(await personCap("search", guest).take(), true);

@@ -18,7 +18,7 @@ Choose your microphone in **Settings → General**. With AI on, press the microp
 
 Jubeline sends the recording and player context to the server for Google Gemini. Free-tier submissions may be reviewed or used to improve Google products. Keep private information out of chat and recordings. See [Privacy](/privacy).
 
-If you use your own OpenAI or Groq key, the recording goes straight from your device to that service. With Anthropic, Google Gemini turns the recording into text and Claude answers. With OpenRouter, Ollama and other services, the microphone is off. See [Get your API keys](/docs/keys).
+If you use your own OpenAI or Groq key, the recording goes straight from your device to that service. With Anthropic, Google Gemini turns the recording into text and Claude answers. With OpenRouter, Ollama and other services, the microphone is off. See [Get your AI key](/docs/keys).
 
 ## Have a voice chat
 

@@ -13,6 +13,7 @@ export function cors(origin: string | null): Record<string, string> {
     Vary: "Origin",
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Methods": "GET, POST, DELETE",
+    // Nothing reads x-youtube-key. Apps up to 0.6.0 still send it, and without this their searches would be blocked.
     "Access-Control-Allow-Headers": "authorization, content-type, x-youtube-key, x-gemini-key, x-confirm-delete",
     "Access-Control-Max-Age": "7200",
   };

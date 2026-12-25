@@ -1471,6 +1471,19 @@ button.pl-cover:hover {
 .seek-results:empty {
   display: none;
 }
+.mine {
+  display: grid;
+  gap: 6px;
+}
+.mine h3,
+.mine-next {
+  margin: 6px 0 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.seek-results > .hint {
+  margin: 0;
+}
 .finder .seek-results {
   gap: 8px;
 }

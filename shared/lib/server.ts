@@ -3,18 +3,17 @@ import { SharedCache, SharedCap } from "./store.ts";
 import type { Who } from "../../features/auth/identity.ts";
 import type { Track } from "./types";
 
-const capEnv = Number(process.env.SEARCH_DAILY_CAP);
-const CAP = Number.isFinite(capEnv) && capEnv > 0 ? Math.min(capEnv, 100) : 90;
-
 function intEnv(name: string, fallback: number, max: number): number {
   const n = Number(process.env[name]);
   return Number.isFinite(n) && n > 0 ? Math.min(Math.floor(n), max) : fallback;
 }
 
-export const searchCap = new SharedCap("youtube-search", CAP);
+/** Google allows 100 searches a day by default. A few stay free, as a test copy may use the same key. */
+export const searchCap = new SharedCap("youtube-search", intEnv("SEARCH_DAILY_CAP", 90, 1_000_000));
 /** YouTube units for pasted video and playlist links. Google counts these apart from searches: 10,000 a day by default. */
 export const linkCap = new SharedCap("youtube-links", intEnv("LINK_DAILY_CAP", 9000, 1_000_000));
-export const searchCache = new SharedCache<Track[]>("search", 24 * 60 * 60);
+/** YouTube lets apps keep results for at most 30 days. */
+export const searchCache = new SharedCache<Track[]>("search", 7 * 24 * 60 * 60);
 export const listCache = new SharedCache<Track[]>("playlist", 6 * 60 * 60, 100);
 
 export const puffCap = new SharedCap("puff-gemini", intEnv("PUFF_DAILY_CAP", 200, 5000));
@@ -24,7 +23,7 @@ export const puffPerIp = new RateLimiter(12, 60_000);
 export const geminiRest = { until: 0 };
 
 const PER_PERSON = {
-  search: { user: () => intEnv("SEARCH_USER_DAILY_CAP", 20, 100), guest: () => intEnv("SEARCH_GUEST_DAILY_CAP", 5, 100) },
+  search: { user: () => intEnv("SEARCH_USER_DAILY_CAP", 10, 100), guest: () => intEnv("SEARCH_GUEST_DAILY_CAP", 5, 100) },
   links: { user: () => intEnv("LINK_USER_DAILY_CAP", 400, 10_000), guest: () => intEnv("LINK_GUEST_DAILY_CAP", 100, 10_000) },
   puff: { user: () => intEnv("PUFF_USER_DAILY_CAP", 40, 5000), guest: () => intEnv("PUFF_GUEST_DAILY_CAP", 10, 5000) },
   live: { user: () => intEnv("PUFF_LIVE_USER_DAILY_CAP", 5, 100), guest: () => intEnv("PUFF_LIVE_GUEST_DAILY_CAP", 2, 100) },

@@ -10,12 +10,10 @@ export async function authHeaders(puff = false): Promise<Record<string, string>>
     const t = data?.session?.access_token;
     if (t) headers.authorization = "Bearer " + t;
   } catch {}
-  for (const kind of ["youtube", "gemini"] as const) {
-    if (kind === "gemini" && !puff) continue;
-    const key = await readKey(kind);
-    if (!key) continue;
+  const key = puff && (await readKey("gemini"));
+  if (key) {
     if (!encrypted()) throw new Error("Personal API keys require HTTPS.");
-    headers["x-" + kind + "-key"] = key;
+    headers["x-gemini-key"] = key;
   }
   return headers;
 }

@@ -9,6 +9,20 @@ export function pacificDay(now = new Date()): string {
   }).format(now);
 }
 
+/** When the daily limits start again: the next midnight in Los Angeles, in summer or winter time. */
+export function nextPacificDay(now = new Date()): Date {
+  const today = pacificDay(now);
+  const [y, m, d] = today.split("-").map(Number);
+  const summer = new Date(Date.UTC(y, m - 1, d + 1, 7));
+  return pacificDay(summer) === today ? new Date(Date.UTC(y, m - 1, d + 1, 8)) : summer;
+}
+
+/** Puts the reader's own clock time in a limit message from the server, which doesn't know their time zone. */
+export function inLocalTime(message: string, now = new Date()): string {
+  const time = nextPacificDay(now).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return message.replace("midnight Pacific time", time);
+}
+
 export class DailyCap {
   private day = "";
   private count = 0;

@@ -39,7 +39,7 @@ export function useLeave(auth: Auth, beforeLeave?: () => Promise<boolean>) {
           setMsg("Couldn’t delete your account. Check your connection and sign in again.");
           return;
         }
-        await Promise.allSettled([writeKey("youtube", ""), writeKey("gemini", "")]);
+        await writeKey("gemini", "").catch(() => {});
       }
       const { error: err } = await sb.auth.signOut({ scope: mode === "global" ? "global" : "local" });
       if (err && mode === "global") {
