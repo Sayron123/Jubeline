@@ -1,0 +1,98 @@
+.agree {
+  position: fixed;
+  /* --top is the see-through strip above the Windows app's window (styles/player.css). */
+  inset: var(--top, 0px) 0 0;
+  z-index: 100;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  padding: 20px;
+  background: var(--veil);
+}
+.cut .agree {
+  border-radius: var(--radius);
+}
+.agree-card {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 400px;
+  max-height: 100%;
+  overflow: auto;
+  padding: 22px;
+  text-align: center;
+  color: var(--text);
+  background: var(--solid);
+  border: 1px solid var(--rim);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.agree-card:focus {
+  outline: none;
+}
+.agree-card img {
+  object-fit: contain;
+}
+.agree-card h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.agree-card p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.agree-card p + p {
+  margin-top: 14px;
+}
+.agree-card a {
+  color: inherit;
+  text-decoration: underline;
+}
+.agree-soft {
+  color: var(--muted);
+}
+.agree-card .agree-more {
+  font-size: 13px;
+}
+/* Easy to press with a finger, without making the card higher. */
+.agree-more a {
+  display: inline-block;
+  margin: -12px -6px;
+  padding: 12px 6px;
+}
+.agree-card .btn {
+  width: 100%;
+  min-height: 48px;
+}
+.agree-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 9px 16px;
+}
+/* The card brings its own, as these can't be pressed. */
+.widget[inert] .window-actions {
+  visibility: hidden;
+}
+/* Half of Puff would stay bright above the Windows app's window. */
+.cut .widget[inert] .buddy {
+  visibility: hidden;
+}
+/* On a phone the card sits at the bottom, near the thumb. */
+.phone .agree {
+  place-items: end center;
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+}
+.remote .agree-card {
+  margin: 0 auto;
+}
+@media (max-height: 460px) {
+  .agree-card img {
+    display: none;
+  }
+}

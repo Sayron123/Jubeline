@@ -48,6 +48,8 @@ export function playIntro(root: HTMLElement): () => void {
     window.removeEventListener("keydown", skipOnKey, true);
     intro!.remove();
     root.inert = false;
+    // The card that asks to agree (features/legal/card.tsx) could not take the focus while the page was inert.
+    root.querySelector<HTMLElement>(".agree-card")?.focus({ preventScroll: true });
     rememberThemeForNextStart(html.dataset.theme);
   }
 

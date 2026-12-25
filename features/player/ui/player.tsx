@@ -113,6 +113,8 @@ import PuffChat from "@/features/puff/chat";
 import type { Page as InfoPage } from "@/features/info/popup";
 import { UpdateNote } from "@/features/update/update";
 import { retryGuides } from "@/features/info/guides";
+import { AgreeOver } from "@/features/legal/card";
+import { useAgreed } from "@/features/legal/use-agreed";
 import { YT_STATE, loadYouTubeApi, type VideoAt, type YTPlayer } from "@/features/player/lib/iframe";
 import { PLAIN, playerVars, resumeAt, startFor, watchUrl, type Look, type Resume } from "@/features/player/lib/look";
 import { isSounding } from "@/features/player/lib/away";
@@ -141,16 +143,24 @@ function startSong(p: YTPlayer | null, song: string | VideoAt) {
 
 export default function Player() {
   const auth = useAuth();
-  if (!auth.ready)
+  const agreed = useAgreed();
+  if (!auth.ready || agreed === null)
     return (
       <main className="desk" aria-busy="true">
         <Brand />
       </main>
     );
-  return <WindowPlayer key={auth.usr?.id ?? "guest"} auth={auth} />;
+  // Agreeing makes a new player, so it starts just as it does for somebody who agreed before.
+  return <WindowPlayer key={`${auth.usr?.id ?? "guest"}-${agreed}`} auth={auth} asleep={!agreed} />;
 }
 
-function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
+type WindowProps = {
+  auth: ReturnType<typeof useAuth>;
+  /** Only the look, behind the card that asks to agree. It loads no songs, so it can't play, sync or ask YouTube. */
+  asleep: boolean;
+};
+
+function WindowPlayer({ auth, asleep }: WindowProps) {
   const id = auth.usr?.id;
   const [prefs, setPrefs] = useState(false);
   const [info, setInfo] = useState<InfoPage | null>(null);
@@ -260,6 +270,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   };
 
   useEffect(() => {
+    if (asleep) return;
     const s = load(id);
     // A queue saved with repeats is cleaned once here. The song that is playing keeps its place.
     const clean = dedupeSaved(s.queue, s.current);
@@ -272,7 +283,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     setLikes(s.likes);
     setPlays(s.history);
     setHydrated(true);
-  }, [id]);
+  }, [id, asleep]);
 
   useEffect(() => {
     if (hydrated)
@@ -797,13 +808,14 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
         break;
     }
   };
+  const online = asleep ? null : (auth.usr?.id ?? null);
   const remote = useRemoteHost({
-    userId: auth.usr?.id ?? null,
+    userId: online,
     getState: () =>
       buildState({ playing, queue: q, current: cur, ...clock.get(), volume: vol, shuffle: shf, repeat: rep }),
     onCmd: runRemote,
   });
-  const pcs = usePcs(auth.usr?.id ?? null);
+  const pcs = usePcs(online);
   const mini = useMiniWindow();
 
   const closePrefs = () => {
@@ -1073,6 +1085,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       className={"desk" + (phone ? " phone" : "") + (web ? " web" : "") + (native ? " native" : "") + (cut ? " cut" : "") + (lift ? " lift" : "")}
     >
       <div
+        inert={asleep}
         className={!native ? "widget" : small ? "widget glass compact" : "widget glass"}
       >
         {cut && <TopEdge />}
@@ -1213,7 +1226,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
               {/* Hidden by styles/phone.css where there is one position only. */}
               {phone && tab === "home" && <Grip sheet={sheet} />}
               <div className="ph-news">
-                <UpdateNote />
+                {!asleep && <UpdateNote />}
                 {!phone && heading}
                 {!web && news}
               </div>
@@ -1657,6 +1670,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
         )}
       </div>
       {native && !small && ask}
+      {asleep && <AgreeOver />}
     </main>
   );
 }
