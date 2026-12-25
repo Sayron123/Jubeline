@@ -40,6 +40,20 @@ test("a big library stays small, and the playlist you named is whole", () => {
   assert.deepEqual(readLibrary(JSON.parse(JSON.stringify(lib))), lib);
 });
 
+test("a playlist that did not fit is never called empty", () => {
+  const lists = Array.from({ length: 6 }, (_, i) => ({ id: `${i}`, name: `Mix ${i}`, tracks: many(100, i * 1000) }));
+  const sent = readLibrary(JSON.parse(JSON.stringify(library("songs from my playlists", [], [], [...lists, { id: "e", name: "Nothing", tracks: [] }]))));
+  assert.match((lookUp(sent, "playlist", "Mix 5") as { error: string }).error, /has songs/);
+  assert.match((lookUp(sent, "playlist", "Nothing") as { error: string }).error, /is empty/);
+  const voice = library("", [], [], lists);
+  assert.ok(lists.every((l) => "songs" in lookUp(voice, "playlist", l.name)));
+});
+
+test("controlling the player sends no songs", () => {
+  for (const say of ["Turn my music down", "pause my music", "skip my song", "hinaan mo ang music ko"]) assert.equal(aboutMine(say), false, say);
+  for (const say of ["shuffle my songs", "stop this and play my likes", "skip to my Gym playlist"]) assert.equal(aboutMine(say), true, say);
+});
+
 test("the server reads the lists as untrusted", () => {
   for (const bad of [undefined, null, "x", 5]) assert.equal(readLibrary(bad), undefined);
   assert.deepEqual(readLibrary({ likes: "no", history: [null, 5, { id: "short", title: "x" }], playlists: [null, { name: 5 }, { name: "A", tracks: {} }] }), {
