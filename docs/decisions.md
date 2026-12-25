@@ -32,6 +32,14 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Watch out:** YouTube's rules do not mention floating windows. We keep the size and the "in sight" rule, but YouTube has not said that this is fine (PR 68).
 - **How sure:** real phone for the problem. The owner says the new size works on a real phone too, but the text of PR 70 still says "not tested yet".
 
+### The swipe page plays your own songs only
+
+- **Date:** 2026-12-25
+- **Chose:** on phones, one song at a time from the queue or the liked songs: swipe up for the next, down for the one before (`features/player/ui/phone/swipe.tsx`). There is no feed of new videos.
+- **Why:** the owner asked for something like Reels. A feed would use up the daily searches and copy YouTube itself. Your own songs need no search.
+- **Should work:** the card stays under the video. A swipe on the video does nothing, because YouTube's player keeps those touches.
+- **How sure:** machine: a browser that pretends to be a phone, with the real YouTube player. Not tested on a real phone.
+
 ### Small video: built, being removed
 
 - **Date:** 2026-12-24. **Being changed** in PR 73.

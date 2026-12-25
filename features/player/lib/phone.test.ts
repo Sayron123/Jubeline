@@ -2,14 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { clearOf, fits, onRoom, pageOf, partsOf, readShelf, shelve, tabOf, type View } from "./phone.ts";
 
-const VIEWS: View[] = ["home", "search", "library", "playlists", "likes", "history", "queue", "puff", "account"];
+const VIEWS: View[] = ["home", "search", "library", "playlists", "likes", "history", "queue", "swipe", "puff", "account"];
+const OWN_BUTTONS: View[] = ["home", "swipe"];
 
-test("with a song playing, the video is on every page and the small bar on every page except Home", () => {
-  for (const view of VIEWS) assert.deepEqual(partsOf(view, true, true), { video: true, mini: view !== "home" }, view);
+test("with a song playing, the video is on every page and the small bar on every page without its own buttons", () => {
+  for (const view of VIEWS) assert.deepEqual(partsOf(view, true, true), { video: true, mini: !OWN_BUTTONS.includes(view) }, view);
 });
 
-test("with nothing loaded, the pages get the whole screen and Home shows a picture", () => {
-  for (const view of VIEWS) assert.deepEqual(partsOf(view, false, false), { video: view === "home", mini: false }, view);
+test("with nothing loaded, the pages get the whole screen and Home and the swipe page show a picture", () => {
+  for (const view of VIEWS) assert.deepEqual(partsOf(view, false, false), { video: OWN_BUTTONS.includes(view), mini: false }, view);
 });
 
 test("a song left from the last visit can be started from the small bar, without a video yet", () => {
@@ -24,6 +25,7 @@ test("every view has a tab on a PC", () => {
   assert.equal(tabOf("home"), "search");
   assert.equal(tabOf("library"), "playlists");
   assert.equal(tabOf("history"), "history");
+  assert.equal(tabOf("swipe"), "queue");
 });
 
 const box = (left: number, top: number, width: number, height: number) => ({ left, top, right: left + width, bottom: top + height });
