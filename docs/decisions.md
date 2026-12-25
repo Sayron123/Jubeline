@@ -64,8 +64,18 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Date:** 2026-12-25
 - **Chose:** the player asks YouTube again for the title, channel and picture of saved songs, 50 songs for each unit (`features/plist/fresh.ts`). If a video is gone, only its ID stays. Names stay as YouTube gives them, also with "- Topic".
 - **Why:** the [developer policies](https://developers.google.com/youtube/terms/developer-policies) let an app keep these details for 30 days. The five days between are for days without internet.
-- **Does not work yet:** it only runs while someone uses Jubeline. Songs on the server of a person who stopped coming get older than 30 days. That needs a daily job on the server.
+- **Watch out:** it only runs while someone uses Jubeline. The next entry covers accounts nobody opens.
 - **How sure:** machine, with pretend YouTube answers. Not tested with a real account.
+
+### Old song details in accounts nobody opens are deleted
+
+- **Date:** 2026-12-25
+- **Chose:** a daily job in the database deletes title, channel and picture after 28 days and keeps the video ID (`supabase/migrations/20261225130000_old_songs.sql`). It also deletes search results past their time. The owner chose this over asking YouTube again.
+- **Why:** the same 30-day rule. Asking again would use units for people who may never come back, and needs a server job with more parts.
+- **Should work:** when the person comes back, the app asks YouTube for the missing names, 50 songs at a time. The job leaves the edit time alone, so a cleaned copy never beats a person's own change. The app also sends no details older than 28 days (`features/plist/age.ts`).
+- **Songs without a check time:** apps up to 0.6.0 save none, so the job counts from the row's date, or from the first time it met the song, and deletes after 21 days. Search results can be 7 days old when a song is saved. If somebody changed a playlist before the first run, its older songs look newer than they are, once.
+- **Watch out:** release 0.7.0 before running the migration. Older apps can't fill names in again and keep showing "Loading song details". A paused Supabase project runs no jobs.
+- **How sure:** machine, in a real Postgres with a pretend scheduler (`features/plist/old-songs.test.ts`). Not run on the real database.
 
 ### People agree to the privacy policy first
 

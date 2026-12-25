@@ -5,6 +5,8 @@ export type Track = {
   thumb: string;
   /** When YouTube last gave these details, in milliseconds (features/plist/fresh.ts). Missing: not checked yet. */
   checked?: number;
+  /** Set by the daily job on the server: when it first knew of a song that was not checked (supabase/migrations). */
+  seen?: number;
   /** YouTube says the video is made for kids. Known once the song was checked. */
   kids?: boolean;
 };

@@ -1,3 +1,4 @@
+import { tooOld } from "./age.ts";
 import { withoutKids } from "./merge.ts";
 import type { HistoryItem, Like, Plist, Track } from "@/shared/lib/types";
 
@@ -23,16 +24,16 @@ const all = (s: Songs) => [
   ...s.history.map((h) => h.track),
 ];
 
-/** The newest details of each song, by its id. Songs that were never checked are left out. */
-export function newest(songs: Songs, extra: Track[] = []): Map<string, Track> {
+/** The newest details of each song, by its id. Songs that were never checked, or too long ago, are left out. */
+export function newest(songs: Songs, now = Date.now()): Map<string, Track> {
   const out = new Map<string, Track>();
-  for (const t of [...all(songs), ...extra]) if ((t.checked ?? 0) > (out.get(t.id)?.checked ?? 0)) out.set(t.id, t);
+  for (const t of all(songs)) if (!tooOld(t, now) && (t.checked ?? 0) > (out.get(t.id)?.checked ?? 0)) out.set(t.id, t);
   return out;
 }
 
 /** The next songs to ask YouTube about: never checked, or too long ago. At most one batch. */
 export function due(songs: Songs, now: number): string[] {
-  const known = newest(songs);
+  const known = newest(songs, now);
   const ids = new Set<string>();
   for (const { id } of all(songs)) {
     if (/^[\w-]{11}$/.test(id) && now - (known.get(id)?.checked ?? 0) >= FRESH_MS) ids.add(id);
@@ -95,7 +96,7 @@ export const kidsIn = (history: HistoryItem[], known: Map<string, Track>) => [
 ];
 
 /** Whether a song is kept somewhere with older details than elsewhere. */
-export function uneven(songs: Songs): boolean {
-  const one = swap(newest(songs));
+export function uneven(songs: Songs, now = Date.now()): boolean {
+  const one = swap(newest(songs, now));
   return all(songs).some((t) => one(t) !== t);
 }

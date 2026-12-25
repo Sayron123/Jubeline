@@ -25,6 +25,7 @@
 - Like moves when you press it, and the sync status draws a check when it is done.
 - Songs show the channel name just as YouTube gives it, so some now end in "- Topic".
 - The names and pictures of your saved songs stay up to date. If a video is gone from YouTube, it says "Video not available".
+- If you don't open Jubeline for about four weeks, your account keeps your songs but not their names and pictures. They load again when you come back.
 - Pages that list songs show the "Developed with YouTube" logo.
 - Song pictures that you press to start a song are bigger: in the lists on phones and in the next songs on the website.
 - Videos made for kids play as usual but stay out of History.

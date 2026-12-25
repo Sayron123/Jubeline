@@ -51,13 +51,14 @@ export default function PrivacyBody() {
       <p>
         Jubeline uses YouTube API Services. Search terms and video or playlist IDs pass through the server to YouTube as
         needed. The server can cache queries and results in memory and Supabase, without who searched. Shared search
-        results have a 7-day cache lifetime and playlists have six hours. Matches from your own library are found on your
-        device.
+        results have a 7-day cache lifetime and playlists have six hours. Expired ones are deleted daily.
+        Matches from your own library are found on your device.
       </p>
       <p>
         The titles, channel names and thumbnail references of your saved songs come from YouTube. While you use
         Jubeline, it asks YouTube for them again after 25 days. If a video is no longer on YouTube, Jubeline removes
-        those details and keeps only the video ID.
+        those details and keeps only the video ID. If you do not open Jubeline for about four weeks, it deletes those
+        details from your account and keeps the video IDs. They are loaded again when you come back.
       </p>
       <p>
         The same answer says whether a video is made for kids. Jubeline does not keep those in your history: a play can

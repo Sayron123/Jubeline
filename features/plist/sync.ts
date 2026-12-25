@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { bare, tooOld } from "./age.ts";
 import { UUID } from "./merge.ts";
 import { check } from "../../shared/lib/problem.ts";
 import type { HistoryItem, Like, Plist, Track } from "@/shared/lib/types";
@@ -33,11 +34,14 @@ export async function fetchRemote(sb: SupabaseClient): Promise<Remote> {
   };
 }
 
+/** Details that are too old stay off the server: only the video ID goes there, until YouTube was asked again. */
+const sendable = (t: Track) => (tooOld(t) ? bare(t.id) : t);
+
 export async function pushPlaylists(sb: SupabaseClient, list: Plist[]) {
   const rows = list.filter((p) => UUID.test(p.id)).map((p) => ({
     id: p.id,
     name: p.name.slice(0, 60) || "Untitled",
-    tracks: p.tracks.slice(0, 2000),
+    tracks: p.tracks.slice(0, 2000).map(sendable),
     deleted: Boolean(p.deleted),
     updated_at: new Date(p.updatedAt ?? Date.now()).toISOString(),
   }));
@@ -48,7 +52,7 @@ export async function pushPlaylists(sb: SupabaseClient, list: Plist[]) {
 export async function pushLikes(sb: SupabaseClient, list: Like[]) {
   const rows = list.filter((l) => /^[A-Za-z0-9_-]{11}$/.test(l.track.id)).map((l) => ({
     video_id: l.track.id,
-    track: l.track,
+    track: sendable(l.track),
     liked: l.liked,
     updated_at: new Date(l.updatedAt).toISOString(),
   }));
