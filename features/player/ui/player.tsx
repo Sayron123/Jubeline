@@ -32,8 +32,6 @@ import { heardPlayer, inSight, useFloat } from "../hooks/float";
 import { full, useFull } from "../hooks/full";
 import { useJump } from "../hooks/jump";
 import { useRoom } from "../hooks/room";
-import { useSmallVideo } from "../hooks/size";
-import { offersSmall } from "../lib/size";
 import { useSheet } from "./phone/sheet";
 import { Grip } from "./phone/grip";
 import { useBar } from "./phone/tuck";
@@ -87,7 +85,7 @@ import "@/styles/phone.css";
 import "@/styles/web.css";
 import "@/styles/mini.css";
 import "@/styles/full.css";
-import "@/styles/size.css";
+import "@/styles/like.css";
 import "@/styles/float.css";
 import { Link } from "@/shared/nav";
 import AccountPanel from "@/features/auth/account";
@@ -98,8 +96,8 @@ import { BottomBar, MiniBar, titleOf, TopBar } from "./phone/bars";
 import PhoneLibrary, { Chips, type Opened } from "./phone/library";
 import { back, BackPages, BackStep } from "./back";
 import { FullBar, FullButton } from "./full";
+import LikeButton from "./like";
 import Seek from "./seek";
-import { SizeButton } from "./size";
 import Tool from "./tool";
 import { NowPanel, PlayBar, Sidebar } from "./web";
 import PuffChat from "@/features/puff/chat";
@@ -151,7 +149,6 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const { cfg } = useCfg();
   const native = useDesktop();
   const phone = usePhone();
-  const littleVideo = useSmallVideo();
   // The three layouts: the phone's, the desktop app's window, and the website's page on a PC or tablet.
   const web = !phone && !native;
   const { maximized, mini: shrunk } = useWindowState();
@@ -859,9 +856,6 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             : null;
   const liked = !!track && isLiked(likes, track.id);
 
-  // Whether the video can be made small here (lib/size.ts).
-  const sizable = offersSmall({ video: started, mini: shrunk });
-
   const looksTools = looks && (
     <>
       <Tool
@@ -902,16 +896,9 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
         {track && (
           <>
             <Tool name="Share: copy YouTube link" icon={Share2} onClick={() => void share(track)} />
-            <Tool
-              name={liked ? "Unlike" : "Like"}
-              icon={ThumbsUp}
-              className="like"
-              aria-pressed={liked}
-              onClick={() => toggleLike(track)}
-            />
+            <LikeButton liked={liked} onToggle={() => toggleLike(track)} />
           </>
         )}
-        <SizeButton offered={sizable} />
         <FullButton video={started} />
       </div>
     </div>
@@ -1027,7 +1014,6 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
     <main
       ref={shaped ? shapeTo : phone ? room.fit : web ? room.watch : undefined}
       data-page={phone ? pageOf(view) : undefined}
-      data-video={sizable && littleVideo ? "small" : undefined}
       data-still={(phone && still) || undefined}
       className={"desk" + (phone ? " phone" : "") + (web ? " web" : "") + (native ? " native" : "") + (cut ? " cut" : "") + (lift ? " lift" : "")}
     >
@@ -1059,7 +1045,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
             mini.win.document.body,
           )}
         {phone ? (
-          <TopBar view={view} video={started} sizable={sizable} onGo={open} gear={gear} settings={prefs} onSettings={() => setPrefs(!prefs)} />
+          <TopBar view={view} video={started} onGo={open} gear={gear} settings={prefs} onSettings={() => setPrefs(!prefs)} />
         ) : web ? (
           <Sidebar
             tabs={tabs.filter(([id]) => id !== "puff" && id !== "account")}
@@ -1116,8 +1102,6 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 <img src="/mascots/chill.webp" alt="" />
               </div>
             )}
-            {/* The song's cover beside the small video, never over it. Only styles/size.css shows it. */}
-            {started && track && <img className="art" src={track.thumb} alt="" />}
             {native && now}
             {full.can() && (
               <FullBar
