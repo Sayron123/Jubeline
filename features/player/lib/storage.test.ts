@@ -104,10 +104,36 @@ test("a guest's pictures move to the account with the library, and signing out r
   assert.equal(mem.size, 0);
 });
 
-test("a guest's library is used even when there is no room to move it", (ctx) => {
+test("a guest's library moves to the account without room for two copies", (ctx) => {
   const mem = memory(ctx, 9000);
   load();
   save(withPicture(60));
   assert.ok(mem.has(PICTURES));
+  assert.deepEqual(load("me"), withPicture(60));
+  assert.equal(mem.has("jubeline:v1"), false);
+  save({ ...withPicture(60), volume: 7 }, "me");
+  assert.equal(load("me").volume, 7);
+});
+
+test("a library that can't move stays with the guest, and is still used", (ctx) => {
+  const mem = memory(ctx);
+  load();
+  save(withPicture(60));
+  const full = mem.get("jubeline:v1")!.length + "jubeline:v1".length;
+  const set = localStorage.setItem;
+  localStorage.setItem = (key, value) => {
+    if (key.length + value.length > full) throw new DOMException("full", "QuotaExceededError");
+    set(key, value);
+  };
   assert.equal(load("me").playlists[0].tracks.length, 60);
+  assert.ok(mem.has("jubeline:v1"));
+});
+
+test("pictures stay when the library has no room even without them", (ctx) => {
+  const mem = memory(ctx, 6000);
+  load();
+  save(withPicture());
+  save(withPicture(400));
+  assert.ok(mem.has(PICTURES));
+  assert.equal(load().playlists[0].tracks.length, 1);
 });

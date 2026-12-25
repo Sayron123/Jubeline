@@ -121,7 +121,26 @@ test("a deleted playlist loses its picture, also when an older app deleted it", 
   assert.equal(there.pictureAt, 30);
   // It is stamped once, not on every sync.
   assert.equal(mergePlaylists([there], [pl("a", { deleted: true, updatedAt: 9 })], 99)[0].pictureAt, 30);
-  assert.equal("pictureAt" in dropList([pl("b")], "b", 7)[0], false);
+  // The server can have a picture that this device has not loaded yet.
+  assert.equal(dropList([pl("b")], "b", 7)[0].pictureAt, 7);
+});
+
+test("a playlist edited after another device deleted it keeps its picture", () => {
+  const all = [pl("a", { picture: pic(), pictureAt: 5, updatedAt: 40 })];
+  const [alive] = mergePlaylists(all, [pl("a", { deleted: true, updatedAt: 30 })], 50);
+  assert.equal(alive.deleted, undefined);
+  assert.deepEqual([alive.picture, alive.pictureAt], [pic(), 50]);
+  assert.equal(putPictures([alive], [{ id: "a", at: 30 }])[0].picture, pic());
+});
+
+test("a picture is refused when storage is full, and allowed when it is only blocked", (ctx) => {
+  const prev = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  ctx.after(() => (prev ? Object.defineProperty(globalThis, "localStorage", prev) : Reflect.deleteProperty(globalThis, "localStorage")));
+  const failing = (name: string) => ({ setItem: () => { throw new DOMException("no", name); }, removeItem: () => {} });
+  for (const [name, room] of [["QuotaExceededError", false], ["SecurityError", true]] as const) {
+    Object.defineProperty(globalThis, "localStorage", { configurable: true, value: failing(name) });
+    assert.equal(hasRoom([pl("a")], "a", pic()), room, name);
+  }
 });
 
 test("pictures are saved apart from the playlists and put back", () => {

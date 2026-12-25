@@ -130,7 +130,7 @@ test("pictures load in small groups, and only for playlists that are still there
   const ids = Array.from({ length: 23 }, (_, i) => "id" + i);
   const stamps: Stamps = new Map(ids.map((id) => [id, 5]));
   const all = ids.map((id, i) => pl(id, { deleted: i === 0, pictureAt: i === 1 ? 5 : undefined }));
-  assert.deepEqual(stale(all, stamps).map((group) => group.length), [10, 10, 1]);
+  assert.deepEqual(stale(all, stamps).map((group) => group.length), [4, 4, 4, 4, 4, 1]);
   assert.deepEqual(stale(all, null), []);
   assert.deepEqual(unsent([pl("not-an-id", { pictureAt: 9 }), pl(A, { pictureAt: 9 }), pl(B, { pictureAt: 5 })], new Map([[B, 5]])).map((p) => p.id), [A]);
   assert.deepEqual(unsent([pl(A, { pictureAt: 9 })], null), []);

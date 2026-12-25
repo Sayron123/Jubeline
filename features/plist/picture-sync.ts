@@ -14,8 +14,8 @@ import type { Plist } from "@/shared/lib/types";
 /** When each picture on the server last changed. */
 export type Stamps = Map<string, number>;
 
-/** Pictures per request, about 400 KB at most, so that a slow connection gets each part in time. */
-export const BATCH = 10;
+/** Pictures per request, about 160 KB at most, so that a slow connection gets each part in time. */
+export const BATCH = 4;
 
 /** The database has no picture columns: supabase/migrations/20261224120000_playlist_picture.sql did not run yet. */
 const noColumns = (error: { code?: string } | null) => error?.code === "42703" || error?.code === "PGRST204";
@@ -29,7 +29,7 @@ export async function fetchStamps(sb: SupabaseClient): Promise<Stamps | null> {
 }
 
 /** Playlists whose picture changed on another device, in groups to load together. */
-export function stale(all: Plist[], stamps: Stamps | null): string[][] {
+export function stale(all: Plist[], stamps?: Stamps | null): string[][] {
   const ids = all.filter((p) => !p.deleted && (stamps?.get(p.id) ?? 0) > (p.pictureAt ?? 0)).map((p) => p.id);
   return Array.from({ length: Math.ceil(ids.length / BATCH) }, (_, i) => ids.slice(i * BATCH, (i + 1) * BATCH));
 }
@@ -46,7 +46,7 @@ export async function fetchPictures(sb: SupabaseClient, ids: string[]): Promise<
 }
 
 /** Playlists whose picture changed on this device and is not on the server yet. */
-export const unsent = (all: Plist[], stamps: Stamps | null): Plist[] =>
+export const unsent = (all: Plist[], stamps?: Stamps | null): Plist[] =>
   stamps ? all.filter((p) => UUID.test(p.id) && (p.pictureAt ?? 0) > (stamps.get(p.id) ?? 0)) : [];
 
 /**

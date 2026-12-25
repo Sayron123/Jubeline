@@ -705,6 +705,7 @@ function WindowPlayer({ auth }: { auth: ReturnType<typeof useAuth> }) {
       setLikes(m.likes);
       setPlays(m.history);
     },
+    update: setPlaylists,
   });
 
   useEffect(() => {

@@ -905,10 +905,10 @@ button.pl-cover:hover {
   gap: 12px;
 }
 .pl-cover-now .pl-cover {
-  width: 96px;
-  height: 96px;
+  width: 72px;
+  height: 72px;
   margin: 0;
-  border-radius: 16px;
+  border-radius: 14px;
 }
 .pl-cover-now .hint {
   margin: 0;
@@ -928,6 +928,14 @@ button.pl-cover:hover {
 .phone .folder-name {
   display: grid;
   gap: 0;
+}
+.phone .folder-name h3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .modal {
   width: min(380px, calc(100vw - 32px));
@@ -954,6 +962,12 @@ button.pl-cover:hover {
 }
 .modal .modal-sub {
   margin: -8px 0 0;
+}
+.modal .notice[role="alert"] {
+  position: static;
+  margin: 0;
+  background: var(--panel);
+  box-shadow: none;
 }
 @media (max-width: 390px) {
   .buddy {

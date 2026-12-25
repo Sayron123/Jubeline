@@ -21,7 +21,7 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Scan the QR code on your PC to control its music from this phone. The camera picture is read on this device and is not saved or sent.</string>
+	<string>Scan the QR code on your PC to control its music from this phone. The camera picture is read on this device and is not saved or sent. If you take a photo for a playlist, Jubeline keeps a small square copy of it.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Talk to Puff: voice commands of up to eight seconds, which go to Gemini through Jubeline, or a live voice chat while you have Talk on, which streams to Google Gemini until you stop it. Or hum a song to find it, which sends up to 12 seconds to ACRCloud through Jubeline.</string>
 	<key>LSRequiresIPhoneOS</key>

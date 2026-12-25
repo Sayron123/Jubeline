@@ -64,9 +64,17 @@ export const restamp = (pl: Plist, picture: string | undefined, now = Date.now()
 export const setPicture = (all: Plist[], id: string, picture?: string, now = Date.now()): Plist[] =>
   all.map((pl) => (pl.id === id && !pl.deleted ? { ...pl, ...restamp(pl, picture, now) } : pl));
 
-/** Whether this device can keep one more picture for this playlist. */
-export const hasRoom = (all: Plist[], id: string, picture: string) =>
-  all.reduce((sum, pl) => sum + (pl.id === id ? 0 : (pl.picture?.length ?? 0)), picture.length) <= PICTURES_MAX;
+/** Whether this device can keep one more picture for this playlist: within PICTURES_MAX, and with storage to spare. */
+export function hasRoom(all: Plist[], id: string, picture: string): boolean {
+  if (all.reduce((sum, pl) => sum + (pl.id === id ? 0 : (pl.picture?.length ?? 0)), picture.length) > PICTURES_MAX) return false;
+  try {
+    localStorage.setItem("jubeline:room", picture);
+    localStorage.removeItem("jubeline:room");
+  } catch (err) {
+    return !(err instanceof DOMException && err.name === "QuotaExceededError");
+  }
+  return true;
+}
 
 /** A picture as another device left it. Without `picture` it was removed there. */
 export type Got = { id: string; at: number; picture?: string };

@@ -15,13 +15,15 @@ type Props = {
   notify: (msg: string) => void;
 };
 
+const label = (pl: Plist) => (pl.picture ? "Change picture" : "Add picture");
+
 /** The open playlist's picture. Pressing it opens the window to change or remove it. */
 export default function Cover(props: Props) {
   const [open, setOpen] = useState(false);
   const { picture } = props.pl;
   return (
     <>
-      <button type="button" className="pl-cover" title="Change picture" aria-label="Change picture" onClick={() => setOpen(true)}>
+      <button type="button" className="pl-cover" title={label(props.pl)} aria-label={label(props.pl)} onClick={() => setOpen(true)}>
         {picture ? <img src={picture} alt="" /> : <Icn icon={ImagePlus} size={20} />}
       </button>
       {open && <Change {...props} onClose={() => setOpen(false)} />}
@@ -57,10 +59,10 @@ function Change({ pl, lists, update, notify, onClose }: Props & { onClose: () =>
   }
 
   return (
-    <Modal title="Change picture" onClose={onClose}>
+    <Modal title={label(pl)} onClose={onClose}>
       <div className="pl-cover-now">
         <span className="pl-cover">{pl.picture ? <img src={pl.picture} alt={`Picture of ${pl.name}`} /> : <Icn icon={ImagePlus} size={28} />}</span>
-        <p className="hint">Choose an image from this device. Jubeline uses the middle of it, as a square.</p>
+        <p className="hint">Choose a picture from this device. Jubeline uses the middle of it, as a square.</p>
       </div>
       {error && (
         <p className="notice" role="alert">

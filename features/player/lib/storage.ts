@@ -54,13 +54,15 @@ export function load(id?: string): Saved {
     const d = JSON.parse(raw) as Partial<Saved>;
     const pictures = localStorage.getItem(saved === null ? PICTURES : keyOf(PICTURES, id));
     if (id && saved === null) {
-      // With a full storage the library stays where it is, and is still used.
+      // Taken out first, because a nearly full storage has no room for two copies.
+      localStorage.removeItem(PICTURES);
+      localStorage.removeItem(KEY);
       try {
         localStorage.setItem(KEY + ":" + id, raw);
-        localStorage.removeItem(KEY);
-        localStorage.removeItem(PICTURES);
         if (pictures) localStorage.setItem(keyOf(PICTURES, id), pictures);
-      } catch {}
+      } catch {
+        if (!localStorage.getItem(KEY + ":" + id)) localStorage.setItem(KEY, raw);
+      }
     }
     const q = Array.isArray(d.queue) ? d.queue.filter(isTrack) : [];
     return {
@@ -100,8 +102,13 @@ export function save(s: Saved, id?: string) {
     // Storage is full, so the pictures give their room to the library until one of them changes.
     written = stamps;
     try {
+      const pictures = localStorage.getItem(keyOf(PICTURES, id));
       localStorage.removeItem(keyOf(PICTURES, id));
-      localStorage.setItem(keyOf(KEY, id), library);
+      try {
+        localStorage.setItem(keyOf(KEY, id), library);
+      } catch {
+        if (pictures) localStorage.setItem(keyOf(PICTURES, id), pictures);
+      }
     } catch {}
   }
   if (written === stamps) return;

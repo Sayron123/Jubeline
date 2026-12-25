@@ -21,13 +21,18 @@ type Opts = {
   library: Library;
 
   apply: (merged: Library) => void;
+
+  /** Changes the playlists as they are by then. */
+  update: (change: (all: Plist[]) => Plist[]) => void;
 };
 
 const hkey = (h: HistoryItem) => `${h.track.id}@${h.at}`;
 export const OWNER_KEY = "jubeline:sync-owner";
 const TIMEOUT_MS = 10_000;
-const withTimeout = <T,>(p: Promise<T>): Promise<T> =>
-  Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new DOMException("No answer in time", "TimeoutError")), TIMEOUT_MS))]);
+/** Pictures are larger, and nothing waits for them. */
+const PICTURE_TIMEOUT_MS = 30_000;
+const withTimeout = <T,>(p: Promise<T>, ms = TIMEOUT_MS): Promise<T> =>
+  Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new DOMException("No answer in time", "TimeoutError")), ms))]);
 
 /** Logs a failed sync and says which kind it was. */
 function failure(err: unknown): SyncStatus {
@@ -35,7 +40,7 @@ function failure(err: unknown): SyncStatus {
   return problemOf(err, isOnline());
 }
 
-export function useSync({ userId, hydrated, library, apply }: Opts) {
+export function useSync({ userId, hydrated, library, apply, update }: Opts) {
   const [status, setStatus] = useState<SyncStatus>("off");
   const lib = useRef(library);
   lib.current = library;
@@ -45,24 +50,22 @@ export function useSync({ userId, hydrated, library, apply }: Opts) {
   const pushedPl = useRef(new Map<string, number>());
   const pushedLk = useRef(new Map<string, number>());
   const pushedHist = useRef(new Set<string>());
-  /** The pictures on the server. Null while its database can't hold any. */
-  const pictures = useRef<Stamps | null>(null);
+  /** The pictures on the server: null while its database can't hold any, undefined until asked after a pull. */
+  const pictures = useRef<Stamps | null | undefined>(undefined);
+  const sending = useRef<Promise<boolean> | null>(null);
   const loading = useRef(false);
   const pulled = useRef<string | null>(null);
   const busy = useRef(false);
   const lastPull = useRef(0);
 
-  const pushPending = useCallback(async (): Promise<boolean> => {
+  const pushLibrary = useCallback(async (): Promise<boolean> => {
     const sb = getSupabase();
     if (!sb || !userId || pulled.current !== userId || busy.current) return false;
     const { playlists, likes, history } = lib.current;
     const pl = playlists.filter((p) => !pushedPl.current.has(p.id) || (pushedPl.current.get(p.id) as number) < (p.updatedAt ?? 0));
     const lk = likes.filter((l) => !pushedLk.current.has(l.track.id) || (pushedLk.current.get(l.track.id) as number) < l.updatedAt);
     const hs = history.filter((h) => !pushedHist.current.has(hkey(h)));
-    const pics = unsent(playlists, pictures.current);
-    // Signing out removes what is on this device only after everything is on the server.
-    const kept = !pictures.current && playlists.some((p) => p.picture);
-    if (pl.length + lk.length + hs.length + pics.length === 0) return !kept;
+    if (pl.length + lk.length + hs.length === 0) return true;
     busy.current = true;
     setStatus("syncing");
     try {
@@ -70,14 +73,8 @@ export function useSync({ userId, hydrated, library, apply }: Opts) {
       for (const p of pl) pushedPl.current.set(p.id, p.updatedAt ?? 0);
       for (const l of lk) pushedLk.current.set(l.track.id, l.updatedAt);
       for (const h of hs) pushedHist.current.add(hkey(h));
-      let sent = !kept;
-      for (const p of pics) {
-        sent = await withTimeout(pushPicture(sb, p));
-        if (!sent) break;
-        pictures.current?.set(p.id, p.pictureAt ?? 0);
-      }
       setStatus("synced");
-      return sent;
+      return true;
     } catch (err) {
       setStatus(failure(err));
       return false;
@@ -86,26 +83,59 @@ export function useSync({ userId, hydrated, library, apply }: Opts) {
     }
   }, [userId]);
 
-  /** Pictures come after the library, a few at a time, so that a slow connection never holds up the songs. */
+  /** False when a picture is only on this device, so that signing out leaves it there. */
+  const sendPictures = useCallback(async (): Promise<boolean> => {
+    const sb = getSupabase();
+    if (!sb || !userId) return false;
+    try {
+      if (pictures.current === undefined) {
+        const stamps = await withTimeout(fetchStamps(sb));
+        if (pulled.current !== userId) return false;
+        pictures.current = stamps;
+      }
+      const all = lib.current.playlists;
+      // A playlist that is not on the server yet can't take a picture.
+      for (const p of unsent(all.filter((p) => pushedPl.current.has(p.id)), pictures.current)) {
+        if (!(await withTimeout(pushPicture(sb, p), PICTURE_TIMEOUT_MS))) pictures.current = null;
+        if (!pictures.current || pulled.current !== userId) return false;
+        pictures.current.set(p.id, p.pictureAt ?? 0);
+      }
+      return pictures.current !== null || !all.some((p) => p.picture);
+    } catch (err) {
+      setStatus(failure(err));
+      return false;
+    }
+  }, [userId]);
+
+  /** Songs first. Pictures follow on their own, so that neither a slow nor a failed one holds up the songs. */
+  const pushPending = useCallback(async (): Promise<boolean> => {
+    if (!(await pushLibrary())) return false;
+    while (sending.current) await sending.current;
+    sending.current = sendPictures();
+    const sent = await sending.current;
+    sending.current = null;
+    return sent;
+  }, [pushLibrary, sendPictures]);
+
+  /** Signing out waits for this, so it gives up on a slow upload; what is left stays on this device. */
+  const flush = useCallback(() => withTimeout(pushPending()).catch(() => false), [pushPending]);
+
   const loadPictures = useCallback(async () => {
     const sb = getSupabase();
     if (!sb || !userId || loading.current) return;
     loading.current = true;
     try {
       for (const ids of stale(lib.current.playlists, pictures.current)) {
-        const got = await withTimeout(fetchPictures(sb, ids));
+        const got = await withTimeout(fetchPictures(sb, ids), PICTURE_TIMEOUT_MS);
         if (pulled.current !== userId) return;
-        const playlists = putPictures(lib.current.playlists, got);
-        if (playlists === lib.current.playlists) continue;
-        lib.current = { ...lib.current, playlists };
-        applyRef.current(lib.current);
+        update((all) => putPictures(all, got));
       }
     } catch (err) {
       setStatus(failure(err));
     } finally {
       loading.current = false;
     }
-  }, [userId]);
+  }, [userId, update]);
 
   const pull = useCallback(async () => {
     const sb = getSupabase();
@@ -113,7 +143,7 @@ export function useSync({ userId, hydrated, library, apply }: Opts) {
     busy.current = true;
     setStatus("syncing");
     try {
-      const [remote, stamps] = await withTimeout(Promise.all([fetchRemote(sb), fetchStamps(sb)]));
+      const remote = await withTimeout(fetchRemote(sb));
 
       const cur = lib.current;
       const merged: Library = {
@@ -125,7 +155,7 @@ export function useSync({ userId, hydrated, library, apply }: Opts) {
       pushedPl.current = new Map(remote.playlists.map((p) => [p.id, p.updatedAt ?? 0]));
       pushedLk.current = new Map(remote.likes.map((l) => [l.track.id, l.updatedAt]));
       pushedHist.current = new Set(remote.history.map(hkey));
-      pictures.current = stamps;
+      pictures.current = undefined;
       pulled.current = userId;
 
       lastPull.current = Date.now();
@@ -137,8 +167,7 @@ export function useSync({ userId, hydrated, library, apply }: Opts) {
     } finally {
       busy.current = false;
     }
-    void pushPending();
-    void loadPictures();
+    void pushPending().then(loadPictures);
   }, [userId, hydrated, pushPending, loadPictures]);
 
   useEffect(() => {
@@ -173,5 +202,5 @@ export function useSync({ userId, hydrated, library, apply }: Opts) {
     };
   }, [userId, pull, pushPending]);
 
-  return { status, syncNow: pull, flush: pushPending };
+  return { status, syncNow: pull, flush };
 }
