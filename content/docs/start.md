@@ -2,6 +2,8 @@
 
 [Open the player](/player) to listen as a guest. Jubeline plays YouTube videos next to your queue and keeps your queue on this device.
 
+The first time on each device, Jubeline asks you to agree to the [Privacy Policy](/privacy) and [Terms](/terms).
+
 ## Start a song
 
 1. Enter a title or paste a YouTube video link.

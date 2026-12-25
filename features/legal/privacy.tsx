@@ -14,7 +14,8 @@ export default function PrivacyBody() {
       <p>
         Jubeline uses localStorage for the queue, current track, volume, shuffle, repeat, playlists and their
         pictures, likes, history and settings. Guests keep their library here. Signing in can merge guest library data with the account. Supabase
-        also keeps sign-in session data in browser storage. If you sign out without uploading changes, a library cache can remain on this device under your account ID.
+        also keeps sign-in session data in browser storage. Before you first use the player or the phone remote, Jubeline
+        asks you to agree to this policy and the terms, and remembers your answer on this device. If you sign out without uploading changes, a library cache can remain on this device under your account ID.
       </p>
       <p>
         Imported Rive characters stay in IndexedDB. A service worker caches the app shell. YouTube and sign-in providers

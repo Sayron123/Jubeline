@@ -5,6 +5,8 @@ import { ArrowLeft, ListPlus, Pause, Play, Repeat, Repeat1, Search, Shuffle, Ski
 import { useAuth } from "@/features/auth/auth";
 import SignInForm, { NewPasswordForm } from "@/features/auth/form";
 import { authHeaders } from "@/features/auth/headers";
+import AgreeCard from "@/features/legal/card";
+import { useAgreed } from "@/features/legal/use-agreed";
 import { getSupabase } from "@/features/auth/supabase";
 import { useDesktop } from "@/features/dev/bridge";
 import { useNow } from "@/shared/hooks/clock";
@@ -29,6 +31,12 @@ import { visit } from "./visit";
 import { PAIRING_ENDED, phoneStatus, type Status } from "./words";
 
 export default function RemoteApp() {
+  const agreed = useAgreed();
+  if (agreed) return <Remote />;
+  return <Shell>{agreed === null ? <p className="hint" role="status">Loading…</p> : <AgreeCard />}</Shell>;
+}
+
+function Remote() {
   const auth = useAuth();
   const { code: scannedCode, open } = useCodeForm();
   const [msg, setMsg] = useState("");
