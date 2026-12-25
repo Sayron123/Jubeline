@@ -381,6 +381,9 @@ details > .update-news {
 .card > * {
   max-width: 100%;
 }
+.stack-body > .card {
+  margin-top: 10px;
+}
 .card > .panel,
 .card > .pc,
 .card > .pair,

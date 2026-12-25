@@ -18,6 +18,7 @@ export const SIGN_IN_FIRST = "Sign in on this PC first, then connect your phone.
 
 export const NOT_A_CODE = "That isn't a Jubeline code. Scan the one your PC shows under Account, Connect a phone.";
 export const NO_CAMERA = "Jubeline can't use the camera. Allow it in your phone's settings, or type the code instead.";
+export const NO_SITE_CAMERA = "Your browser blocks the camera here. Allow it for this site, or type the code instead.";
 export const SCAN_FAILED = "The scanner didn't work. Try again, or type the code instead.";
 export const MUSIC_STOPS = "The music on this phone stops when the remote opens.";
 

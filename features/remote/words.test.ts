@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { problemOf } from "../../shared/lib/problem.ts";
 import { canRetry, SYNC_PURPOSE, SYNC_TEXT } from "../plist/words.ts";
-import { askText, CLAIM_TEXT, CODE_USED, hostStatus, PHONE_CONNECTED, PAIRING_ENDED, MUSIC_STOPS, NO_CAMERA, NO_GUESTS, NOT_A_CODE, PAIR_TEXT, phoneStatus, SCAN_FAILED, SIGN_IN_FIRST } from "./words.ts";
+import { askText, CLAIM_TEXT, CODE_USED, hostStatus, PHONE_CONNECTED, PAIRING_ENDED, MUSIC_STOPS, NO_CAMERA, NO_GUESTS, NO_SITE_CAMERA, NOT_A_CODE, PAIR_TEXT, phoneStatus, SCAN_FAILED, SIGN_IN_FIRST } from "./words.ts";
 
 const on = { link: "on", met: true } as const;
 const CHOICES = ["player", "none", "gone", "pick", "ask", "code", "old"] as const;
@@ -47,7 +47,7 @@ test("no message uses developer words", () => {
     return [label, help, hostStatus(link, 0)];
   });
   const choices = CHOICES.flatMap((is) => [phoneStatus(on, is, false, true).label, phoneStatus(on, is, false, true).help ?? ""]);
-  const mine = [...choices, hostStatus("on", 0, true), NOT_A_CODE, NO_CAMERA, SCAN_FAILED, MUSIC_STOPS, askText(1), askText(2), PHONE_CONNECTED, CODE_USED, PAIRING_ENDED];
+  const mine = [...choices, hostStatus("on", 0, true), NOT_A_CODE, NO_CAMERA, NO_SITE_CAMERA, SCAN_FAILED, MUSIC_STOPS, askText(1), askText(2), PHONE_CONNECTED, CODE_USED, PAIRING_ENDED];
   const all = [...mine, ...Object.values(SYNC_TEXT), SYNC_PURPOSE, ...Object.values(PAIR_TEXT), ...Object.values(CLAIM_TEXT), NO_GUESTS, SIGN_IN_FIRST, ...seen];
   for (const text of all) assert.doesNotMatch(text, /supabase|realtime|anonymous|database|server|token|session|NEXT_PUBLIC|vercel/i, text);
 });

@@ -511,11 +511,33 @@ html[data-phone] body {
   }
 }
 
-/* Account */
+/* Account. Room that is left over goes into the links' rows first. The rest is shared above and below the cards, so no
+   large gap is left at the bottom. */
+.phone[data-page="account"] .stack-body {
+  display: flex;
+  flex-direction: column;
+}
+.phone[data-page="account"] .stack-body > * {
+  flex: none;
+}
+.phone[data-page="account"] .stack-body::before,
+.phone[data-page="account"] .stack-body::after {
+  content: "";
+  flex: 1 1 0;
+}
+.phone[data-page="account"] .stack-body > .ph-links {
+  flex: 999 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  max-height: 308px;
+}
+.phone[data-page="account"] .ph-links a {
+  flex: 1 0 auto;
+}
 .ph-links {
   justify-items: stretch;
   gap: 0;
-  margin-top: 2px;
   padding-bottom: 2px;
 }
 .by-code {
@@ -1030,6 +1052,7 @@ html[data-phone] .modal .inp {
   display: none;
 }
 .ph-swipe {
+  position: relative;
   min-height: 0;
   touch-action: pan-x; /* up and down are ours */
 }
@@ -1061,6 +1084,111 @@ html[data-phone] .modal .inp {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.ph-none {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+}
+.ph-none .btn {
+  min-height: 44px;
+}
+.ph-before {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+}
+.ph-before span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* How the swipe page works, once. It lies on the card only: nothing may cover the video. */
+.ph-demo {
+  position: absolute;
+  inset: 0 calc(-1 * var(--pad));
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 24px;
+  padding: 12px var(--pad);
+  text-align: center;
+}
+.ph-card[inert] {
+  opacity: 0.1;
+}
+.ph-demo-ways {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 10px 22px;
+}
+.ph-demo-hand {
+  grid-row: span 2;
+}
+.ph-demo p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ph-demo .btn {
+  min-width: 120px;
+  min-height: 44px;
+}
+.phone:not([data-still]) .ph-demo-hand {
+  animation: ph-demo-hand 4s ease-in-out infinite;
+}
+.phone:not([data-still]) .ph-demo p {
+  animation: ph-demo-up 4s ease-in-out infinite;
+}
+.phone:not([data-still]) .ph-demo p + p {
+  animation-delay: -2s;
+}
+.phone:not([data-still]) .ph-before svg {
+  animation: ph-nudge 1.4s ease-in-out infinite;
+}
+@keyframes ph-demo-hand {
+  0%,
+  50%,
+  100% {
+    translate: 0 0;
+  }
+  20%,
+  32% {
+    translate: 0 -26px;
+  }
+  70%,
+  82% {
+    translate: 0 26px;
+  }
+}
+@keyframes ph-demo-up {
+  0%,
+  40% {
+    opacity: 1;
+  }
+  50%,
+  92% {
+    opacity: 0.6;
+  }
+}
+@keyframes ph-nudge {
+  50% {
+    translate: 0 -5px;
+  }
 }
 .phone:not([data-still]) .ph-card[data-way] {
   animation: ph-swipe-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);

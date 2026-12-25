@@ -3,7 +3,8 @@
 import { useMemo, useState, useSyncExternalStore } from "react";
 import type { Auth } from "@/features/auth/auth";
 import { Link, useGo } from "@/shared/nav";
-import { canScan, scanCode } from "./camera";
+import { inApp } from "@/shared/lib/site";
+import { scanInApp, useCanScan, watchCamera, type Scan } from "./camera";
 import { connect, last, useLast } from "./connect";
 import { toAsk, type Player } from "./players";
 import { closeCodeForm, openCodeForm } from "./scan";
@@ -22,21 +23,38 @@ function useControl(me: string | undefined) {
   };
 }
 
-/** Scans a code and connects. Used by the panel below and by the code form. */
+/** Scans a code and connects. Used by the panel below and by the code form, which both draw `view`. */
 export function useScanner(done?: () => void) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [answer, setAnswer] = useState<{ give: (res: Scan) => void } | null>(null);
   const scan = async () => {
     if (busy) return;
     setBusy(true);
     setMsg("");
-    const res = await scanCode();
+    const res = inApp ? await scanInApp() : await new Promise<Scan>((give) => setAnswer({ give }));
+    setAnswer(null);
     const err = res && ("error" in res ? res.error : await connect(res.code));
     setBusy(false);
     if (err) setMsg(err);
     else if (res) done?.();
   };
-  return { busy, msg, scan };
+  const close = () => answer?.give(null);
+  return { busy, msg, scan, close, view: answer && <Camera give={answer.give} /> };
+}
+
+/** The camera's picture in a browser. It is part of the page and no pop-up, because nothing may cover the video. */
+function Camera({ give }: { give: (res: Scan) => void }) {
+  const [attach] = useState(() => (video: HTMLVideoElement) => watchCamera(video, give));
+  return (
+    <div className="r-camera">
+      <video ref={attach} muted playsInline aria-label="Camera" />
+      <p className="hint">Point at the QR code on the PC.</p>
+      <button type="button" className="btn" onClick={() => give(null)}>
+        Close camera
+      </button>
+    </div>
+  );
 }
 
 type Props = { auth: Auth; pcs: Player[]; playing: boolean };
@@ -92,22 +110,24 @@ export function ControlByCode({ auth, playing }: Omit<Props, "pcs">) {
     closeCodeForm();
     go("/remote");
   });
-  const scans = canScan();
+  const scans = useCanScan();
   return (
-    <details className="card by-code">
+    <details className="card by-code" onToggle={(e) => !e.currentTarget.open && scanner.close()}>
       <summary>Control a PC with a code</summary>
       <div>
         <p className="hint">On the PC, choose Account, then Connect a phone. {!scans && "Point your phone's camera at the QR code there, or type the code here."}</p>
-        <div className="row wrap">
-          {scans && (
-            <button type="button" className="btn" onClick={scanner.scan} disabled={scanner.busy || !auth.ready}>
-              {scanner.busy ? "Connecting…" : "Scan QR"}
-            </button>
-          )}
-          <Link href="/remote" className="btn" onClick={openCodeForm}>
-            Type code
-          </Link>
-        </div>
+        {scanner.view ?? (
+          <div className="row wrap">
+            {scans && (
+              <button type="button" className="btn" onClick={scanner.scan} disabled={scanner.busy || !auth.ready}>
+                {scanner.busy ? "Connecting…" : "Scan QR"}
+              </button>
+            )}
+            <Link href="/remote" className="btn" onClick={openCodeForm}>
+              Type code
+            </Link>
+          </div>
+        )}
         <p className="hint">
           {auth.usr
             ? "Your own PCs need no code. They show up on this page while Jubeline is open on them."

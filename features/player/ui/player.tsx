@@ -97,7 +97,7 @@ import "@/styles/like.css";
 import "@/styles/float.css";
 import { Link } from "@/shared/nav";
 import AccountPanel from "@/features/auth/account";
-import InstallButton from "@/features/install/btn";
+import { InstallCard } from "@/features/install/btn";
 import Mascot from "@/features/mas/mas";
 import MiniPlayer, { useMiniWindow } from "./mini";
 import { BottomBar, MiniBar, titleOf, TopBar } from "./phone/bars";
@@ -615,6 +615,12 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
     go(to);
   };
 
+  /** Swipe in the bottom bar: goes on with the song that is there, or starts the liked songs. */
+  const openSwipe = () => {
+    if (!track && ready && likedTracks.length) playAll(likedTracks, "swipe");
+    else open("swipe");
+  };
+
   const dropFromQueue = (i: number) => {
     const r = removeAt(q, i, cur);
     setQ(r.list);
@@ -1039,8 +1045,17 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
     );
   const parts = partsOf(view, started, !!track);
   const following = nextIndex({ length: q.length, index: cur, shuffle: false, repeat: rep === "one" ? "all" : rep });
-  /** The line under a song on the swipe page. */
-  const after = shf ? "Swipe up for a random song" : following === null ? "This is the last song" : `Next: ${q[following].title}`;
+  /** The lines around a song on the swipe page. The one above shows on the last song only, where up leads nowhere. */
+  const isLast = !shf && following === null;
+  const earlier = isLast ? prevIndex(history.current, q.length, cur) : null;
+  const before = earlier && earlier.index !== cur ? `Before: ${q[earlier.index].title}` : null;
+  const after = shf
+    ? "Swipe up for a random song"
+    : !isLast
+      ? `Next: ${q[following!].title}`
+      : before
+        ? "This is the last song"
+        : "This is the only song in the queue";
   // The phone's page with tiles. It is the library as a whole, or only the playlists.
   const isShelf = phone && (view === "library" || view === "playlists");
   const ask = <AskPc me={auth.usr?.id} pcs={pcs} playing={playing} />;
@@ -1280,11 +1295,7 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
                   }
                 />
               )}
-              {tab === "account" && (
-                <div className="row wrap">
-                  <InstallButton />
-                </div>
-              )}
+              {tab === "account" && <InstallCard />}
               {!native && tab === "account" && (
                 <footer className="card ph-links">
                   <h3>About</h3>
@@ -1474,19 +1485,6 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
                         <button type="button" className="btn" onClick={() => setSaving(q)}>
                           Save as playlist
                         </button>
-                        {phone && (
-                          <button
-                            type="button"
-                            className="btn"
-                            onClick={() => {
-                              if (!playing) resume();
-                              open("swipe");
-                            }}
-                            disabled={!ready}
-                          >
-                            Swipe
-                          </button>
-                        )}
                       </div>
                       {phone ? (
                         <PhoneSortable
@@ -1559,13 +1557,26 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
 
               {phone && tab === "swipe" &&
                 (track ? (
-                  <SwipePage id={track.id} after={after} onGo={(way) => (way === "next" ? goNext() : goBack())}>
+                  <SwipePage id={track.id} before={before} after={after} isLast={isLast} onGo={(way) => (way === "next" ? goNext() : goBack())}>
                     {nowTitle}
                     {seek}
                     {transport}
                   </SwipePage>
                 ) : (
-                  <p className="hint">The queue is empty. Open your liked songs in the Library and press Swipe.</p>
+                  <div className="ph-none">
+                    <p className="hint">
+                      {likedTracks.length ? "The queue is empty." : "Nothing to swipe yet. Search for a song, or like a few songs."}
+                    </p>
+                    {likedTracks.length ? (
+                      <button type="button" className="btn solid" onClick={() => playAll(likedTracks, "swipe")} disabled={!ready}>
+                        Start my liked songs
+                      </button>
+                    ) : (
+                      <button type="button" className="btn solid" onClick={() => open("search")}>
+                        Search
+                      </button>
+                    )}
+                  </div>
                 ))}
 
               {isShelf && (
@@ -1646,7 +1657,7 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
         {phone && (
           <BottomBar
             view={view}
-            onGo={open}
+            onGo={(to) => (to === "swipe" ? openSwipe() : open(to))}
             onChat={openChat}
             mood={mood}
             calm={view === "puff" && !chatStarted}

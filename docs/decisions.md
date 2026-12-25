@@ -47,6 +47,8 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Date:** 2026-12-25
 - **Chose:** on phones, one song at a time from the queue or the liked songs: swipe up for the next, down for the one before (`features/player/ui/phone/swipe.tsx`). There is no feed of new videos.
 - **Why:** the owner asked for something like Reels. A feed would use up the daily searches and copy YouTube itself. Your own songs need no search.
+- **In the bottom bar (2026-12-26):** Swipe sits between Search and Library, because nobody found it inside Liked and the Queue. It goes on with the loaded song, or starts the liked songs. Five buttons is the most that fits on a small phone, so nothing else goes there.
+- **Also (2026-12-26):** a demo shows both swipes once on each device. It covers the card and never the video. On the last song, a line at the top names the song before it, so nobody is stuck.
 - **Should work:** the card stays under the video. A swipe on the video does nothing, because YouTube's player keeps those touches.
 - **How sure:** machine: a browser that pretends to be a phone, with the real YouTube player. Not tested on a real phone.
 
@@ -155,6 +157,7 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Date:** 2026-12-26
 - **Chose:** the Account tab on a phone shows **Control your PC** only while one of your PCs is open or paired. **Scan QR** and **Type code** are folded away under **Control a PC with a code** (`features/remote/control.tsx`).
 - **Why:** with the same account on both, the phone finds the PC by itself. A big QR button looked like something you must do. The code is for a PC with another account or none, such as at a party.
+- **Scan QR on the website (2026-12-26):** uses the code reader that Chrome on Android has built in, so no library is added. Browsers without it, such as Safari and Firefox, show only **Type code**. The camera's picture sits in the card and not in a pop-up, because nothing may cover the video.
 - **Will not do for now:** a QR code that signs you in, as in Viber. Google and GitHub sign-in already take one press, and people can be tricked into scanning a code that signs a stranger in.
 - **Idea, not built:** move the song from the PC to the phone at the same second.
 - **How sure:** machine. Not tested on a real phone.
