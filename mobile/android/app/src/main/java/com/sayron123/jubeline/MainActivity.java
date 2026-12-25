@@ -24,6 +24,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(VolumePlugin.class);
         registerPlugin(SongPlugin.class);
         registerPlugin(JumpPlugin.class);
+        registerPlugin(SignInPlugin.class);
         if (savedInstanceState != null) {
             // Android made the app again. The button or shortcut that once opened it was already answered.
             getIntent().removeExtra(SongNote.WHAT);

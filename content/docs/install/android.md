@@ -14,4 +14,10 @@ When a newer version is out, Jubeline asks as it opens. Press **Update now**, or
 
 Versions from before this feature need one last manual install over the old one.
 
+### Sign in with Google or GitHub
+
+This needs a version newer than 0.7.0. Jubeline opens your browser and comes back by itself when you are done. If it does not come back, close the browser page and try again, or use an email and password.
+
+## Your library
+
 Both versions load the player online. Sign in on each device to sync your library.

@@ -2,7 +2,8 @@ import { CALLBACK } from "./callback.ts";
 
 /*
  * The page of the hosted site that a browser sign-in for the desktop app ends on. It hands the code to the
- * installed app. app/auth/return/[id]/route.ts serves it.
+ * installed app. app/auth/return/[id]/route.ts serves it. The Android app never needs it: it gets the address before
+ * this page opens (SignInPlugin.java). A phone that does show it could not be sure which app asked.
  *
  * On a phone, a malicious app can start a sign-in in Jubeline's name and wait for the code, so there:
  * - The code leaves the address at once. An app that opened this tab can read the address through a button
@@ -60,8 +61,8 @@ export const PAGE = `<!doctype html>
 <p>Then you can close this tab.</p>
 </section>
 <section id="phone" hidden>
-<h1>This works only on Windows and Mac</h1>
-<p>Close this page. In Jubeline, sign in with your email and password instead.</p>
+<h1>Sign-in could not go back to the app</h1>
+<p>Close this page and try again in Jubeline. If it happens again, update Jubeline, or sign in with your email and password.</p>
 </section>
 <section id="broken" hidden>
 <h1>This link is not complete</h1>

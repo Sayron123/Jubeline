@@ -140,6 +140,16 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Watch out:** these are triggers and not table constraints, because a constraint would also stop the daily job for everybody when one row is too big. Apps up to 0.7.0 say only that sync didn't work.
 - **How sure:** machine, in a real Postgres (`features/plist/limits.test.ts`). Not run on the real database.
 
+### Google and GitHub sign-in on Android comes back through a checked address
+
+- **Date:** 2026-12-25
+- **Chose:** the app opens Chrome's sign-in tab, and the sign-in ends at `/auth/return/` on our website (`SignInPlugin.java`). The website names the app and its signing key in `public/.well-known/assetlinks.json`, and Chrome and Android check that before they hand over the answer.
+- **Why:** any app can claim an address like `com.sayron123.jubeline://` and take over the account. Nobody else can sign an app with our key.
+- **Should work:** in a browser without a sign-in tab, Android opens the same address in Jubeline (App Links). If both fail, email and password still work. The app takes only the answer to the sign-in it started.
+- **Will not do:** a button on the website's page that passes the code on to a phone app. The page can't know which app asked.
+- **Watch out:** a new signing key must be in that file before the release, and the release workflow stops when it is not. APKs you build yourself have another key, so there only email works.
+- **How sure:** machine, with a pretend Android. Not tested on a real phone. There is no iPhone app to do this for.
+
 ## Puff
 
 ### Puff may read your own songs, but only when you ask

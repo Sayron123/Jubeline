@@ -67,11 +67,29 @@ test("removes an unused code or token from an address, and nothing else", () => 
   assert.equal(withoutAnswer(page + "?error_description=no"), null);
 });
 
+test("on a phone only the site's own address is an answer", () => {
+  const base = "https://site.example/auth/return";
+  assert.deepEqual(readCallback(`${base}/${id}?code=4c1f-88`, id, base), { code: "4c1f-88" });
+  for (const link of [
+    `${CALLBACK}/${id}?code=abc`,
+    `http://site.example/auth/return/${id}?code=abc`,
+    `https://site.example.evil/auth/return/${id}?code=abc`,
+    `https://evil@site.example/auth/return/${id}?code=abc`,
+    `https://site.example:444/auth/return/${id}?code=abc`,
+    `${base}/${id}/more?code=abc`,
+    `${base}/ffff?code=abc`,
+    `${base}?code=abc`,
+  ])
+    assert.equal(readCallback(link, id, base), null, link);
+  assert.equal(readCallback(`${base}/${id}?code=abc`, id), null);
+});
+
 test("the desktop app registers the link's scheme, and no phone app does", () => {
   const read = (path: string) => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
   const scheme = new URL(CALLBACK).protocol.slice(0, -1);
   const desktop = JSON.parse(read("desktop/src-tauri/tauri.conf.json"));
   assert.deepEqual(desktop.plugins["deep-link"].desktop.schemes, [scheme]);
-  assert.doesNotMatch(read("mobile/android/app/src/main/AndroidManifest.xml"), /android:scheme=/);
+  const claimed = [...read("mobile/android/app/src/main/AndroidManifest.xml").matchAll(/android:scheme="([^"]*)"/g)];
+  assert.deepEqual(claimed.map((m) => m[1]), ["https"]);
   assert.doesNotMatch(read("mobile/ios/App/App/Info.plist"), /CFBundleURLSchemes/);
 });

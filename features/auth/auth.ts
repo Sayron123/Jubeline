@@ -4,9 +4,8 @@ import type { Session } from "@supabase/supabase-js";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { RETURN, withoutAnswer } from "./callback";
 import { cancelSignIn, onSignIn, signInNow, startSignIn, type SignIn } from "./flow";
-import { openBrowser } from "./native";
+import { browserSignIn, openBrowser } from "./native";
 import { getSupabase } from "./supabase";
-import { desktop } from "@/features/dev/bridge";
 import { inApp, siteUrl } from "@/shared/lib/site";
 import { replaceAddress } from "@/shared/lib/address";
 
@@ -20,7 +19,7 @@ export type Auth = {
 
   recovering: boolean;
   problem: string;
-  /** The Google or GitHub sign-in that the desktop app has open in the browser. Always idle elsewhere. */
+  /** The Google or GitHub sign-in that the desktop or Android app has open in the browser. Always idle elsewhere. */
   browser: SignIn;
   cancelBrowser: () => void;
   signInWithGoogle: () => Promise<string | null>;
@@ -102,8 +101,7 @@ export function useAuth(): Auth {
     async (provider: "google" | "github") => {
       if (!sb) return "Login is not set up yet.";
       if (inApp) {
-        // A phone app has no safe way back from the browser until it uses verified links.
-        if (!desktop()) return "Google and GitHub sign-in is not in the phone app yet. Use an email and password.";
+        if (!browserSignIn()) return "Google and GitHub sign-in is not in this app yet. Use an email and password.";
         await startSignIn(sb, provider, siteUrl(RETURN), openBrowser);
         return null;
       }
