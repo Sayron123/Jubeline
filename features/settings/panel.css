@@ -365,6 +365,9 @@
 .mas-head h3 {
   margin: 0;
 }
+html[data-lite] .mas-head .seg > button {
+  min-height: 44px;
+}
 .look {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

@@ -331,7 +331,7 @@ export default function PuffChat({
 
   return (
     <div className={started ? "chat" : "chat empty"}>
-      {!started && (
+      {!started && cfg.mas.visible && (
         <div className="chat-hero" aria-hidden="true">
           <MascotArt state={mood} />
         </div>

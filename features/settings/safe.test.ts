@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { defaults } from "./cfg.ts";
 import { readFileSync } from "node:fs";
-import { PENGU_COLUMNS, PENGU_LOOK, PENGU_MOVES, PENGU_STATE, moveOf, penguAnim, shownMove } from "../mas/prefs.ts";
+import { PENGU_COLUMNS, PENGU_LOOK, PENGU_MOVES, PENGU_STATE, SPRITES, follows, lookKey, moveOf, penguAnim, shownMove } from "../mas/prefs.ts";
 import { MIN_INTENSITY, actions, assign, clean, conflict, merge, portable, readPress, safeUrl } from "./safe.ts";
 
 test("reject duplicate shortcuts and invalid keys", () => {
@@ -235,4 +235,38 @@ test("pengu.json matches the files, and every picker choice has an animation", (
   const [pw, ph] = size(readFileSync(new URL("picker.webp", dir)));
   assert.equal(pw, PENGU_MOVES.length * ph);
   for (const anim of Object.values(PENGU_STATE)) assert.ok(json.animations[anim], anim);
+});
+
+test("a phone starts on Sprites whatever the computer uses, and keeps its own choice", () => {
+  const { phoneLook: _, ...old } = defaults.mas; // saved before phones had a choice
+  const mas = clean({ mas: { ...old, look: "smooth" } }).mas;
+  assert.equal(mas[lookKey(true)], "sprites");
+  assert.equal(mas[lookKey(false)], "smooth");
+  const picked = clean({ mas: { ...mas, [lookKey(true)]: "smooth", look: "sprites" } }).mas;
+  assert.equal(picked[lookKey(true)], "smooth");
+  assert.equal(picked[lookKey(false)], "sprites");
+  assert.equal(clean({ mas: { ...old, phoneLook: "fast" } }).mas.phoneLook, "sprites");
+});
+
+test("a phone's mascot never follows, and the choice stays saved for a computer", () => {
+  const { mas } = clean({ mas: { ...defaults.mas, follow: true } });
+  assert.equal(follows(mas, true), false);
+  assert.equal(follows(mas, false), true);
+  assert.equal(follows({ ...mas, follow: false }, false), false);
+});
+
+test("every smooth animation is a small file of its own, at most 5 MB decoded", () => {
+  const read = (path: string) => readFileSync(new URL("../../public/mascots/" + path, import.meta.url));
+  const sheet = JSON.parse(read("puff/puff.json").toString());
+  const counts = new Map(Object.values(sheet.animations as Record<string, { row: number; durationsMs: number[] }>).map((a) => [a.row, a.durationsMs.length]));
+  for (const dir of Object.values(SPRITES)) {
+    const { steps, rows } = JSON.parse(read(dir + "/smooth.json").toString());
+    for (const row of rows)
+      for (const name of [sheet.smooth.file, sheet.smooth.withoutHeadphones]) {
+        const file = `${dir}/${name.replace("{row}", row)}`;
+        const [w, h] = size(read(file));
+        assert.deepEqual([w, h], [counts.get(row)! * steps * sheet.frameWidth, sheet.frameHeight], file);
+        assert.ok(w * h * 4 <= 5.2e6, file);
+      }
+  }
 });

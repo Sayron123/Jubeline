@@ -960,6 +960,13 @@ html:has(.cut) .dlg::backdrop {
   min-height: 0;
   max-height: none;
 }
+/* "Show mascot" is off: the greeting stands alone, so it is centered and larger. */
+.chat.empty .chat-log:first-child {
+  margin-top: auto;
+}
+.chat.empty .chat-log:first-child .bubble {
+  font-size: 16px;
+}
 .chat.empty .chat-log .bubble {
   max-width: 100%;
   font-size: 13px;

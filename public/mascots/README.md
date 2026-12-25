@@ -34,7 +34,7 @@ A file with pointer listeners reacts to the pointer over its own picture. Follow
 
 3. Add the character to `SPRITES` in `features/mas/prefs.ts`, and to the list of characters in `features/settings/mascot.tsx` if it is not there yet.
 
-Never draw `sheet-smooth.webp`, `sheet-smooth-bare.webp` or `smooth.json` by hand. Without them the character still works, and Smooth looks the same as Sprites.
+The script writes `smooth.json` and a `smooth/` folder with one file per animation, named after its row: `smooth/4.webp` and, without headphones, `smooth/4-bare.webp`. A browser decodes a whole file to show any part of it, so separate files keep phones light. Never draw them by hand. Without them the character still works, and Smooth looks the same as Sprites.
 
 ### The two sheets
 
