@@ -3,9 +3,9 @@
 ## 0.7.0 (2026-12-24)
 
 - Android: the video goes on in a small floating window when you leave the app.
-- Android: hold the Jubeline icon to open Search, Likes, Queue or Ask Puff.
+- Ask Puff for a playlist from your own likes, history or playlists.
+- Phones: press Swipe in Liked or Queue to go through your songs one at a time.
 - Full screen: press the button or F, with the controls beside the video.
-- Give each playlist its own picture.
 - Search shows songs you already have while you type.
 - Fixed: Repeat one no longer gets stuck on a song that can’t be played.
 
@@ -20,6 +20,7 @@
 
 - Press **Full screen** or F to fill your screen with the video. The buttons stay beside it, never on top.
 - Give a playlist its own picture: open it, press the square next to its name and choose one.
+- Ask Puff for a playlist from your own likes, history or playlists, such as "A calm playlist from my likes". It uses none of your searches.
 - Like moves when you press it, and the sync status draws a check when it is done.
 - With Repeat one on, a song that can't be played no longer stops the music. Jubeline goes on to the next one.
 
@@ -28,6 +29,8 @@
 - On Android, the video goes on in a small floating window when you leave the app, and a notification shows the song with previous, play and next.
 - On Android, hold the Jubeline icon for a small menu with Search, Likes, Queue and Ask Puff.
 - In the Android app, the phone's side buttons and Jubeline's volume slider move together.
+- Press **Swipe** in Liked or in the Queue to go through your songs one at a time: up for the next, down for the one before.
+- In the Library, tiles glide when you switch between list and grid or sort them.
 - Swipe up to hide the song bar and swipe down to bring it back.
 - Choose how the mascot moves, **Smooth** or **Sprites**. With **Show mascot** off, it is gone from the chat too.
 
