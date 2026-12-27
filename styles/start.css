@@ -116,6 +116,20 @@
 .find-ask .find-pick {
   flex: 0 1 320px;
 }
+/* On a PC the row ends where the Continue card ends, and the button is as large as the fields around it. */
+.desk:not(.phone) .find-ask {
+  gap: 12px;
+  max-width: 560px;
+}
+.desk:not(.phone) .find-ask .find-pick {
+  flex: 1;
+}
+.desk:not(.phone) .find-ask .btn {
+  gap: 8px;
+  min-height: 40px;
+  padding-inline: 16px;
+  font-size: 14px;
+}
 .find-pick span {
   overflow: hidden;
   text-overflow: ellipsis;
