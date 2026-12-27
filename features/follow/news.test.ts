@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parsePlaylistItems, parseSearch, parseVideos } from "../player/lib/youtube.ts";
-import { ago, isChannel, newestOf, parseChannels, together, type News, type Videos } from "./news.ts";
+import { ago, isChannel, newestOf, parseChannels, together, topicOf, type News, type Videos } from "./news.ts";
 
 const chan = (n: number) => "UC" + String(n).padStart(22, "c");
 const id = (n: number) => String(n).padStart(11, "v");
@@ -36,6 +36,10 @@ const video = (n: number, day: number, more: object = {}, status: object = {}) =
   status: { embeddable: true, privacyStatus: "public", ...status },
 });
 const ids = (json: Videos) => newestOf(json, 5).map((v) => v.track.id);
+
+test("channels YouTube made by itself are known by their name", () => {
+  assert.deepEqual(["NF - Topic", "Tom - Jerry - Topic ", "NF", "Topic", "Hot Topic", " - Topic", "NF - Topics"].map(topicOf), ["NF", "Tom - Jerry", "", "", "", "", ""]);
+});
 
 test("only music that can play here, newest first", () => {
   const items = [video(1, 10), video(2, 12), video(3, 13, { categoryId: "20" }), video(4, 14, {}, { embeddable: false }), video(5, 15, { liveBroadcastContent: "upcoming" }), video(6, 16, {}, { privacyStatus: "unlisted" })];

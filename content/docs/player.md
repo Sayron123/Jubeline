@@ -49,6 +49,8 @@ Press **Follow** next to the artist's name under the video. **Following** then s
 
 Follow works without an account and stays in Jubeline: it doesn't subscribe you on YouTube. You can follow up to 100 artists. New videos can take up to 6 hours to show up.
 
+Some songs come from a channel that ends in **- Topic**. YouTube makes those by itself and gives no list of their videos. **Follow** then opens Search with the artist's name, so you can follow their own channel from one of its songs.
+
 ## Playlists
 
 A playlist works like a folder. Create one by name, open it, and add songs whenever you like: search inside it, or use **Add to playlist** in Search, Queue, Likes or History. A song that is already there is skipped. Inside a playlist you can rename it, reorder or remove songs, and delete it. **Start all** replaces the queue with the playlist, and **Add all to queue** keeps the current queue. **Save queue as playlist** stores the songs you have queued.
