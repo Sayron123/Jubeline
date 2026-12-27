@@ -28,10 +28,12 @@ export function decodeEntities(s: string): string {
     .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)));
 }
 
-type Snippet = {
+export type Snippet = {
   title?: string;
   channelTitle?: string;
+  channelId?: string;
   videoOwnerChannelTitle?: string;
+  videoOwnerChannelId?: string;
   thumbnails?: Record<string, { url: string }>;
 };
 
@@ -40,13 +42,17 @@ function thumbOf(s: Snippet, id: string): string {
   return t?.medium?.url ?? t?.default?.url ?? `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
 }
 
-function toTrack(id: string, s: Snippet): Track {
+export const CHANNEL_ID = /^UC[\w-]{22}$/;
+
+/** @param owner - the channel of the video itself. In a playlist, `channelId` is the one that made the playlist. */
+function toTrack(id: string, s: Snippet, owner = s.channelId): Track {
   return {
     id,
     title: decodeEntities(s.title ?? "Untitled"),
     // As YouTube gives it, also with " - Topic": search results must not be changed (Developer Policies III.C).
     channel: decodeEntities(s.videoOwnerChannelTitle ?? s.channelTitle ?? ""),
     thumb: thumbOf(s, id),
+    ...(owner && CHANNEL_ID.test(owner) && { channelId: owner }),
   };
 }
 
@@ -70,7 +76,7 @@ export function parsePlaylistItems(json: {
     const id = s?.resourceId?.videoId;
     if (!s || !id) continue;
     if (s.title === "Private video" || s.title === "Deleted video") continue;
-    out.push(toTrack(id, s));
+    out.push(toTrack(id, s, s.videoOwnerChannelId ?? ""));
   }
   return out;
 }

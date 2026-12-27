@@ -6,7 +6,7 @@
 
 In a browser, the player fills the whole window:
 
-- The **sidebar** on the left opens Search, Queue, Playlists, Likes, History and Puff. Account, Settings, Docs, Privacy and Terms are at its bottom. **Close sidebar** at its top leaves only the icons, and **Open sidebar** brings the names back. Your device remembers the choice.
+- The **sidebar** on the left opens Search, Queue, Playlists, Likes, Following, History and Puff. Account, Settings, Docs, Privacy and Terms are at its bottom. **Close sidebar** at its top leaves only the icons, and **Open sidebar** brings the names back. Your device remembers the choice.
 - The **video** is in the middle and grows with the window. Under it are the song's name, its buttons and, where there is room, what is next in the queue. Press a song there to start it. While the Queue page is open, the songs are only there.
 - The **right side** shows what you picked. Settings opens here too, so the video stays in sight.
 - The **player bar** at the bottom has the song, the playing buttons, the progress bar, the volume and the mini player.
@@ -22,7 +22,7 @@ On a phone, the player fills the screen. The bar at the bottom has five pages:
 - **Home** has the video, the song's controls and the queue. The controls sit on a sheet with two positions. Down, it shows the song's name with Like and Share, the progress bar and the playing buttons. Drag it or swipe it up, or tap the handle at its top, for volume, captions, YouTube controls and the queue. Pull it down from the top of the list, tap the handle or press Back to lower it. A phone held sideways, or a very short screen, shows one page that scrolls instead.
 - **Search** finds songs, artists and links.
 - **Swipe** shows one song at a time.
-- **Library** has your liked songs, history, queue and playlists. Show them as tiles or as a list, sort them, or find one by name. **New playlist** adds one.
+- **Library** has your liked songs, the artists you follow, history, queue and playlists. Show them as tiles or as a list, sort them, or find one by name. **New playlist** adds one.
 - **Puff** opens the chat. The button is gone when Puff is turned off in Settings.
 
 History, Account and Settings are at the top right. Docs, Privacy and Terms are at the end of Account. Your phone’s Back button or gesture closes a pop-up or an open playlist first, lowers the sheet on Home, then goes to the page before, and leaves Jubeline from Home.
@@ -42,6 +42,12 @@ The recording goes to ACRCloud, a music recognition service, and there is a dail
 Use **Start** on a result to hear it now, or **Add to queue** to keep the current song going. The Queue view has its own search, with the same **Start**. There, **Add to queue** puts a song at the end and **Start next** puts it after the current song. Neither of those two stops, restarts or starts playback. A song is in the queue only once: adding one that is already there keeps the one you have and says so, and **Start next** moves it to just after the current song. **Start** on a queued song jumps to it. When you add several songs, the ones already queued are skipped and Jubeline tells you how many were added and skipped. A queue saved before this change loses its repeats the first time it loads, and the song that is playing stays as it is. Reorder tracks with the move controls. Remove a track to skip it in this queue.
 
 Press **Like** (the thumbs-up) to like a song. You can return to earlier songs through history. A song that loops is listed once until a different song plays. The library keeps up to 200 recent plays. Videos made for kids play as usual but stay out of history, because YouTube asks apps not to track them.
+
+## Follow artists
+
+Press **Follow** next to the artist's name under the video. **Following** then shows their newest videos, and it is in the menu on a computer and in **Library** on a phone. Press an artist there to see only their videos or to **Unfollow**. You can start them, add them to the queue or save them like any other song, and it uses none of your searches.
+
+Follow works without an account and stays in Jubeline: it doesn't subscribe you on YouTube. You can follow up to 100 artists. New videos can take up to 6 hours to show up.
 
 ## Playlists
 

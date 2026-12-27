@@ -132,7 +132,7 @@ test("a library saved before playlist folders still loads, with looped plays joi
   const old = { queue: [song("a")], current: 0, volume: 50, shuffle: true, repeat: "one", playlists, likes, history: [...plays, { track: song("b"), at: 10 }] };
   mem.set("jubeline:v1", JSON.stringify(old));
   const lib = load();
-  assert.deepEqual({ ...lib, history: null }, { ...old, history: null });
+  assert.deepEqual({ ...lib, history: null }, { ...old, history: null, follows: [] });
   assert.deepEqual(lib.history.map((h) => [h.track.id, h.at]), [["a", 20], ["b", 10]]);
   save(lib);
   assert.deepEqual(load(), lib);

@@ -56,7 +56,7 @@ export default function LoginScreen() {
                   until you sign in to another account.
                 </>
               ) : (
-                "Sync playlists, likes and history across devices and use the phone remote."
+                "Sync playlists, likes, followed artists and history across devices and use the phone remote."
               )}
             </p>
             <SignInForm auth={auth} />

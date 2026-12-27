@@ -13,7 +13,7 @@ export default function PrivacyBody() {
       <h2>On this device</h2>
       <p>
         Jubeline uses localStorage for the queue, current track, volume, shuffle, repeat, playlists and their
-        pictures, likes, history and settings. Guests keep their library here. Signing in can merge guest library data with the account. Supabase
+        pictures, likes, followed artists, history and settings. Guests keep their library here. Signing in can merge guest library data with the account. Supabase
         also keeps sign-in session data in browser storage. Before you first use the player or the phone remote, Jubeline
         asks you to agree to this policy and the terms, and remembers your answer on this device. If you sign out without uploading changes, a library cache can remain on this device under your account ID.
       </p>
@@ -25,9 +25,14 @@ export default function PrivacyBody() {
       <h2>Account and remote</h2>
       <p>
         Supabase handles sign-in using your email or a Google or GitHub identity. With an account, Jubeline syncs
-        playlists, likes, recent history and preferences such as language, shortcuts, appearance and Puff’s tone.
+        playlists, likes, followed artists, recent history and preferences such as language, shortcuts, appearance and Puff’s tone.
         Device-specific choices such as your microphone, endpoint URLs and local model name stay in local settings. Song
-        records include YouTube video IDs, titles, channel names and thumbnail references.
+        records include YouTube video IDs, titles, channel names, channel IDs and thumbnail references.
+      </p>
+      <p>
+        When you follow an artist, Jubeline saves the ID, name and picture address of their YouTube channel. Following
+        happens only in Jubeline: it does not subscribe you on YouTube, and YouTube is not told who follows. After you
+        press Unfollow, the channel ID stays with a note that you stopped, so that your other devices stop too.
       </p>
       <p>
         When you choose a picture for a playlist, your device makes a small square copy of it. Only this copy is saved
@@ -52,14 +57,15 @@ export default function PrivacyBody() {
       <p>
         Jubeline uses YouTube API Services. Search terms and video or playlist IDs pass through the server to YouTube as
         needed. The server can cache queries and results in memory and Supabase, without who searched. Shared search
-        results have a 7-day cache lifetime and playlists have six hours. Expired ones are deleted daily.
+        results have a 7-day cache lifetime. Playlists and the newest videos of an artist have six hours. Expired ones are deleted daily.
         Matches from your own library are found on your device.
       </p>
       <p>
         The titles, channel names and thumbnail references of your saved songs come from YouTube. While you use
         Jubeline, it asks YouTube for them again after 25 days. If a video is no longer on YouTube, Jubeline removes
         those details and keeps only the video ID. If you do not open Jubeline for about four weeks, it deletes those
-        details from your account and keeps the video IDs. They are loaded again when you come back.
+        details from your account and keeps the video IDs. They are loaded again when you come back. The names and pictures of
+        artists you follow are deleted after the same time, unless you opened Following in between.
       </p>
       <p>
         The same answer says whether a video is made for kids. Jubeline does not keep those in your history: a play can

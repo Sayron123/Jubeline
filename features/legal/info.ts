@@ -1,5 +1,5 @@
 export const legal = {
   name: "Jubeline",
   email: "sayrondpabilando@gmail.com",
-  date: "December 26, 2026",
+  date: "December 27, 2026",
 };

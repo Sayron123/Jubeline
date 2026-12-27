@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
-import { History, LayoutGrid, List, ListMusic, Music, Plus, Search, ThumbsUp, X, type LucideIcon } from "lucide-react";
+import { History, LayoutGrid, List, ListMusic, Music, Plus, Search, ThumbsUp, UserRoundCheck, X, type LucideIcon } from "lucide-react";
 import { makeList, songs } from "@/features/plist/folder";
 import { OpenList, type ListActions } from "@/features/plist/lists";
 import Modal from "@/features/plist/modal";
@@ -16,6 +16,7 @@ import { glide } from "./glide";
 const CHIPS = [
   ["playlists", "Playlists"],
   ["likes", "Liked"],
+  ["following", "Following"],
   ["history", "History"],
   ["queue", "Queue"],
 ] as const;
@@ -59,7 +60,7 @@ type Props = ListActions & {
   /** Everything, or only the playlists. */
   view: "library" | "playlists";
   lists: Plist[];
-  counts: { likes: number; history: number; queue: number };
+  counts: { likes: number; following: number; history: number; queue: number };
   opened: Opened;
   onOpen: (next: Opened) => void;
   onGo: (view: View) => void;
@@ -133,6 +134,7 @@ export default function PhoneLibrary({ view, lists, counts, opened, onOpen, onGo
         {fixed && (
           <>
             <Tile look="liked" icon={ThumbsUp} name="Liked" note={songs(counts.likes)} onClick={() => onGo("likes")} />
+            <Tile look="following" icon={UserRoundCheck} name="Following" note={counts.following === 1 ? "1 artist" : `${counts.following} artists`} onClick={() => onGo("following")} />
             <Tile look="history" icon={History} name="History" note={songs(counts.history)} onClick={() => onGo("history")} />
             <Tile look="queue" icon={ListMusic} name="Queue" note={songs(counts.queue)} onClick={() => onGo("queue")} />
           </>

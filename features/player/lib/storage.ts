@@ -1,6 +1,7 @@
 import { mergeHistory } from "../../plist/merge.ts";
 import { packPictures, unpackPictures } from "../../plist/picture.ts";
-import type { HistoryItem, Like, Plist, RepeatMode, Track } from "@/shared/lib/types";
+import { readFollows } from "../../follow/follow.ts";
+import type { Follow, HistoryItem, Like, Plist, RepeatMode, Track } from "@/shared/lib/types";
 
 const KEY = "jubeline:v1";
 /** Playlist pictures, apart from the library: they are written only when one changes, and make room when storage is full. */
@@ -20,6 +21,7 @@ export type Saved = {
   playlists: Plist[];
   likes: Like[];
   history: HistoryItem[];
+  follows: Follow[];
 };
 
 export const EMPTY: Saved = {
@@ -31,6 +33,7 @@ export const EMPTY: Saved = {
   playlists: [],
   likes: [],
   history: [],
+  follows: [],
 };
 
 const isTrack = (t: unknown): t is Track =>
@@ -89,6 +92,7 @@ export function load(id?: string): Saved {
       history: Array.isArray(d.history)
         ? mergeHistory(d.history.filter((h) => h && isTrack(h.track) && typeof h.at === "number"), [])
         : [],
+      follows: readFollows(d.follows),
     };
   } catch {
     return EMPTY;

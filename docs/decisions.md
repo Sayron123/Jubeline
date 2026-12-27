@@ -106,6 +106,18 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Watch out:** plays uploaded before this can be deleted only after `supabase/migrations/20261225120000_history_delete.sql` has run.
 - **How sure:** machine, with pretend YouTube answers. Not tested with a real account.
 
+### Follow is Jubeline's own, not a YouTube subscription
+
+- **Date:** 2026-12-27
+- **Chose:** a **Follow** button beside the artist's name and a **Following** page with their newest videos (`features/follow`). Everybody can use it, also without an account.
+- **Why:** the owner asked for the people someone subscribes to. Reading those needs a Google account and a permission that Google probably has to check first, which can take months. It would also bring in channels that are not about music.
+- **Cost:** 2 YouTube units for each artist and 1 for each 10, shared by everybody for 6 hours (`app/api/artists/route.ts`). It uses none of the 100 daily searches. One person can follow 100 artists.
+- **Should work:** only videos that can play here and are in YouTube's music category show, 10 for each artist. A channel without music shows what it has.
+- **Watch out:** `supabase/migrations/20261227120000_follows.sql` must run before followed artists sync. Until then they stay on the device and everything else syncs. A daily job deletes names and pictures after 28 days, as for songs.
+- **Will not do:** subscribe on YouTube, or tell people about new videos while Jubeline is closed.
+- **Idea, not built:** a button that brings in YouTube subscriptions and fills the same page.
+- **How sure:** machine, with pretend YouTube answers and a real Postgres. Not tested: whether the "- Topic" channels YouTube makes by itself list their videos this way.
+
 ## Search and keys
 
 ### Personal YouTube keys: being removed

@@ -2,10 +2,10 @@
 import type { Plist } from "@/shared/lib/types";
 
 /** The tabs of the PC layout. */
-export type Tab = "search" | "queue" | "playlists" | "likes" | "history" | "puff" | "account";
+export type Tab = "search" | "queue" | "playlists" | "likes" | "following" | "history" | "puff" | "account";
 /** Everything the player can show. Home, the library's overview and the swipe page are only on phones. */
 export type View = Tab | "home" | "library" | "swipe";
-/** A page of the phone layout. The library holds four of the views. */
+/** A page of the phone layout. The library holds five of the views. */
 export type Page = "home" | "search" | "library" | "swipe" | "puff" | "account";
 
 /** The tab a PC shows for a view, so that a window made wider goes on where it was. */
@@ -13,7 +13,7 @@ export const tabOf = (view: View): Tab =>
   view === "home" ? "search" : view === "library" ? "playlists" : view === "swipe" ? "queue" : view;
 
 export const pageOf = (view: View): Page =>
-  view === "queue" || view === "playlists" || view === "likes" || view === "history" ? "library" : view;
+  view === "queue" || view === "playlists" || view === "likes" || view === "following" || view === "history" ? "library" : view;
 
 /**
  * The parts of the phone layout around a page.
