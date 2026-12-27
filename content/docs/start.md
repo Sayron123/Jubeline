@@ -2,7 +2,10 @@
 
 [Open the player](/player) to listen as a guest. Jubeline plays YouTube videos next to your queue and keeps your queue on this device.
 
-The first time on each device, Jubeline asks you to agree to the [Privacy Policy](/privacy) and [Terms](/terms).
+The first time on each device, Jubeline asks you to agree to the [Privacy Policy](/privacy) and [Terms](/terms). New people then see two questions:
+
+1. **What do you like?** Pick at least three kinds of videos, such as OPM, Games or News & politics. Or press **Not now** and choose later.
+2. **Sign in to sync.** Press **Continue without signing in** to listen as a guest.
 
 ## Start a song
 

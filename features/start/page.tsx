@@ -7,9 +7,11 @@ import { api } from "@/shared/lib/site";
 import type { HistoryItem, Track } from "@/shared/lib/types";
 import { Btn, Icn } from "@/shared/ui";
 import Credit from "@/shared/ui/credit";
-import { from, KEY, newSongs, often, played, readKinds } from "./find";
+import { from, newSongs, often, played } from "./find";
 import { KINDS } from "./kinds";
+import KindsPick from "./kinds-pick";
 import { makePopular } from "./popular";
+import { useChosen } from "./use-chosen";
 
 /** One for the whole visit, so the list is there at once when the page opens again. */
 const popular = makePopular(async () => {
@@ -18,36 +20,6 @@ const popular = makePopular(async () => {
   if (!res.ok || !Array.isArray(body.results)) throw new Error("No popular songs");
   return body.results;
 });
-
-/** The chosen kinds. A choice that can't be saved still holds until the page is closed. */
-const kinds = (() => {
-  const none: string[] = [];
-  let now: string[] | undefined;
-  const listeners = new Set<() => void>();
-  const read = () => {
-    try {
-      return readKinds(localStorage.getItem(KEY));
-    } catch {
-      return none;
-    }
-  };
-  return {
-    get: () => (now ??= read()),
-    none: () => none,
-    on(listener: () => void) {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
-    },
-    toggle(id: string) {
-      const had = this.get();
-      now = had.includes(id) ? had.filter((k) => k !== id) : [...had, id];
-      try {
-        localStorage.setItem(KEY, JSON.stringify(now));
-      } catch {}
-      listeners.forEach((tell) => tell());
-    },
-  };
-})();
 
 const ignore = () => {};
 
@@ -102,7 +74,7 @@ type Props = {
 
 /** Videos to choose from: by the kinds somebody likes, by what they play, and what is popular. */
 export default function FindPage({ ready, plays, last, onContinue, onStart, home }: Props) {
-  const chosen = useSyncExternalStore(kinds.on, kinds.get, kinds.none);
+  const chosen = useChosen();
   const hits = useSyncExternalStore(popular.on, popular.get, popular.none);
   const likes = KINDS.filter((k) => chosen.includes(k.id));
   const mine = played(plays);
@@ -144,33 +116,16 @@ export default function FindPage({ ready, plays, last, onContinue, onStart, home
           </i>
         </button>
       )}
-      <section className="find-kinds" aria-labelledby="find-kinds">
-        <div>
-          <h3 id="find-kinds">What do you like?</h3>
-          <Btn
-            className="solid"
-            title={liked.length ? "Start something new from what you like" : "Start a popular song"}
-            disabled={!ready || !pool.length}
-            onClick={() => onStart(from(pool, Math.floor(Math.random() * pool.length)))}
-          >
-            <Icn icon={Shuffle} size={16} /> Surprise me
-          </Btn>
-        </div>
-        <ul>
-          {KINDS.map(({ id, name }) => (
-            <li key={id}>
-              <button
-                type="button"
-                aria-pressed={chosen.includes(id)}
-                onClick={() => kinds.toggle(id)}
-              >
-                {name}
-              </button>
-            </li>
-          ))}
-        </ul>
-        {!likes.length && <p className="hint">Pick one or more to see the newest videos.</p>}
-      </section>
+      <KindsPick>
+        <Btn
+          className="solid"
+          title={liked.length ? "Start something new from what you like" : "Start a popular song"}
+          disabled={!ready || !pool.length}
+          onClick={() => onStart(from(pool, Math.floor(Math.random() * pool.length)))}
+        >
+          <Icn icon={Shuffle} size={16} /> Surprise me
+        </Btn>
+      </KindsPick>
       {problem && !busy && (
         <div className="find-problem">
           <p className="hint" role="status">

@@ -124,6 +124,9 @@ import { UpdateNote } from "@/features/update/update";
 import { retryGuides } from "@/features/info/guides";
 import { AgreeOver } from "@/features/legal/card";
 import { useAgreed } from "@/features/legal/use-agreed";
+import type { Step } from "@/features/welcome/steps";
+import { useStep } from "@/features/welcome/use-steps";
+import Welcome from "@/features/welcome/welcome";
 import { YT_STATE, loadYouTubeApi, type VideoAt, type YTPlayer } from "@/features/player/lib/iframe";
 import { PLAIN, playerVars, resumeAt, startFor, watchUrl, type Look, type Resume } from "@/features/player/lib/look";
 import { isSounding } from "@/features/player/lib/away";
@@ -154,23 +157,28 @@ function startSong(p: YTPlayer | null, song: string | VideoAt) {
 export default function Player() {
   const auth = useAuth();
   const agreed = useAgreed();
+  const step = useStep(auth);
   if (!auth.ready || agreed === null)
     return (
       <main className="desk" aria-busy="true">
         <Brand />
       </main>
     );
-  // Agreeing makes a new player, so it starts just as it does for somebody who agreed before.
-  return <WindowPlayer key={`${auth.usr?.id ?? "guest"}-${agreed}`} auth={auth} asleep={!agreed} />;
+  // Agreeing, and then the end of the questions for new people, makes a new player, so it starts just as it does for
+  // somebody who did all that before.
+  const asleep = !agreed || step !== null;
+  return <WindowPlayer key={`${auth.usr?.id ?? "guest"}-${asleep}`} auth={auth} asleep={asleep} step={agreed ? step : null} />;
 }
 
 type WindowProps = {
   auth: ReturnType<typeof useAuth>;
-  /** Only the look, behind the card that asks to agree. It loads no songs, so it can't play, sync or ask YouTube. */
+  /** Only the look, behind the first cards. It loads no songs, so it can't play, sync or ask YouTube. */
   asleep: boolean;
+  /** The question for a new person, once they agreed. */
+  step: Step | null;
 };
 
-function WindowPlayer({ auth, asleep }: WindowProps) {
+function WindowPlayer({ auth, asleep, step }: WindowProps) {
   const id = auth.usr?.id;
   const [prefs, setPrefs] = useState(false);
   const [info, setInfo] = useState<InfoPage | null>(null);
@@ -1143,9 +1151,10 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
   const small = shrunk;
   const mood = chatState ?? (playing ? "listening" : "idle");
   const asPage = web && prefs;
-  /** No song is started, so songs to choose from take the video's place: on Home on a phone, everywhere on the website,
-   *  and in Search in the desktop app, whose other views keep the player's buttons beside them. */
-  const alone = !started && !small && (phone ? view === "home" && !asleep : web || tab === "search");
+  /** No song is started, so the video's place goes to the page: on Home on a phone and on its Swipe page without a
+   *  song, everywhere on the website, and in Search in the desktop app, whose other views keep the player's buttons. */
+  const alone =
+    !started && !small && (phone ? (view === "home" || (view === "swipe" && !track)) && !asleep : web || tab === "search");
   const finder = !asleep && !small && (
     <FindPage
       home={phone && view === "home"}
@@ -1654,18 +1663,17 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
                   </SwipePage>
                 ) : (
                   <div className="ph-none">
-                    <p className="hint">
-                      {likedTracks.length ? "The queue is empty." : "Nothing to swipe yet. Search for a song, or like a few songs."}
-                    </p>
-                    {likedTracks.length ? (
-                      <button type="button" className="btn solid" onClick={() => playAll(likedTracks, "swipe")} disabled={!ready}>
-                        Start my liked songs
-                      </button>
-                    ) : (
+                    <p className="hint">Nothing to swipe yet.</p>
+                    <div className="ph-none-acts">
+                      {cfg.puff && (
+                        <button type="button" className="btn" onClick={openChat}>
+                          <Icn icon={MessageCircle} /> Ask Puff
+                        </button>
+                      )}
                       <button type="button" className="btn solid" onClick={() => open("search")}>
                         Search
                       </button>
-                    )}
+                    </div>
                   </div>
                 ))}
 
@@ -1773,7 +1781,7 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
         )}
       </div>
       {native && !small && ask}
-      {asleep && <AgreeOver />}
+      {asleep && (step ? <Welcome step={step} auth={auth} /> : <AgreeOver />)}
     </main>
   );
 }

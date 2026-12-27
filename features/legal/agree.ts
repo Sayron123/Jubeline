@@ -25,6 +25,15 @@ export function makeAgreed(store: () => Pick<Storage, "getItem" | "setItem">) {
         return false;
       }
     },
+    /** Whether the person never agreed to any version here. A newer policy also asks people who know Jubeline. */
+    isNew() {
+      if (now) return false;
+      try {
+        return store().getItem(KEY) === null;
+      } catch {
+        return true;
+      }
+    },
     agree() {
       now = true;
       try {

@@ -29,7 +29,7 @@ History, Account and Settings are at the top right. Docs, Privacy and Terms are 
 
 While a song is loaded, the video stays at the top of every page, because YouTube's rules say it must be on screen while it plays. A small bar above the page buttons has the song's name and its buttons. Press the name to go back to Home. If the keyboard leaves too little room for the video, the song pauses and goes on when the video fits again.
 
-**Swipe** goes on with the song and queue you have. With nothing loaded, it starts your liked songs. Swipe up under the video for the next song and down for the one before, or use the buttons. A short demo shows this the first time. On the last song, the song before it is named at the top: press it, or swipe down, to go back. **Swipe** in **Liked** makes your liked songs the queue, as **Start all** does. Swipes on the video itself belong to YouTube, so they don't change the song.
+**Swipe** goes on with the song and queue you have. With nothing loaded, it starts your liked songs. Without those, it has only **Ask Puff** and **Search**. Swipe up under the video for the next song and down for the one before, or use the buttons. A short demo shows this the first time. On the last song, the song before it is named at the top: press it, or swipe down, to go back. **Swipe** in **Liked** makes your liked songs the queue, as **Start all** does. Swipes on the video itself belong to YouTube, so they don't change the song.
 
 ## Hum a song
 
@@ -42,7 +42,7 @@ The recording goes to ACRCloud, a music recognition service, and there is a dail
 While nothing is started, videos to choose from take the place of the video: on Home on a phone, and in Search on a computer. Search shows them while something plays too. Nothing plays until you press, and none of it uses your searches.
 
 - **Continue** starts the song you stopped at last time, with your queue as you left it.
-- **What do you like?** Pick one or more to see the newest videos: kinds of music such as OPM or Rock, and also Games, News & politics, Sports, Comedy, Tech, Learning, Podcasts and Food. Press one again to take it away. You can skip this. Your choice stays on this device and does not sync.
+- **What do you like?** Open this list and pick one or more to see the newest videos: kinds of music such as OPM or Rock, and also Games, News & politics, Sports, Comedy, Tech, Learning, Podcasts and Food. Press one again to take it away. You can skip this. Your choice stays on this device and does not sync.
 - **You play these a lot** shows up when you have started at least three songs more than once.
 - **New from channels you play** shows new videos of the artists and channels you play most.
 - **Popular music right now** has ten music videos that are popular on YouTube in your country.
