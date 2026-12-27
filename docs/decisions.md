@@ -49,6 +49,7 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Why:** the owner asked for something like Reels. A feed would use up the daily searches and copy YouTube itself. Your own songs need no search.
 - **In the bottom bar (2026-12-26):** Swipe sits between Search and Library, because nobody found it inside Liked and the Queue. It goes on with the loaded song, or starts the liked songs. Five buttons is the most that fits on a small phone, so nothing else goes there.
 - **Also (2026-12-26):** a demo shows both swipes once on each device. It covers the card and never the video. On the last song, a line at the top names the song before it, so nobody is stuck.
+- **Layout (2026-12-28):** the song's name is right under the video, and the edge of the next song's card is at the bottom. The free room is between the two, so it separates this song from the next.
 - **With nothing to swipe (2026-12-28):** the video's place is hidden, as on Home, and only **Ask Puff** and **Search** show.
 - **Should work:** the card stays under the video. A swipe on the video does nothing, because YouTube's player keeps those touches.
 - **How sure:** machine: a browser that pretends to be a phone, with the real YouTube player. Not tested on a real phone.
@@ -97,6 +98,14 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Should work:** a reload goes on at the same step. People who agreed before this was built are not asked. The player sleeps behind both steps, as behind the card. Somebody who is signed in, or comes from a link to choose a new password, isn't held up.
 - **The list pushes the page down** and doesn't float, because nothing may cover YouTube's player.
 - **How sure:** machine. Not tested: a real sign-in in the second step, and the keyboard of a real phone over it.
+
+### The tick on a choice is yellow, the button is not
+
+- **Date:** 2026-12-28
+- **Chose:** a press on a kind draws a thick yellow tick with a few bubbles, in about 600 ms (`features/start/kind-list.tsx`, `styles/start.css`). The button itself keeps the accent color.
+- **Why:** the owner asked for yellow and bubbly. Everything picked in Jubeline has the accent color, which people choose themselves. On a yellow button the yellow tick would be hard to see.
+- **Should work:** a dark edge around the yellow keeps it readable on every background and accent (`shared/lib/sky.test.ts`). The choice counts at the press. With reduced motion only the finished tick shows.
+- **How sure:** machine.
 
 ### A picture that starts a song is at least 120 by 70
 
