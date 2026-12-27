@@ -13,7 +13,7 @@ export default function Account({ auth, leave, busy }: SessionActions) {
   if (!auth.usr)
     return (
       <>
-        <p>Sign in to sync playlists, likes, history and preferences across devices.</p>
+        <p>Sign in to sync playlists, likes, followed artists, history and preferences across devices.</p>
         <div>
           <Link className="btn solid" href="/login">
             Sign in

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { clearOf, fits, onRoom, pageOf, partsOf, readShelf, shelve, tabOf, type View } from "./phone.ts";
 
-const VIEWS: View[] = ["home", "search", "library", "playlists", "likes", "history", "queue", "swipe", "puff", "account"];
+const VIEWS: View[] = ["home", "search", "library", "playlists", "likes", "following", "history", "queue", "swipe", "puff", "account"];
 const OWN_BUTTONS: View[] = ["home", "swipe"];
 
 test("with a song playing, the video is on every page and the small bar on every page without its own buttons", () => {
@@ -17,8 +17,8 @@ test("a song left from the last visit can be started from the small bar, without
   assert.deepEqual(partsOf("library", false, true), { video: false, mini: true });
 });
 
-test("the library page holds playlists, likes, history and the queue", () => {
-  assert.deepEqual(VIEWS.filter((v) => pageOf(v) === "library"), ["library", "playlists", "likes", "history", "queue"]);
+test("the library page holds playlists, likes, artists, history and the queue", () => {
+  assert.deepEqual(VIEWS.filter((v) => pageOf(v) === "library"), ["library", "playlists", "likes", "following", "history", "queue"]);
 });
 
 test("every view has a tab on a PC", () => {

@@ -12,7 +12,7 @@ The first time on each device, Jubeline asks you to agree to the [Privacy Policy
 
 ## Keep your library
 
-[Sign in](/login) with email, Google or GitHub to sync playlists, likes, history and settings. If you sign in after listening as a guest, guest library changes can merge into the account. Keep different listeners on separate browser profiles.
+[Sign in](/login) with email, Google or GitHub to sync playlists, likes, followed artists, history and settings. If you sign in after listening as a guest, guest library changes can merge into the account. Keep different listeners on separate browser profiles.
 
 ## Next steps
 

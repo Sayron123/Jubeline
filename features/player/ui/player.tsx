@@ -13,6 +13,10 @@ import {
   placeNext,
   unique,
 } from "@/features/puff/actions";
+import FollowButton from "@/features/follow/button";
+import { lookUp } from "@/features/follow/ask";
+import { followed, isFollowed, MOST, rename, setFollow } from "@/features/follow/follow";
+import FollowingPage from "@/features/follow/page";
 import { addHistory, isLiked, setLike } from "@/features/plist/merge";
 import { aboutMine, library } from "@/features/puff/mine";
 import type { PuffAction, PuffContext } from "@/features/puff/types";
@@ -24,7 +28,7 @@ import { headingOf } from "@/features/queue/find";
 import { MineFirst } from "@/features/queue/mine-list";
 import { Finder, SearchForm, Seeking, useSearch } from "@/features/queue/search";
 import { EMPTY, forget, load, save } from "@/features/player/lib/storage";
-import type { HistoryItem, Like, Plist, RepeatMode, Track } from "@/shared/lib/types";
+import type { Follow, HistoryItem, Like, Plist, RepeatMode, Track } from "@/shared/lib/types";
 import { useAuth } from "@/features/auth/auth";
 import { AskPc } from "@/features/remote/control";
 import { usePcs, useRemoteHost } from "@/features/remote/host";
@@ -67,6 +71,7 @@ import {
   History,
   Library,
   UserRound,
+  UserRoundCheck,
   Minus,
   X,
   Shuffle,
@@ -95,6 +100,7 @@ import "@/styles/mini.css";
 import "@/styles/full.css";
 import "@/styles/like.css";
 import "@/styles/float.css";
+import "@/styles/follow.css";
 import { Link } from "@/shared/nav";
 import AccountPanel from "@/features/auth/account";
 import { InstallCard } from "@/features/install/btn";
@@ -128,6 +134,7 @@ const tabs: [Tab, string, LucideIcon][] = [
   ["queue", "Queue", ListMusic],
   ["playlists", "Playlists", Library],
   ["likes", "Likes", ThumbsUp],
+  ["following", "Following", UserRoundCheck],
   ["history", "History", History],
   ["puff", "Puff", MessageCircle],
   ["account", "Account", UserRound],
@@ -209,6 +216,9 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
   const [allPlaylists, setPlaylists] = useState<Plist[]>(EMPTY.playlists);
   const [likes, setLikes] = useState<Like[]>(EMPTY.likes);
   const [plays, setPlays] = useState<HistoryItem[]>(EMPTY.history);
+  const [follows, setFollows] = useState<Follow[]>(EMPTY.follows);
+  /** The song whose channel is being looked up for Follow. */
+  const [asking, setAsking] = useState("");
   const playlists = allPlaylists.filter((p) => !p.deleted);
   const pendingLog = useRef<Track | null>(null);
 
@@ -282,6 +292,7 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
     setPlaylists(s.playlists);
     setLikes(s.likes);
     setPlays(s.history);
+    setFollows(s.follows);
     setHydrated(true);
   }, [id, asleep]);
 
@@ -297,10 +308,11 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
           playlists: allPlaylists,
           likes,
           history: plays,
+          follows,
         },
         id,
       );
-  }, [id, hydrated, q, cur, own, shf, rep, allPlaylists, likes, plays]);
+  }, [id, hydrated, q, cur, own, shf, rep, allPlaylists, likes, plays, follows]);
 
   const playIndex = useCallback((i: number, list?: Track[], remember = true) => {
     const q = list ?? live.current.queue;
@@ -741,26 +753,29 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
   const sync = useSync({
     userId: auth.usr?.id ?? null,
     hydrated,
-    library: { playlists: allPlaylists, likes, history: plays },
+    library: { playlists: allPlaylists, likes, history: plays, follows },
     apply: (m) => {
       setPlaylists(m.playlists);
       setLikes(m.likes);
       setPlays(m.history);
+      setFollows(m.follows);
     },
     update: setPlaylists,
   });
 
-  useFresh(hydrated ? { queue: q, playlists: allPlaylists, likes, history: plays } : null, (known) => {
+  /** Puts newer details of songs into everything that is kept. */
+  const refresh = (known: Map<string, Track>) => {
     const one = swap(known);
-    const next = renew({ playlists: allPlaylists, likes, history: plays }, known);
+    const none = { playlists: [], likes: [], history: [] };
     setQ((list) => list.map(one));
     // "Start next" finds its songs in the queue by reference.
     soon.current = soon.current.map(one);
-    setPlaylists(next.playlists);
-    setLikes(next.likes);
-    setPlays(next.history);
+    setPlaylists((playlists) => renew({ ...none, playlists }, known).playlists);
+    setLikes((likes) => renew({ ...none, likes }, known).likes);
+    setPlays((history) => renew({ ...none, history }, known).history);
     sync.forgetKids(kidsIn(plays, known));
-  });
+  };
+  useFresh(hydrated ? { queue: q, playlists: allPlaylists, likes, history: plays } : null, refresh);
 
   useEffect(() => {
     if (auth.recovering) setView("account");
@@ -773,6 +788,7 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
       setPlaylists([]);
       setLikes([]);
       setPlays([]);
+      setFollows([]);
       try {
         if (id) forget(id);
       } catch {}
@@ -836,6 +852,23 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
     save: (t) => setSaving([t]),
   };
   const toggleLike = (t: Track) => setLikes((l) => setLike(l, t, !isLiked(l, t.id)));
+  /** Follows the artist of a song, or stops. A song saved by an older version has no channel yet, so YouTube is asked. */
+  const toggleFollow = async (song: Track) => {
+    if (isFollowed(follows, song.channelId)) return setFollows((l) => setFollow(l, song.channelId!, false));
+    if (followed(follows).length >= MOST) return setNotice(`You follow ${MOST} artists, which is the most. Unfollow one in Following first.`);
+    let t: Track | null = song;
+    if (!t.channelId) {
+      setAsking(song.id);
+      t = await lookUp(song.id);
+      setAsking("");
+      if (t) refresh(new Map([[t.id, t]]));
+    }
+    const artist = t?.channelId;
+    if (!t || !artist) return setNotice("Couldn’t find this artist on YouTube right now. Try again later.");
+    setFollows((l) => (isFollowed(l, artist) ? l : setFollow(l, artist, true, t)));
+    setNotice(`You follow ${t.channel}. New videos are in Following.`);
+  };
+  const artists = followed(follows);
   const likedTracks = likes.filter((l) => l.liked).map((l) => l.track);
 
   const track = cur >= 0 ? q[cur] : undefined;
@@ -910,9 +943,11 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
         ? playlists.length
         : tab === "likes"
           ? likedTracks.length
-          : tab === "history"
-            ? plays.length
-            : null;
+          : tab === "following"
+            ? artists.length
+            : tab === "history"
+              ? plays.length
+              : null;
   const liked = !!track && isLiked(likes, track.id);
 
   const looksTools = looks && (
@@ -948,7 +983,12 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
         <strong className="title" title={track?.title}>
           {track?.title ?? "Nothing playing"}
         </strong>
-        <span className="chan">{track?.channel ?? "Search for a song or ask Puff"}</span>
+        <span className="by-artist">
+          <span className="chan">{track?.channel ?? "Search for a song or ask Puff"}</span>
+          {track?.channel && (
+            <FollowButton artist={track.channel} on={isFollowed(follows, track.channelId)} busy={asking === track.id} onToggle={() => void toggleFollow(track)} />
+          )}
+        </span>
       </div>
       <div className="now-tools">
         {!phone && looksTools}
@@ -1340,6 +1380,22 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
                 </div>
               )}
 
+              {tab === "following" && (
+                <FollowingPage
+                  list={artists}
+                  ready={ready}
+                  row={song}
+                  start={playAll}
+                  add={addToQueue}
+                  onNews={(news) => setFollows((l) => rename(l, news))}
+                  unfollow={(f) => {
+                    setFollows((l) => setFollow(l, f.id, false));
+                    setNotice(`You don’t follow ${f.name || "this artist"} anymore.`);
+                  }}
+                  search={() => open("search")}
+                />
+              )}
+
               {tab === "history" && (
                 <div className="panel">
                   {plays.length === 0 ? (
@@ -1583,7 +1639,7 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
                 <PhoneLibrary
                   view={view === "library" ? "library" : "playlists"}
                   lists={playlists}
-                  counts={{ likes: likedTracks.length, history: plays.length, queue: q.length }}
+                  counts={{ likes: likedTracks.length, following: artists.length, history: plays.length, queue: q.length }}
                   opened={opened}
                   onOpen={(next) => {
                     bar.show();

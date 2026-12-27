@@ -4,7 +4,7 @@ export type SyncStatus = "off" | "syncing" | "synced" | Problem;
 
 const SAVED = "Your music is saved on this device.";
 
-export const SYNC_PURPOSE = "Sync keeps your playlists, likes and history the same on every device.";
+export const SYNC_PURPOSE = "Sync keeps your playlists, likes, followed artists and history the same on every device.";
 
 export const SYNC_TEXT: Record<SyncStatus, string> = {
   off: SAVED,

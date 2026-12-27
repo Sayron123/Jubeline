@@ -9,7 +9,7 @@ import type { View } from "./phone";
 
 /** The parts of the library sit on one level, so changing between them adds no step. */
 const level = (view: View) =>
-  view === "playlists" || view === "likes" || view === "history" || view === "queue" ? "part" : view;
+  view === "playlists" || view === "likes" || view === "following" || view === "history" || view === "queue" ? "part" : view;
 
 /**
  * The pages Back goes through after going to `to`. Home is always first, and no level is there twice: going to

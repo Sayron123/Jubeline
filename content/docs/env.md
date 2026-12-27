@@ -22,12 +22,14 @@ Copy `.env.example` to `.env.local` for local development or `.env` for Docker. 
 | `LINK_GUEST_DAILY_CAP`   | 100 units per guest network    |
 | `FRESH_USER_DAILY_CAP`   | 200 units per account          |
 | `FRESH_GUEST_DAILY_CAP`  | 100 units per guest network    |
+| `ARTIST_USER_DAILY_CAP`  | 300 units per account          |
+| `ARTIST_GUEST_DAILY_CAP` | 100 units per guest network    |
 | `PUFF_DAILY_CAP`         | 200 Gemini calls               |
 | `PUFF_RPM`               | 10 Gemini calls per minute     |
 | `PUFF_USER_DAILY_CAP`    | 40 per account                 |
 | `PUFF_GUEST_DAILY_CAP`   | 10 per guest network           |
 
-The two `FRESH` limits are for looking at saved songs again, 50 songs for each unit. They also count toward `LINK_DAILY_CAP`.
+The two `FRESH` limits are for looking at saved songs again, 50 songs for each unit. They also count toward `LINK_DAILY_CAP`. So do the two `ARTIST` limits, for the newest videos of followed artists: 2 units for each artist nobody looked up in the last 6 hours, and 1 for each 10 of them.
 
 By default, YouTube allows a project 100 searches a day, and counts video and playlist links apart. Raise `SEARCH_DAILY_CAP` only after Google gave your project more. Search results are saved for 7 days, so the same search by several people counts once.
 

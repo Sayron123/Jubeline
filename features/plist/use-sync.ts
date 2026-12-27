@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { mergeFollows } from "@/features/follow/follow";
+import { fetchFollows, pushFollows } from "@/features/follow/sync";
 import { historyKey, historyToSend, historyWaits, mergeHistory, mergeLikes, mergePlaylists } from "./merge";
 import { getSupabase } from "@/features/auth/supabase";
 import { putPictures } from "./picture";
@@ -8,11 +10,11 @@ import { fetchPictures, fetchStamps, pushPicture, stale, unsent, type Stamps } f
 import { dropHistory, fetchRemote, pushHistory, pushLikes, pushPlaylists } from "./sync";
 import type { SyncStatus } from "./words";
 import { isOnline, logProblem, problemOf } from "@/shared/lib/problem";
-import type { HistoryItem, Like, Plist } from "@/shared/lib/types";
+import type { Follow, HistoryItem, Like, Plist } from "@/shared/lib/types";
 
 export type { SyncStatus };
 
-type Library = { playlists: Plist[]; likes: Like[]; history: HistoryItem[] };
+type Library = { playlists: Plist[]; likes: Like[]; history: HistoryItem[]; follows: Follow[] };
 
 type Opts = {
   userId: string | null;
@@ -50,6 +52,8 @@ export function useSync({ userId, hydrated, library, apply, update }: Opts) {
   const pushedLk = useRef(new Map<string, number>());
   /** What the server has, with when each song was last checked: a song with newer details is sent again. */
   const pushedHist = useRef(new Map<string, number>());
+  /** Null while the server's database has no place for followed artists, or could not give them. They stay here then. */
+  const pushedFo = useRef<Map<string, number> | null>(null);
   /** Videos made for kids. The server may still have plays of them, uploaded before that was known. */
   const kids = useRef(new Set<string>());
   /** The pictures on the server: null while its database can't hold any, undefined until asked after a pull. */
@@ -63,18 +67,21 @@ export function useSync({ userId, hydrated, library, apply, update }: Opts) {
   const pushLibrary = useCallback(async (): Promise<boolean> => {
     const sb = getSupabase();
     if (!sb || !userId || pulled.current !== userId || busy.current) return false;
-    const { playlists, likes, history } = lib.current;
+    const { playlists, likes, history, follows } = lib.current;
     const pl = playlists.filter((p) => !pushedPl.current.has(p.id) || (pushedPl.current.get(p.id) as number) < (p.updatedAt ?? 0));
     const lk = likes.filter((l) => !pushedLk.current.has(l.track.id) || (pushedLk.current.get(l.track.id) as number) < l.updatedAt);
     const hs = historyToSend(history, pushedHist.current);
-    if (pl.length + lk.length + hs.length === 0) return true;
+    const there = pushedFo.current;
+    const fo = there ? follows.filter((f) => (there.get(f.id) ?? -1) < f.updatedAt) : [];
+    if (pl.length + lk.length + hs.length + fo.length === 0) return true;
     busy.current = true;
     setStatus("syncing");
     try {
-      await withTimeout(Promise.all([pushPlaylists(sb, pl), pushLikes(sb, lk), pushHistory(sb, hs)]));
+      await withTimeout(Promise.all([pushPlaylists(sb, pl), pushLikes(sb, lk), pushHistory(sb, hs), pushFollows(sb, fo)]));
       for (const p of pl) pushedPl.current.set(p.id, p.updatedAt ?? 0);
       for (const l of lk) pushedLk.current.set(l.track.id, l.updatedAt);
       for (const h of hs) pushedHist.current.set(historyKey(h), h.track.checked ?? 0);
+      for (const f of fo) there?.set(f.id, f.updatedAt);
       setStatus("synced");
       return true;
     } catch (err) {
@@ -123,7 +130,7 @@ export function useSync({ userId, hydrated, library, apply, update }: Opts) {
   const flush = useCallback(
     () =>
       withTimeout(pushPending())
-        .then((sent) => sent && !historyWaits(lib.current.history, pushedHist.current))
+        .then((sent) => sent && !historyWaits(lib.current.history, pushedHist.current) && (!!pushedFo.current || !lib.current.follows.length))
         .catch(() => false),
     [pushPending],
   );
@@ -161,7 +168,15 @@ export function useSync({ userId, hydrated, library, apply, update }: Opts) {
     busy.current = true;
     setStatus("syncing");
     try {
-      const remote = await withTimeout(fetchRemote(sb));
+      const [remote, follows] = await withTimeout(
+        Promise.all([
+          fetchRemote(sb),
+          fetchFollows(sb).catch((err) => {
+            logProblem("follows", err);
+            return null;
+          }),
+        ]),
+      );
       // The merge below hides these plays, so only here can they still be found and deleted.
       const left = remote.history.filter((h) => h.track.kids || kids.current.has(h.track.id));
       forgetKids([...new Set(left.map((h) => h.track.id))]);
@@ -171,11 +186,13 @@ export function useSync({ userId, hydrated, library, apply, update }: Opts) {
         playlists: mergePlaylists(cur.playlists, remote.playlists),
         likes: mergeLikes(cur.likes, remote.likes),
         history: mergeHistory(cur.history, remote.history.filter((h) => !kids.current.has(h.track.id))),
+        follows: follows ? mergeFollows(cur.follows, follows) : cur.follows,
       };
 
       pushedPl.current = new Map(remote.playlists.map((p) => [p.id, p.updatedAt ?? 0]));
       pushedLk.current = new Map(remote.likes.map((l) => [l.track.id, l.updatedAt]));
       pushedHist.current = new Map(remote.history.map((h) => [historyKey(h), h.track.checked ?? 0]));
+      pushedFo.current = follows && new Map(follows.map((f) => [f.id, f.updatedAt]));
       pictures.current = undefined;
       pulled.current = userId;
 
@@ -204,7 +221,7 @@ export function useSync({ userId, hydrated, library, apply, update }: Opts) {
     if (!userId || !hydrated) return;
     const t = setTimeout(() => void pushPending(), 1500);
     return () => clearTimeout(t);
-  }, [userId, hydrated, library.playlists, library.likes, library.history, pushPending]);
+  }, [userId, hydrated, library.playlists, library.likes, library.history, library.follows, pushPending]);
 
   useEffect(() => {
     if (!userId) return;

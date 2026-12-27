@@ -444,6 +444,10 @@ html[data-phone] body {
   --a: #ffab9e;
   --b: #ff5fa8;
 }
+.ph-art.following {
+  --a: #ffc98a;
+  --b: #f0708f;
+}
 .ph-art.history {
   --a: #a682fb;
   --b: #5a78ff;
