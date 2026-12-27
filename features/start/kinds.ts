@@ -1,11 +1,19 @@
 /* The answers to "What do you like?" and the channels whose newest videos show for each. YouTube has no list of new
  * songs for a kind of music, so these are chosen by hand: change them here when the music changes. A record label's
- * channel counts as one "artist" and brings several.
+ * channel counts as one "artist" and brings several. The news has only news organizations, and no parties or people who
+ * speak for one side.
  *
  * To add one, open the channel on YouTube, press "Share channel" and "Copy channel ID". Channels that end in "- Topic"
- * have no list of videos. Keep at most 8 for each: together they cost about 540 YouTube units a day. */
+ * have no list of videos. Keep at most 8 for each: together they cost about 1,050 YouTube
+ * units a day. */
 
-export type Kind = { id: string; name: string; artists: readonly (readonly [name: string, channel: string])[] };
+export type Kind = {
+  id: string;
+  name: string;
+  /** Not music, so all its videos count, also trailers and long talks. */
+  other?: true;
+  artists: readonly (readonly [name: string, channel: string])[];
+};
 
 export const KINDS: readonly Kind[] = [
   {
@@ -120,4 +128,122 @@ export const KINDS: readonly Kind[] = [
       ["The Chainsmokers", "UCq3Ci-h945sbEYXpVlw7rJg"],
     ],
   },
+  {
+    id: "games",
+    name: "Games",
+    other: true,
+    artists: [
+      ["IGN", "UCKy1dAqELo0zrOtPkf0eTMw"],
+      ["GameSpot", "UCbu2SsF-Or3Rsn3NxqODImw"],
+      ["PlayStation", "UC-2Y8dQb0S6DtpxNgAKoJKA"],
+      ["Mobile Legends", "UCqmld-BIYME2i_ooRTo1EOg"],
+      ["VALORANT", "UC8CX0LD98EDXl4UYX1MDCXg"],
+      ["Markiplier", "UC7_YxT-KID8kRbqZo7MyscQ"],
+      ["jacksepticeye", "UCYzPXprvl5Y-Sf0g4vX-m6g"],
+      ["Dream", "UCTkXRDQl0luXxVQrRQvWS6w"],
+    ],
+  },
+  {
+    id: "news",
+    name: "News & politics",
+    other: true,
+    artists: [
+      ["GMA News", "UCqYw-CTd1dU2yGI71sEyqNw"],
+      ["ABS-CBN News", "UCE2606prvXQc_noEqKxVJXA"],
+      ["INQUIRER.net", "UCvRAX-ujvZ0eTMLGG2vki9w"],
+      ["BBC News", "UC16niRr50-MSBwiO3YDb3RA"],
+      ["Reuters", "UChqUTb7kYRX8-EiaN3XFrSQ"],
+      ["Associated Press", "UC52X5wxOL_s5yw0dQk7NtgA"],
+      ["CNA", "UC83jt4dlz1Gjl58fzQrrKZg"],
+      ["DW News", "UCknLrEdhRCp1aegoMqRaCZg"],
+    ],
+  },
+  {
+    id: "sports",
+    name: "Sports",
+    other: true,
+    artists: [
+      ["NBA", "UCWJ2lWNubArHWmf3FIHbfcQ"],
+      ["One Sports", "UCXDG9ue-emCN8Ad3h7lERqQ"],
+      ["FIFA", "UCpcTrCXblq78GZrTUTLWeBw"],
+      ["Premier League", "UCG5qGWdu8nIRZqJ_GgDwQ-w"],
+      ["Formula 1", "UCB_qr75-ydFVKSF9Dmo6izg"],
+      ["UFC", "UCvgfXK4nTYKudb0rFR6noLA"],
+      ["WWE", "UCJ5v_MCY6GNUBTO8-D3XoAg"],
+      ["Volleyball World", "UCNMg6XDhRZI2QzL4pWOvP_w"],
+    ],
+  },
+  {
+    id: "comedy",
+    name: "Comedy",
+    other: true,
+    artists: [
+      ["Team Coco", "UCi7GJNg51C3jgmYTUwqoUXA"],
+      ["The Tonight Show", "UC8-Th83bH_thdKZDJCrn88g"],
+      ["Jimmy Kimmel Live", "UCa6vGFO9ty8v5KZJXQxdhaw"],
+      ["Dropout", "UCPDXXXJj9nax0fr0Wfc048g"],
+      ["Dry Bar Comedy", "UCvlVuntLjdURVD3b3Hx7kxw"],
+    ],
+  },
+  {
+    id: "tech",
+    name: "Tech",
+    other: true,
+    artists: [
+      ["Marques Brownlee", "UCBJycsmduvYEL83R_U4JriQ"],
+      ["Linus Tech Tips", "UCXuqSBlHAE6Xw-yeJA0Tunw"],
+      ["Mrwhosetheboss", "UCMiJRAwDNSNzuYeN2uWa0pA"],
+      ["Unbox Diaries", "UC4hQDT1yzyH0KeSKAPJqeMg"],
+      ["The Verge", "UCddiUEpeqJcYeBxX1IVBKvQ"],
+      ["Unbox Therapy", "UCsTcErHg8oDvUnTzoqsYeNw"],
+      ["Austin Evans", "UCXGgrKt94gR6lmN4aN3mYTg"],
+      ["Fireship", "UCsBjURrPoezykLs9EqgamOA"],
+    ],
+  },
+  {
+    id: "learning",
+    name: "Learning",
+    other: true,
+    artists: [
+      ["Kurzgesagt", "UCsXVk37bltHxD1rDPwtNM8Q"],
+      ["TED-Ed", "UCsooa4yRKGN_zEE8iknghZA"],
+      ["TED", "UCAuUUnT6oDeKwE6v1NGQxug"],
+      ["Veritasium", "UCHnyfMqiRRG1u-2MsSQLbXA"],
+      ["National Geographic", "UCpVm7bg6pXKo1Pr6k5kxG9A"],
+      ["CrashCourse", "UCX6b17PVsYBQ0ip5gyeme-Q"],
+      ["SmarterEveryDay", "UC6107grRI4m0o2-emgoDnAA"],
+      ["3Blue1Brown", "UCYO_jab_esuFRV4b17AJtAw"],
+    ],
+  },
+  {
+    id: "podcasts",
+    name: "Podcasts",
+    other: true,
+    artists: [
+      ["The Diary Of A CEO", "UCGq-a57w-aPwyi3pW7XLiHw"],
+      ["Toni Gonzaga Studio", "UCgTar4TrvIBvrlMdPUgbFfg"],
+      ["Lex Fridman", "UCSHZKyawb77ixDdsGog4iWA"],
+      ["PowerfulJRE", "UCzQUP1qoWDoEbmsQxvdjxgQ"],
+      ["Andrew Huberman", "UC2D2CMWXMOVWx7giW1n3LIg"],
+      ["First We Feast", "UCPD_bxCRGpmmeQcbe2kpPaA"],
+    ],
+  },
+  {
+    id: "food",
+    name: "Food",
+    other: true,
+    artists: [
+      ["Ninong Ry", "UCvQrjgLj841wiQAKDgtKFOw"],
+      ["FEATR", "UCoTrrnpqNOqR_yhrv6KIHiA"],
+      ["Panlasang Pinoy", "UCIjw46txjW6oD4NU6FHaj_w"],
+      ["Mark Wiens", "UCyEd6QBSgat5kkC6svyjudA"],
+      ["Gordon Ramsay", "UCIEv3lZ_tNXHzL3ox-_uUGQ"],
+      ["Binging with Babish", "UCJHA_jMfCvEnv-3kRjTCQXw"],
+      ["Joshua Weissman", "UChBEbMKI1eCcejTtmI32UEw"],
+      ["Eater", "UCRzPUBhXUZHclB7B5bURFXw"],
+    ],
+  },
 ];
+
+/** Channels that are not about music. */
+export const OTHER: ReadonlySet<string> = new Set(KINDS.flatMap((k) => (k.other ? k.artists.map(([, id]) => id) : [])));

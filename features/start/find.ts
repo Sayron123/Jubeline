@@ -1,10 +1,10 @@
 import { topicOf, type News, type Video } from "../follow/news.ts";
-import { KINDS } from "./kinds.ts";
+import { KINDS, OTHER } from "./kinds.ts";
 import type { HistoryItem, Track } from "@/shared/lib/types";
 
-/* What the "Find a song" page shows. No browser code, so it can be tested. ./page.tsx draws it. */
+/* What the "Find a video" page shows. No browser code, so it can be tested. ./page.tsx draws it. */
 
-/** Where the chosen kinds of music are kept, on this device only. */
+/** Where the chosen kinds are kept, on this device only. */
 export const KEY = "jubeline:kinds";
 
 const YEAR = 365 * 86_400_000;
@@ -32,14 +32,14 @@ const isSong = ({ track, secs }: Video) => !(secs && secs > LONG) && !EXTRA.test
 
 /**
  * The newest songs of several artists, newest first. Two of each at most, so that one who posts every day doesn't fill
- * the row. An artist without a song shows the newest of what there is.
+ * the row. An artist without a song shows the newest of what there is, and so does a channel that is not about music.
  * @param heard - songs to leave out
  */
 export function newSongs(all: News[], heard: ReadonlySet<string> = new Set(), now = Date.now()): Video[] {
   const seen = new Set(heard);
   return all
-    .flatMap(({ videos }) => {
-      const songs = videos.filter(isSong);
+    .flatMap(({ artist, videos }) => {
+      const songs = OTHER.has(artist.id) ? [] : videos.filter(isSong);
       const names = new Set<string>();
       return (songs.length ? songs : videos)
         .filter((v) => !heard.has(v.track.id) && !names.has(nameOf(v)) && names.add(nameOf(v)))

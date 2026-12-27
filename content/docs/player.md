@@ -37,20 +37,20 @@ Don't know the name? Press **Hum a song** beside the search button, then hum, si
 
 The recording goes to ACRCloud, a music recognition service, and there is a daily limit. See [Privacy](/privacy). The button is there only when the site has this turned on and your browser can record.
 
-## Find a song
+## Find a video
 
-While no song is started, songs to choose from take the place of the video: on Home on a phone, and in Search on a computer. Search shows them while a song plays too. Nothing plays until you press, and none of it uses your searches.
+While nothing is started, videos to choose from take the place of the video: on Home on a phone, and in Search on a computer. Search shows them while something plays too. Nothing plays until you press, and none of it uses your searches.
 
 - **Continue** starts the song you stopped at last time, with your queue as you left it.
-- **What do you like?** Pick one or more kinds of music to see their newest songs. Press one again to take it away. You can skip this. Your choice stays on this device and does not sync.
+- **What do you like?** Pick one or more to see the newest videos: kinds of music such as OPM or Rock, and also Games, News & politics, Sports, Comedy, Tech, Learning, Podcasts and Food. Press one again to take it away. You can skip this. Your choice stays on this device and does not sync.
 - **You play these a lot** shows up when you have started at least three songs more than once.
-- **New from artists you play** shows new videos of the artists you play most.
-- **Popular right now** has ten music videos that are popular on YouTube in your country.
-- **Surprise me** starts a random song from what you picked, or a popular one.
+- **New from channels you play** shows new videos of the artists and channels you play most.
+- **Popular music right now** has ten music videos that are popular on YouTube in your country.
+- **Surprise me** starts something random from what you picked, or a popular song.
 
 When your queue is empty, the rest of the row follows the song you press. When you already have a queue, only that song is added and your queue stays.
 
-Jubeline chose the artists for each kind of music by hand, so an artist you like may be missing. Use [Follow](#follow-artists) for those.
+Jubeline chose the artists and channels for each kind by hand, so one you like may be missing. Use [Follow](#follow-artists) for those. Searching by words finds music only. To play any other video, paste its YouTube link.
 
 ## Listen and save
 

@@ -2,6 +2,7 @@ import { whoIs, type Who } from "../../../features/auth/identity.ts";
 import { ASK, isChannel, newestOf, parseChannels, type Channels, type News, type Videos } from "../../../features/follow/news.ts";
 import { limitMessage, linkFetch } from "../../../features/player/lib/links.ts";
 import { YouTubeError, parsePlaylistItems } from "../../../features/player/lib/youtube.ts";
+import { OTHER } from "../../../features/start/kinds.ts";
 import { artistCache } from "../../../shared/lib/server.ts";
 
 const headers = { "Cache-Control": "no-store" };
@@ -31,7 +32,7 @@ export async function GET(req: Request) {
         try {
           const channel = channels.get(id);
           const checked = Date.now();
-          const videos = channel?.uploads ? await uploads(channel.uploads, who, checked) : [];
+          const videos = channel?.uploads ? await uploads(channel.uploads, who, checked, OTHER.has(id)) : [];
           const news: News = { artist: channel?.artist ?? { id, name: "", thumb: "" }, videos, checked };
           await artistCache.set(id, news);
           return news;
@@ -52,7 +53,7 @@ export async function GET(req: Request) {
   return Response.json({ error: off ? "no_key" : "upstream" }, { status: off ? 503 : 502, headers });
 }
 
-async function uploads(playlistId: string, who: Who | null, checked: number) {
+async function uploads(playlistId: string, who: Who | null, checked: number, all: boolean) {
   let list: Parameters<typeof parsePlaylistItems>[0];
   try {
     list = await linkFetch("playlistItems", { part: "snippet", playlistId, maxResults: "50" }, who, "artists");
@@ -63,5 +64,5 @@ async function uploads(playlistId: string, who: Who | null, checked: number) {
   }
   const ids = parsePlaylistItems(list).map((t) => t.id);
   if (!ids.length) return [];
-  return newestOf(await linkFetch<Videos>("videos", { part: "snippet,status,contentDetails", id: ids.join(","), maxResults: "50" }, who, "artists"), checked);
+  return newestOf(await linkFetch<Videos>("videos", { part: "snippet,status,contentDetails", id: ids.join(","), maxResults: "50" }, who, "artists"), checked, all);
 }

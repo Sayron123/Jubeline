@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { isChannel, type News } from "../follow/news.ts";
 import { from, newSongs, often, played, readKinds } from "./find.ts";
-import { KINDS } from "./kinds.ts";
+import { KINDS, OTHER } from "./kinds.ts";
 import type { HistoryItem } from "@/shared/lib/types";
 
 const DAY = 86_400_000;
@@ -42,6 +42,12 @@ test("songs come before vlogs, teasers and long mixes, which show only for an ar
 test("one song in several versions shows once, as the newest", () => {
   const twice = news("A", ["lyric", 1, "A - Trophy (Lyric Video)"], ["audio", 2, "A - Trophy [Audio]"], ["next", 3, "(Intro)"], ["last", 4, "A - Last"]);
   assert.deepEqual(ids([twice]), ["lyric", "next"]);
+});
+
+test("trailers and long talks of a channel that is not about music stay", () => {
+  const [other] = OTHER;
+  assert.deepEqual(ids([news(other, ["trailer", 0, "Official Trailer"], ["talk", 1, "Episode 9", 9000], ["third", 2])]), ["trailer", "talk"]);
+  assert.ok(KINDS.every((k) => k.artists.every(([, id]) => OTHER.has(id) === !!k.other)));
 });
 
 test("old songs, songs somebody heard and the same song twice stay out", () => {

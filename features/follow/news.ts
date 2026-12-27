@@ -58,14 +58,15 @@ export type Videos = { items?: Item[] };
  * The newest videos that can play here, newest first. Only music, or everything when the channel posts no music. Shorts
  * and other clips are left out when there is something longer: some artists post more than ten in a row.
  * They count as checked, so the player doesn't ask YouTube about them again.
+ * @param all - the channel is not about music, so its other videos count as much as music
  */
-export function newestOf(json: Videos, checked: number): Video[] {
+export function newestOf(json: Videos, checked: number, all = false): Video[] {
   const items = (json.items ?? []).filter(
     ({ snippet, status }) =>
       status?.embeddable !== false && (status?.privacyStatus ?? "public") === "public" && (snippet?.liveBroadcastContent ?? "none") === "none",
   );
   const music = items.filter((it) => it.snippet?.categoryId === MUSIC);
-  const right = music.length ? music : items;
+  const right = music.length && !all ? music : items;
   const secs = new Map(right.map((it) => [it.id, lengthOf(it.contentDetails?.duration)]));
   const whole = right.filter((it) => (secs.get(it.id) ?? CLIP) >= CLIP);
   const chosen = whole.length ? whole : right;

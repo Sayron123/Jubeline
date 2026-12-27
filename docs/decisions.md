@@ -119,16 +119,18 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Idea, not built:** a button that brings in YouTube subscriptions and fills the same page.
 - **How sure:** machine, with pretend YouTube answers and a real Postgres. Rick Astley and Queen loaded on the live site.
 
-### No song started shows "Find a song", not an empty player
+### Nothing started shows "Find a video", not an empty player
 
 - **Date:** 2026-12-28
-- **Chose:** while no song is started, songs to choose from take the video's place (`features/start`): Continue, one question ("What do you like?") with the newest songs of each kind of music, what the person plays, and YouTube's popular music videos in their country with **Surprise me**. On Home on a phone and in Search on a PC. Search keeps showing them while a song plays.
+- **Chose:** while nothing is started, videos to choose from take the video's place (`features/start`): Continue, one question ("What do you like?") with the newest videos of each kind, what the person plays, and YouTube's popular music videos in their country with **Surprise me**. On Home on a phone and in Search on a PC. Search keeps showing them while a song plays.
 - **Why:** the owner noticed that new people don't know where to begin, and asked for newest songs of what they like, then for what they always play. Truly random videos could be anything, and finding them costs searches.
-- **The artists are chosen by hand** (`features/start/kinds.ts`), as YouTube has no list of new songs for a kind of music. Somebody has to change them when music changes.
-- **Cost:** none of the 100 daily searches. All kinds together are 135 YouTube units, shared by everybody for 6 hours, so about 540 of 10,000 a day at most. Popular costs 1 for each country for 6 hours (`app/api/popular/route.ts`). A guest's daily limit for artists went from 100 to 150 units, so that one person can pick every kind.
+- **Not only music:** eight kinds of music, and Games, News & politics, Sports, Comedy, Tech, Learning, Podcasts and Food. The owner noticed that not everybody comes for music. Search by words and the popular list still have music only.
+- **The channels are chosen by hand** (`features/start/kinds.ts`), as YouTube has no list of new videos for a kind of music. Somebody has to change them over time.
+- **News & politics** has only news organizations, and no parties or people who speak for one side, so that Jubeline doesn't take one.
+- **Cost:** none of the 100 daily searches. All kinds together are about 260 YouTube units, shared by everybody for 6 hours, so about 1,050 of 10,000 a day at most. Popular costs 1 for each country for 6 hours (`app/api/popular/route.ts`). A guest's daily limit for artists went from 100 to 150 units, so that one person can pick about nine kinds that nobody loaded lately. Kinds that somebody else loaded cost nothing.
 - **Should work:** nothing plays without a press, the question can be skipped, and a list that can't load never hides the others. The choice stays on the device and isn't synced.
 - **Counting:** "You play these a lot" counts what Jubeline's own history holds. It uses no numbers from YouTube.
-- **Watch out:** titles with words such as "teaser" or "vlog", and videos longer than 15 minutes, are left out while the artist has something else. It is a guess from the title, so a wrong video can slip in. YouTube changed the source of the popular list in July 2025 ([revision history](https://developers.google.com/youtube/data/revision_history)). The country comes from a header that Vercel adds; other hosts get the list of the United States.
+- **Watch out:** titles with words such as "teaser" or "vlog", and videos longer than 15 minutes, are left out while an artist has something else. Channels that aren't about music keep them. It is a guess from the title, so a wrong video can slip in. YouTube changed the source of the popular list in July 2025 ([revision history](https://developers.google.com/youtube/data/revision_history)). The country comes from a header that Vercel adds; other hosts get the list of the United States.
 - **Not built:** a "Hits of the year" list. YouTube has a chart of now only, so somebody would have to keep a playlist.
 - **How sure:** machine, with pretend YouTube answers. The channels were checked by hand on 2026-12-28.
 

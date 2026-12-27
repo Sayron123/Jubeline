@@ -44,6 +44,7 @@ test("channels YouTube made by itself are known by their name", () => {
 test("only music that can play here, newest first", () => {
   const items = [video(1, 10), video(2, 12), video(3, 13, { categoryId: "20" }), video(4, 14, {}, { embeddable: false }), video(5, 15, { liveBroadcastContent: "upcoming" }), video(6, 16, {}, { privacyStatus: "unlisted" })];
   assert.deepEqual(ids({ items }), [id(2), id(1)]);
+  assert.deepEqual(newestOf({ items }, 5, true).map((v) => v.track.id), [id(3), id(2), id(1)], "a channel that is not about music");
   const [first] = newestOf({ items }, 5);
   assert.equal(first.track.checked, 5);
   assert.equal(first.at, Date.parse("2026-12-12"));

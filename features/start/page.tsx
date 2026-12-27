@@ -19,7 +19,7 @@ const popular = makePopular(async () => {
   return body.results;
 });
 
-/** The chosen kinds of music. A choice that can't be saved still holds until the page is closed. */
+/** The chosen kinds. A choice that can't be saved still holds until the page is closed. */
 const kinds = (() => {
   const none: string[] = [];
   let now: string[] | undefined;
@@ -100,7 +100,7 @@ type Props = {
   home?: boolean;
 };
 
-/** Songs to choose from: by the kinds of music somebody likes, by what they play, and what is popular. */
+/** Videos to choose from: by the kinds somebody likes, by what they play, and what is popular. */
 export default function FindPage({ ready, plays, last, onContinue, onStart, home }: Props) {
   const chosen = useSyncExternalStore(kinds.on, kinds.get, kinds.none);
   const hits = useSyncExternalStore(popular.on, popular.get, popular.none);
@@ -119,7 +119,7 @@ export default function FindPage({ ready, plays, last, onContinue, onStart, home
     <div className="find">
       {home && (
         <header className="credited">
-          <h2>Find a song</h2>
+          <h2>Find a video</h2>
           <Credit />
         </header>
       )}
@@ -149,7 +149,7 @@ export default function FindPage({ ready, plays, last, onContinue, onStart, home
           <h3 id="find-kinds">What do you like?</h3>
           <Btn
             className="solid"
-            title={liked.length ? "Start a new song from what you like" : "Start a popular song"}
+            title={liked.length ? "Start something new from what you like" : "Start a popular song"}
             disabled={!ready || !pool.length}
             onClick={() => onStart(from(pool, Math.floor(Math.random() * pool.length)))}
           >
@@ -169,7 +169,7 @@ export default function FindPage({ ready, plays, last, onContinue, onStart, home
             </li>
           ))}
         </ul>
-        {!likes.length && <p className="hint">Pick one or more to see their newest songs.</p>}
+        {!likes.length && <p className="hint">Pick one or more to see the newest videos.</p>}
       </section>
       {problem && !busy && (
         <div className="find-problem">
@@ -184,13 +184,13 @@ export default function FindPage({ ready, plays, last, onContinue, onStart, home
           key={kind.id}
           title={`New in ${kind.name}`}
           songs={songs.map((v) => ({ track: v.track, note: ago(v.at) }))}
-          empty={busy ? "Loading new songs…" : problem ? undefined : "No new songs right now."}
+          empty={busy ? "Loading new videos…" : problem ? undefined : "No new videos right now."}
           {...{ ready, onStart }}
         />
       ))}
       <Row title="You play these a lot" songs={often(plays).map(card)} {...{ ready, onStart }} />
-      <Row title="New from artists you play" songs={recent.map((v) => ({ track: v.track, note: `${v.track.channel} · ${ago(v.at)}` }))} {...{ ready, onStart }} />
-      <Row title="Popular right now" songs={hits.map(card)} {...{ ready, onStart }} />
+      <Row title="New from channels you play" songs={recent.map((v) => ({ track: v.track, note: `${v.track.channel} · ${ago(v.at)}` }))} {...{ ready, onStart }} />
+      <Row title="Popular music right now" songs={hits.map(card)} {...{ ready, onStart }} />
     </div>
   );
 }

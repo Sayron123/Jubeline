@@ -66,8 +66,8 @@ export default function PrivacyBody() {
         without who asked for it.
       </p>
       <p>
-        The kinds of music you pick stay on this device. To show new videos, your device sends our server the channel IDs of the
-        artists for those kinds, and of up to five artists you play most. The server asks YouTube about them without saying who
+        The kinds of videos you pick stay on this device. To show new videos, your device sends our server the channel IDs of the
+        channels for those kinds, and of up to five you play most. The server asks YouTube about them without saying who
         asked, and keeps the videos for six hours without who asked for them.
       </p>
       <p>
