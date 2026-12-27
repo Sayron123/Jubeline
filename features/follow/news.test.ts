@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parsePlaylistItems, parseSearch, parseVideos } from "../player/lib/youtube.ts";
-import { ago, isChannel, newestOf, parseChannels, together, topicOf, type News, type Videos } from "./news.ts";
+import { ago, isChannel, lengthOf, newestOf, parseChannels, together, topicOf, type News, type Videos } from "./news.ts";
 
 const chan = (n: number) => "UC" + String(n).padStart(22, "c");
 const id = (n: number) => String(n).padStart(11, "v");
@@ -53,6 +53,13 @@ test("a channel without music shows what it has, and at most ten", () => {
   assert.deepEqual(ids({ items: [video(3, 13, { categoryId: "20" })] }), [id(3)]);
   assert.equal(ids({ items: Array.from({ length: 20 }, (_, i) => video(i, 10 + i)) }).length, 10);
   assert.deepEqual(ids({}), []);
+});
+
+test("Shorts stay out when there is something longer", () => {
+  const long = (n: number, day: number, duration: string) => ({ ...video(n, day), contentDetails: { duration } });
+  assert.deepEqual(ids({ items: [long(1, 20, "PT45S"), long(2, 10, "PT3M20S"), video(3, 5)] }), [id(2), id(3)]);
+  assert.deepEqual(ids({ items: [long(1, 20, "PT45S")] }), [id(1)]);
+  assert.deepEqual(["PT3M25S", "PT1H", "P1DT2S", "PT0S", "", "x", "P", undefined].map(lengthOf), [205, 3600, 86_402, 0, undefined, undefined, undefined, undefined]);
 });
 
 test("videos of all artists come in one list, each once", () => {

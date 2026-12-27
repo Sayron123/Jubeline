@@ -37,6 +37,21 @@ Don't know the name? Press **Hum a song** beside the search button, then hum, si
 
 The recording goes to ACRCloud, a music recognition service, and there is a daily limit. See [Privacy](/privacy). The button is there only when the site has this turned on and your browser can record.
 
+## Find a song
+
+While no song is started, songs to choose from take the place of the video: on Home on a phone, and in Search on a computer. Search shows them while a song plays too. Nothing plays until you press, and none of it uses your searches.
+
+- **Continue** starts the song you stopped at last time, with your queue as you left it.
+- **What do you like?** Pick one or more kinds of music to see their newest songs. Press one again to take it away. You can skip this. Your choice stays on this device and does not sync.
+- **You play these a lot** shows up when you have started at least three songs more than once.
+- **New from artists you play** shows new videos of the artists you play most.
+- **Popular right now** has ten music videos that are popular on YouTube in your country.
+- **Surprise me** starts a random song from what you picked, or a popular one.
+
+When your queue is empty, the rest of the row follows the song you press. When you already have a queue, only that song is added and your queue stays.
+
+Jubeline chose the artists for each kind of music by hand, so an artist you like may be missing. Use [Follow](#follow-artists) for those.
+
 ## Listen and save
 
 Use **Start** on a result to hear it now, or **Add to queue** to keep the current song going. The Queue view has its own search, with the same **Start**. There, **Add to queue** puts a song at the end and **Start next** puts it after the current song. Neither of those two stops, restarts or starts playback. A song is in the queue only once: adding one that is already there keeps the one you have and says so, and **Start next** moves it to just after the current song. **Start** on a queued song jumps to it. When you add several songs, the ones already queued are skipped and Jubeline tells you how many were added and skipped. A queue saved before this change loses its repeats the first time it loads, and the song that is playing stays as it is. Reorder tracks with the move controls. Remove a track to skip it in this queue.

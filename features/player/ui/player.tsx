@@ -18,6 +18,7 @@ import { lookUp } from "@/features/follow/ask";
 import { followed, isFollowed, MOST, rename, setFollow } from "@/features/follow/follow";
 import { topicOf } from "@/features/follow/news";
 import FollowingPage from "@/features/follow/page";
+import FindPage from "@/features/start/page";
 import { addHistory, isLiked, setLike } from "@/features/plist/merge";
 import { aboutMine, library } from "@/features/puff/mine";
 import type { PuffAction, PuffContext } from "@/features/puff/types";
@@ -102,6 +103,7 @@ import "@/styles/full.css";
 import "@/styles/like.css";
 import "@/styles/float.css";
 import "@/styles/follow.css";
+import "@/styles/start.css";
 import { Link } from "@/shared/nav";
 import AccountPanel from "@/features/auth/account";
 import { InstallCard } from "@/features/install/btn";
@@ -628,6 +630,12 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
     go(to);
   };
 
+  /** Starts the first song of a row. The others follow it, or the queue that is there, which stays as it is. */
+  const startRow = (tracks: Track[]) => {
+    if (live.current.queue.length) playNow(tracks[0]);
+    else playAll(tracks, view);
+  };
+
   /** Swipe in the bottom bar: goes on with the song that is there, or starts the liked songs. */
   const openSwipe = () => {
     if (!track && ready && likedTracks.length) playAll(likedTracks, "swipe");
@@ -1135,6 +1143,19 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
   const small = shrunk;
   const mood = chatState ?? (playing ? "listening" : "idle");
   const asPage = web && prefs;
+  /** No song is started, so songs to choose from take the video's place: on Home on a phone, everywhere on the website,
+   *  and in Search in the desktop app, whose other views keep the player's buttons beside them. */
+  const alone = !started && !small && (phone ? view === "home" && !asleep : web || tab === "search");
+  const finder = !asleep && !small && (
+    <FindPage
+      home={phone && view === "home"}
+      ready={ready}
+      plays={plays}
+      last={!started && track ? { track, songs: q.length } : undefined}
+      onContinue={togglePlay}
+      onStart={startRow}
+    />
+  );
   const news = notice && (
     <p className="notice" role="status">
       {notice}
@@ -1143,7 +1164,8 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
   return (
     <main
       ref={shaped ? shapeTo : phone ? room.fit : web ? room.watch : undefined}
-      data-page={phone ? pageOf(view) : undefined}
+      data-page={phone ? (alone ? "find" : pageOf(view)) : undefined}
+      data-alone={alone || undefined}
       data-still={(phone && still) || undefined}
       data-side={web ? (side.open ? "open" : "closed") : undefined}
       data-stack={(web && side.stacked) || undefined}
@@ -1224,7 +1246,7 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
           </header>
         )}
         <div className="decks">
-          <section className="deck" ref={full.hold} aria-label={native ? "Player" : "Video"} hidden={phone && !parts.video}>
+          <section className="deck" ref={full.hold} aria-label={native ? "Player" : "Video"} hidden={alone || (phone && !parts.video)}>
             {/* The only place the video is ever drawn. YouTube's frame starts the song over when it moves to another
                 parent, so all layouts, and every page of the phone, only change its size and place with CSS. */}
             {started ? (
@@ -1251,7 +1273,7 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
               />
             )}
           </section>
-          {web && (
+          {web && !alone && (
             <NowPanel
               queue={q}
               cur={cur}
@@ -1295,9 +1317,9 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
                 {!phone && heading}
                 {!web && news}
               </div>
-              {tab === "home" && <section className="ph-now" aria-label="Player">{now}</section>}
+              {tab === "home" && (alone ? finder : <section className="ph-now" aria-label="Player">{now}</section>)}
               {/* The other pages of a phone have their name in the top bar. */}
-              {phone && count !== null && !isShelf && heading}
+              {phone && count !== null && !isShelf && !alone && heading}
 
               <div className="chat-wrap" hidden={tab !== "puff"}>
                 <PuffChat
@@ -1305,6 +1327,7 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
                   getLibrary={(msg) =>
                     !msg || aboutMine(msg, playlists.map((p) => p.name)) ? library(msg, likes, plays, playlists) : undefined
                   }
+                  has={{ likes: likedTracks.length > 0, next: cur >= 0 && cur < q.length - 1 }}
                   onActions={runActions}
                   mood={mood}
                   onState={setChatState}
@@ -1462,6 +1485,7 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
                           row={song}
                           next={found?.tracks.length ? headingOf(found.kind, found.query) : undefined}
                         />
+                        {!found && finder}
                         {!found && (
                           <div className="discovery">
                             <p>Paste a video or playlist link to add music without using a search.</p>
@@ -1494,7 +1518,7 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
                 </div>
               )}
 
-              {(tab === "queue" || tab === "home") && (
+              {(tab === "queue" || (tab === "home" && !alone)) && (
                 <div className="panel">
                   {tab === "queue" && (
                     <Finder

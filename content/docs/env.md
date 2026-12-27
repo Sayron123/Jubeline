@@ -23,7 +23,7 @@ Copy `.env.example` to `.env.local` for local development or `.env` for Docker. 
 | `FRESH_USER_DAILY_CAP`   | 200 units per account          |
 | `FRESH_GUEST_DAILY_CAP`  | 100 units per guest network    |
 | `ARTIST_USER_DAILY_CAP`  | 300 units per account          |
-| `ARTIST_GUEST_DAILY_CAP` | 100 units per guest network    |
+| `ARTIST_GUEST_DAILY_CAP` | 150 units per guest network    |
 | `PUFF_DAILY_CAP`         | 200 Gemini calls               |
 | `PUFF_RPM`               | 10 Gemini calls per minute     |
 | `PUFF_USER_DAILY_CAP`    | 40 per account                 |

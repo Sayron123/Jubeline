@@ -61,6 +61,16 @@ export default function PrivacyBody() {
         Matches from your own library are found on your device.
       </p>
       <p>
+        To help you find a song, Jubeline shows music videos that are popular in your country. Our hosting provider, Vercel, works
+        out the country from your network address. The server sends YouTube only the country code, and keeps the list for six hours
+        without who asked for it.
+      </p>
+      <p>
+        The kinds of music you pick stay on this device. To show new videos, your device sends our server the channel IDs of the
+        artists for those kinds, and of up to five artists you play most. The server asks YouTube about them without saying who
+        asked, and keeps the videos for six hours without who asked for them.
+      </p>
+      <p>
         The titles, channel names and thumbnail references of your saved songs come from YouTube. While you use
         Jubeline, it asks YouTube for them again after 25 days. If a video is no longer on YouTube, Jubeline removes
         those details and keeps only the video ID. If you do not open Jubeline for about four weeks, it deletes those

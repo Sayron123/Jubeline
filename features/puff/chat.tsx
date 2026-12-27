@@ -24,8 +24,10 @@ import type { MascotState } from "@/features/mas/prefs";
 import PlaylistCard from "./card";
 import { desktop } from "@/features/dev/bridge";
 import { inApp } from "@/features/player/hooks/float";
+import { usePhone } from "@/shared/hooks/phone";
 import Talk from "./talk";
 import { STATE_TEXT, type LiveState } from "./live";
+import { ideasFor } from "./ideas";
 import { readDraft } from "./tools";
 import type { Library } from "./mine";
 import type { Draft, PuffAction, PuffContext, PuffResponse } from "./types";
@@ -40,6 +42,8 @@ type Props = {
   getContext: () => PuffContext;
   /** The person's own songs, or nothing when the message is not about them. "" asks for all, for a voice chat. */
   getLibrary?: (msg: string) => Library | undefined;
+  /** What the suggestions of an empty chat may talk about. */
+  has?: { likes: boolean; next: boolean };
   /** Returns a note when Puff's reply says more than what happened, such as a song that was already queued. */
   onActions: (actions: PuffAction[]) => string | void;
   mood: MascotState;
@@ -62,6 +66,7 @@ const LIVE_MOOD: Record<Exclude<LiveState, "ended">, MascotState> = {
 export default function PuffChat({
   getContext,
   getLibrary,
+  has = { likes: false, next: false },
   onActions,
   mood,
   onState,
@@ -71,6 +76,7 @@ export default function PuffChat({
   duck,
 }: Props) {
   const { cfg } = useCfg();
+  const phone = usePhone();
   // Puff is the parent switch: with it off, AI replies are off too, whatever the saved choice is.
   const aiOn = cfg.puff && cfg.ai;
   const local = cfg.local && localOk();
@@ -360,6 +366,25 @@ export default function PuffChat({
         )}
         <li ref={end} aria-hidden="true" />
       </ul>
+      {!started && (
+        <ul className="ideas" aria-label="Things to ask Puff">
+          {ideasFor({ ai: aiOn, ...has }).map((idea) => (
+            <li key={idea}>
+              <button
+                type="button"
+                disabled={busy || recording}
+                onClick={() => {
+                  // The buttons go away. On a phone the field would open the keyboard, over the answer.
+                  if (!phone) field.current?.focus();
+                  void ask({ message: idea }, idea);
+                }}
+              >
+                {idea}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {warn && (
         <p className="hint" role="status">

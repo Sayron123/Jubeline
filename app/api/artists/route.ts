@@ -63,5 +63,5 @@ async function uploads(playlistId: string, who: Who | null, checked: number) {
   }
   const ids = parsePlaylistItems(list).map((t) => t.id);
   if (!ids.length) return [];
-  return newestOf(await linkFetch<Videos>("videos", { part: "snippet,status", id: ids.join(","), maxResults: "50" }, who, "artists"), checked);
+  return newestOf(await linkFetch<Videos>("videos", { part: "snippet,status,contentDetails", id: ids.join(","), maxResults: "50" }, who, "artists"), checked);
 }

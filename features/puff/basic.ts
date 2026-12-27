@@ -22,7 +22,7 @@ function clean(text: string): string {
 }
 
 const CONTROL_RULES: [RegExp, Control, string][] = [
-  [/^(play )?(the )?next( song| track| one)?$|^skip( this| the)?( song| track)?$/, "next", "Skipping."],
+  [/^(play )?(the )?next( song| track| one)?$|^skip( this| the)?( song| track)?$|^skip to (the )?next( song| track| one)?$/, "next", "Skipping."],
   [/^(play )?(the )?(previous|prev|last)( song| track| one)?$|^go back$|^back$/, "previous", "Going back."],
   [/^(pause|stop|hold on|pause( the)? (music|song))$/, "pause", "Paused."],
   [/^(play|resume|continue|unpause|keep playing|play (the )?music)$/, "resume", "Playing."],

@@ -2,6 +2,8 @@
 
 Select **Puff** in the sidebar, or the mascot above the player in the desktop app, to chat. If **Show mascot** is off in **Settings → Customize**, a chat icon stands in for the mascot’s picture in the menu and the chat has no picture. Everything else works the same. Try **next**, **pause**, **resume**, **louder** or **volume 40**. These typed commands work without a Gemini call. Type **play** or **queue** followed by a title for a search.
 
+A new chat shows a few things to ask. Press one to send it right away. They are gone after your first message. With **AI replies** off, only simple commands show.
+
 ## Ask for a mood
 
 Make sure **AI replies** is on in **Settings → AI** and try “Find some quiet piano for reading.” Puff can search YouTube and act on the results. A single request may take several Gemini calls. If Puff rests, use the simple commands or paste a link into search.

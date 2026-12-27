@@ -112,12 +112,25 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Chose:** a **Follow** button beside the artist's name and a **Following** page with their newest videos (`features/follow`). Everybody can use it, also without an account.
 - **Why:** the owner asked for the people someone subscribes to. Reading those needs a Google account and a permission that Google probably has to check first, which can take months. It would also bring in channels that are not about music.
 - **Cost:** 2 YouTube units for each artist and 1 for each 10, shared by everybody for 6 hours (`app/api/artists/route.ts`). It uses none of the 100 daily searches. One person can follow 100 artists.
-- **Should work:** only videos that can play here and are in YouTube's music category show, 10 for each artist. A channel without music shows what it has.
+- **Should work:** only videos that can play here and are in YouTube's music category show, 10 for each artist. A channel without music shows what it has. Videos under 90 seconds are left out while there is something longer, as many artists post more Shorts than songs (changed on 2026-12-28).
 - **Watch out:** `supabase/migrations/20261227120000_follows.sql` must run before followed artists sync. Until then they stay on the device and everything else syncs. A daily job deletes names and pictures after 28 days, as for songs.
 - **"- Topic" channels can't be followed:** YouTube makes them by itself and has no list of their uploads. Five of five answered 404 on 2026-12-27. Follow opens Search with the artist's name instead. Looking up the main channel for people would cost one of the 100 daily searches and could pick the wrong artist.
 - **Will not do:** subscribe on YouTube, or tell people about new videos while Jubeline is closed.
 - **Idea, not built:** a button that brings in YouTube subscriptions and fills the same page.
 - **How sure:** machine, with pretend YouTube answers and a real Postgres. Rick Astley and Queen loaded on the live site.
+
+### No song started shows "Find a song", not an empty player
+
+- **Date:** 2026-12-28
+- **Chose:** while no song is started, songs to choose from take the video's place (`features/start`): Continue, one question ("What do you like?") with the newest songs of each kind of music, what the person plays, and YouTube's popular music videos in their country with **Surprise me**. On Home on a phone and in Search on a PC. Search keeps showing them while a song plays.
+- **Why:** the owner noticed that new people don't know where to begin, and asked for newest songs of what they like, then for what they always play. Truly random videos could be anything, and finding them costs searches.
+- **The artists are chosen by hand** (`features/start/kinds.ts`), as YouTube has no list of new songs for a kind of music. Somebody has to change them when music changes.
+- **Cost:** none of the 100 daily searches. All kinds together are 135 YouTube units, shared by everybody for 6 hours, so about 540 of 10,000 a day at most. Popular costs 1 for each country for 6 hours (`app/api/popular/route.ts`). A guest's daily limit for artists went from 100 to 150 units, so that one person can pick every kind.
+- **Should work:** nothing plays without a press, the question can be skipped, and a list that can't load never hides the others. The choice stays on the device and isn't synced.
+- **Counting:** "You play these a lot" counts what Jubeline's own history holds. It uses no numbers from YouTube.
+- **Watch out:** titles with words such as "teaser" or "vlog", and videos longer than 15 minutes, are left out while the artist has something else. It is a guess from the title, so a wrong video can slip in. YouTube changed the source of the popular list in July 2025 ([revision history](https://developers.google.com/youtube/data/revision_history)). The country comes from a header that Vercel adds; other hosts get the list of the United States.
+- **Not built:** a "Hits of the year" list. YouTube has a chart of now only, so somebody would have to keep a playlist.
+- **How sure:** machine, with pretend YouTube answers. The channels were checked by hand on 2026-12-28.
 
 ## Search and keys
 
@@ -176,6 +189,15 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **How sure:** machine. Not tested on a real phone.
 
 ## Puff
+
+### An empty chat suggests what to ask
+
+- **Date:** 2026-12-27
+- **Chose:** up to four buttons that send a message right away (`features/puff/ideas.ts`), gone after the first message.
+- **Why:** the owner saw that people can't tell what Puff can do.
+- **Should work:** an idea shows only when it can work: likes only for people who liked songs, the next song only when there is one, and only simple commands when AI is off.
+- **Watch out:** the AI ideas count toward a person's daily Puff messages.
+- **How sure:** machine.
 
 ### Puff may read your own songs, but only when you ask
 
