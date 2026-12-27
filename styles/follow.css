@@ -18,7 +18,7 @@
   padding: 2px 10px 2px 7px;
   border: 0;
   border-radius: 99px;
-  background: var(--glow);
+  background: color-mix(in srgb, var(--accent) 34%, var(--panel));
   color: var(--text);
   font: inherit;
   font-size: 12px;
@@ -67,7 +67,7 @@
   cursor: pointer;
 }
 .artists button[aria-pressed="true"] {
-  background: var(--glow);
+  background: color-mix(in srgb, var(--accent) 34%, var(--panel));
 }
 .artists :is(img, i) {
   display: grid;

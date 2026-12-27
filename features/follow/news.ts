@@ -17,6 +17,12 @@ const MUSIC = "10";
 
 export const isChannel = (id: unknown): id is string => typeof id === "string" && CHANNEL_ID.test(id);
 
+/**
+ * The artist's name when YouTube made the channel by itself ("NF - Topic"), else empty. YouTube has no list of uploads
+ * for those: playlistItems answers 404 for every one tried (2026-12-27), so there are no new videos to show.
+ */
+export const topicOf = (channel: string) => /^(.+) - Topic$/.exec(channel.trim())?.[1].trim() ?? "";
+
 export type Channels = {
   kind?: string;
   items?: {

@@ -114,9 +114,10 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Cost:** 2 YouTube units for each artist and 1 for each 10, shared by everybody for 6 hours (`app/api/artists/route.ts`). It uses none of the 100 daily searches. One person can follow 100 artists.
 - **Should work:** only videos that can play here and are in YouTube's music category show, 10 for each artist. A channel without music shows what it has.
 - **Watch out:** `supabase/migrations/20261227120000_follows.sql` must run before followed artists sync. Until then they stay on the device and everything else syncs. A daily job deletes names and pictures after 28 days, as for songs.
+- **"- Topic" channels can't be followed:** YouTube makes them by itself and has no list of their uploads. Five of five answered 404 on 2026-12-27. Follow opens Search with the artist's name instead. Looking up the main channel for people would cost one of the 100 daily searches and could pick the wrong artist.
 - **Will not do:** subscribe on YouTube, or tell people about new videos while Jubeline is closed.
 - **Idea, not built:** a button that brings in YouTube subscriptions and fills the same page.
-- **How sure:** machine, with pretend YouTube answers and a real Postgres. Not tested: whether the "- Topic" channels YouTube makes by itself list their videos this way.
+- **How sure:** machine, with pretend YouTube answers and a real Postgres. Rick Astley and Queen loaded on the live site.
 
 ## Search and keys
 
@@ -195,6 +196,14 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Should work:** code in `features/`, `shared/` and `styles/` runs in both. The rules are in `AGENTS.md`.
 - **Watch out:** a change goes live on the website with the merge, but reaches the apps only with the next release.
 - **How sure:** machine: CI builds both. Real computer for Windows (PR 21).
+
+### The server runs in Singapore, next to the database
+
+- **Date:** 2026-12-27
+- **Chose:** `"regions": ["sin1"]` in `vercel.json`.
+- **Why:** the database is in Singapore (AWS `ap-southeast-1`), and the server ran in Washington, Vercel's default. Each look at a limit or a saved answer crossed the ocean. One new artist on the Following page needs about 8 of those and took 4 to 9 seconds.
+- **Watch out:** if the Supabase project ever moves, move this with it. The free plan allows one region.
+- **How sure:** the places are measured. The new speed is not: compare after the deploy.
 
 ### No new `useEffect`
 

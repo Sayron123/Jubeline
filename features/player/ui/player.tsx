@@ -16,6 +16,7 @@ import {
 import FollowButton from "@/features/follow/button";
 import { lookUp } from "@/features/follow/ask";
 import { followed, isFollowed, MOST, rename, setFollow } from "@/features/follow/follow";
+import { topicOf } from "@/features/follow/news";
 import FollowingPage from "@/features/follow/page";
 import { addHistory, isLiked, setLike } from "@/features/plist/merge";
 import { aboutMine, library } from "@/features/puff/mine";
@@ -852,9 +853,17 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
     save: (t) => setSaving([t]),
   };
   const toggleLike = (t: Track) => setLikes((l) => setLike(l, t, !isLiked(l, t.id)));
+  /** Opens Search with the artist's name in it, for a channel without a list of videos. The person starts the search. */
+  const seekArtist = (name: string) => {
+    open("search");
+    find.setQuery(name);
+    setNotice(`YouTube gives no list of new videos for “${name} - Topic”. Search for ${name}, start a song from their own channel and press Follow there.`);
+  };
   /** Follows the artist of a song, or stops. A song saved by an older version has no channel yet, so YouTube is asked. */
   const toggleFollow = async (song: Track) => {
     if (isFollowed(follows, song.channelId)) return setFollows((l) => setFollow(l, song.channelId!, false));
+    const topic = topicOf(song.channel);
+    if (topic) return seekArtist(topic);
     if (followed(follows).length >= MOST) return setNotice(`You follow ${MOST} artists, which is the most. Unfollow one in Following first.`);
     let t: Track | null = song;
     if (!t.channelId) {
@@ -1393,6 +1402,7 @@ function WindowPlayer({ auth, asleep }: WindowProps) {
                     setNotice(`You don’t follow ${f.name || "this artist"} anymore.`);
                   }}
                   search={() => open("search")}
+                  seek={seekArtist}
                 />
               )}
 
