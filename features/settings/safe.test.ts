@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { defaults } from "./cfg.ts";
 import { readFileSync } from "node:fs";
 import { PENGU_COLUMNS, PENGU_LOOK, PENGU_MOVES, PENGU_STATE, SPRITES, follows, lookKey, moveOf, penguAnim, shownMove } from "../mas/prefs.ts";
+import { OLD_START, PRESETS } from "../../shared/lib/sky.ts";
 import { MIN_INTENSITY, actions, assign, clean, conflict, merge, portable, readPress, safeUrl } from "./safe.ts";
 
 test("reject duplicate shortcuts and invalid keys", () => {
@@ -127,9 +128,27 @@ test("nothing saved gives the defaults", () => {
 test("settings saved before background colors keep their accent on top", () => {
   const { sky: _, ...old } = { ...defaults, accent: "#80ded0", thm: "light" as const };
   const cfg = clean(old);
-  assert.deepEqual(cfg.sky, { top: "#80ded0", bottom: defaults.sky.bottom });
+  assert.deepEqual(cfg.sky, { top: "#80ded0", bottom: OLD_START.sky.bottom });
   assert.equal(cfg.thm, "light");
   assert.deepEqual(clean({ accent: defaults.accent }).sky, defaults.sky);
+});
+
+test("only somebody who never changed the old violet colors gets the new start", () => {
+  const colors = (raw: object) => (({ accent, sky }) => ({ accent, sky }))(clean({ ...defaults, ...raw }));
+  const start = { accent: defaults.accent, sky: defaults.sky };
+  assert.deepEqual(colors(OLD_START), start);
+  assert.deepEqual(colors({ accent: OLD_START.accent, sky: undefined }), start);
+  assert.equal(clean({ ...defaults, ...OLD_START, glass: 10, thm: "light" }).glass, 10);
+  const violet = PRESETS.find((p) => p.name === "Violet")!;
+  for (const picked of [
+    { accent: "#88cdff", sky: OLD_START.sky },
+    { accent: OLD_START.accent, sky: { top: "#000000", bottom: "#5a5a5e" } },
+    { accent: OLD_START.accent, sky: { top: violet.top, bottom: violet.bottom } },
+    { accent: defaults.accent, sky: OLD_START.sky },
+  ])
+    assert.deepEqual(colors(picked), picked);
+  // An older app on another device may sync the old start.
+  assert.deepEqual(merge(clean({}), { ...portable(defaults), ...OLD_START }).sky, defaults.sky);
 });
 
 test("bad background colors fall back one by one", () => {

@@ -1,31 +1,33 @@
 :root {
   color-scheme: dark;
-  --accent: #b4a4ff;
-  --accent-2: #ff7ab8;
-  --on-accent: #17132e;
-  --deep: #15132e;
-  --scrim: #08071da1;
-  --veil: #0a0720a8;
+  --accent: #ffc43a;
+  --accent-2: #ff9d52;
+  --on-accent: #212121;
+  --deep: #212121;
+  --scrim: #121212a1;
+  --veil: #141414a8;
   --strength: 0.6;
   /* First paint only: the settings provider replaces these (and the colors above) with ones worked
      out from the chosen background, see look() in shared/lib/sky.ts. */
-  --sky-top: #3b2e6c;
-  --sky-bottom: #142d6c;
-  --solid: #211f36;
+  --sky-top: #1f1f21;
+  --sky-bottom: #0b0b0c;
+  --solid: #2b2b2b;
   --panel: #ffffff0f;
   --line: #ffffff24;
   --rim: #ffffff3b;
-  --fill-rgb: 23 21 45;
+  --fill-rgb: 33 33 33;
   --fill: rgb(var(--fill-rgb) / calc(0.92 - 0.37 * var(--strength)));
-  --text: #faf9ff;
-  --muted: #d1cfe3;
-  --shadow: 0 18px 64px #06051a47, 0 3px 12px #06051a18;
+  --text: #fcfcfc;
+  --muted: #d9d9d9;
+  --shadow: 0 18px 64px #10101047, 0 3px 12px #10101018;
   --radius: 20px;
   --blur: 24px;
-  --focus: #ffe49a;
+  --focus: #cdcdcd;
   /* The tick of a choice, in every theme and with every accent. styles/start.css draws a dark edge around it, so it
      shows on any color: shared/lib/sky.test.ts. */
   --tick: #ffce3a;
+  /* Behind a picture that is missing. */
+  --art: linear-gradient(160deg, #1b1b1d, #3a3a3e 65%, #8f7436);
   --bg: var(--solid);
   --ink: var(--text);
   --soft: var(--muted);
@@ -34,17 +36,18 @@
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --sky-top: #dcd3ff;
-  --sky-bottom: #c1d3ff;
-  --solid: #f8f7ff;
-  --panel: #3830650d;
-  --line: #3327622b;
+  --accent: #e7a200;
+  --sky-top: #d9d9d9;
+  --sky-bottom: #d3d3d4;
+  --solid: #fbfbfb;
+  --panel: #4a4a4a0d;
+  --line: #4545452b;
   --rim: #ffffffd6;
   --fill-rgb: 255 255 255;
   --fill: rgb(var(--fill-rgb) / calc(0.94 - 0.38 * var(--strength)));
-  --text: #19172c;
-  --muted: #494662;
-  --shadow: 0 15px 50px #42266a20, 0 2px 6px #3221680c;
-  --focus: #4825af;
+  --text: #222222;
+  --muted: #545454;
+  --shadow: 0 15px 50px #48484820, 0 2px 6px #4545450c;
+  --focus: #6a6a6a;
   --tint: color-mix(in srgb, var(--accent), var(--deep) 68%);
 }

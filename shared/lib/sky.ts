@@ -5,17 +5,18 @@ export const PRESETS: (Pair & { name: string })[] = [
   { name: "Black", top: "#000000", bottom: "#5a5a5e" },
   { name: "Gray", top: "#a1a1a6", bottom: "#48484c" },
   { name: "White", top: "#ffffff", bottom: "#b4b4ba" },
-  { name: "Jubeline", top: "#8b6cff", bottom: "#2f6bff" },
+  { name: "Jubeline", top: "#2f2f33", bottom: "#111113" },
   { name: "Sunset", top: "#ff8a3c", bottom: "#c8307c" },
   { name: "Ocean", top: "#1fb6d4", bottom: "#2446c8" },
   { name: "Forest", top: "#5fb65a", bottom: "#0f6a5c" },
   { name: "Rose", top: "#ff6fa8", bottom: "#6f3fe0" },
+  // One step away from OLD_START, so that picking it is not taken for never having picked.
+  { name: "Violet", top: "#8c6cff", bottom: "#2f6bff" },
 ];
 
 /**
  * Luminance limits for the drawn background. Text sits straight on it on the site pages, so
- * these leave --muted (the faintest text token) at least 4.5:1. sky.test.ts checks them
- * against styles/tokens.css.
+ * these leave room for --muted (the faintest text token) at 4.5:1. sky.test.ts checks them.
  */
 const DARK_MAX = 0.095;
 const LIGHT_MIN = 0.5;
@@ -66,17 +67,27 @@ export function tone(pair: Pair, strength: number, light: boolean): Pair & { fit
  * They used to be fixed violet. Now they take the hue and the colorfulness of the drawn background.
  * ------------------------------------------------------------------------------------------- */
 
-/** The accent a new install starts with. Settings that still hold it follow the background. */
-export const DEFAULT_ACCENT = "#b4a4ff";
+/** This accent is not a color of its own: it follows the background. */
+export const FOLLOW_ACCENT = "#b4a4ff";
+
+/** What a new install starts with: the mango of the logo on dark gray. styles/tokens.css has the same look. */
+export const START = {
+  accent: "#ffc43a",
+  sky: { top: "#2f2f33", bottom: "#111113" },
+  strength: 65,
+};
+/** The end of the primary button, for the mango accent. Turning BASE's pink to it would give a green. */
+const START_SECOND = "#ff9d52";
+
+/** What an install started with until the end of 2026. Settings that still hold it were never changed. */
+export const OLD_START: { accent: string; sky: Pair } = { accent: FOLLOW_ACCENT, sky: { top: "#8b6cff", bottom: "#2f6bff" } };
 
 /**
- * The look of the Jubeline preset, as it was fixed in styles/tokens.css before. Every color is
- * turned and faded from here, so the preset itself stays exactly as it was. sky.test.ts compares
- * this table with tokens.css, so the two cannot drift apart.
+ * The look on OLD_START's background. Every other look is turned and faded from here.
  * `#rrggbbaa` colors keep their alpha. `fill` is the glass tint: tokens.css adds its alpha.
  */
 const SHARED = {
-  accent: DEFAULT_ACCENT,
+  accent: FOLLOW_ACCENT,
   accent2: "#ff7ab8",
   onAccent: "#17132e",
   deep: "#15132e",
@@ -163,9 +174,8 @@ function feel(drawn: Pair) {
 /** Channel spread below which a background counts as having no color. */
 const NOISE = 8;
 
-const JUBELINE = PRESETS.find((p) => p.name === "Jubeline")!;
-/** The strength the Jubeline preset ships with (features/settings/cfg.ts). */
-const START_STRENGTH = 65;
+/** The strength BASE was made at. */
+const BASE_STRENGTH = 65;
 
 /** The WCAG ratio between two 0-255 colors. */
 export function contrast(a: number[], b: number[]) {
@@ -229,19 +239,19 @@ export type Look = Record<string, string>;
 /**
  * Works out the surface colors from the chosen background.
  * Colors without hue (Black, Gray, White) give neutral surfaces and a neutral accent. Colored choices
- * give them their own hue. The Jubeline preset at its start strength gives exactly the old fixed
- * palette. Text, muted text and the focus ring are then moved only as far as needed to keep 4.5:1
+ * give them their own hue. OLD_START gives exactly BASE. Text, muted text and the focus ring are then moved only as far as needed to keep 4.5:1
  * (text) and 3:1 (focus ring) against everything they can sit on.
  *
  * @param pair - validated `#rrggbb` colors (see clean() in features/settings/safe.ts)
  * @param strength - 0 to 100, the user's color strength
  * @param light - whether the light theme is on
- * @param accent - the chosen accent. The default one follows the background; any other is kept as picked.
+ * @param accent - the chosen accent. FOLLOW_ACCENT follows the background; any other is kept as picked, but the start
+ *   accent gets darker in the light theme, where mango is hard to see.
  */
 export function look(pair: Pair, strength: number, light: boolean, accent: string): Look {
   const base = BASE[light ? "light" : "dark"];
   const here = feel(tone(pair, strength, light));
-  const start = feel(tone(JUBELINE, START_STRENGTH, light));
+  const start = feel(tone(OLD_START.sky, BASE_STRENGTH, light));
   const turn = here.hue - start.hue;
   // The little color some neutral presets carry (Black's #5a5a5e) is not a hue: it stays neutral.
   const fade = Math.min(1.5, Math.max(0, (here.chroma - NOISE) / (start.chroma - NOISE)));
@@ -253,18 +263,19 @@ export function look(pair: Pair, strength: number, light: boolean, accent: strin
   const drawn = tone(pair, strength, light);
   const { all, controls } = behind(drawn, light, rgb(solid), rgb(fill), panel);
 
-  // A control color may not look worse than the Jubeline accent does today (the light theme
+  // A control color may not look worse than BASE's accent does (the light theme
   // starts below 3:1), but it must not fall below that either.
-  const ref = tone(JUBELINE, START_STRENGTH, light);
+  const ref = tone(OLD_START.sky, BASE_STRENGTH, light);
   const refBehind = behind(ref, light, rgb(base.solid), rgb(base.fill), base.panel).controls;
   const floor = Math.min(3, ...refBehind.map((back) => contrast(rgb(base.accent), back)));
 
-  const follows = accent === DEFAULT_ACCENT;
+  const follows = accent === FOLLOW_ACCENT;
+  const starts = accent === START.accent;
   const mine = follows ? pick(base.accent) : accent;
   const lift = !light;
-  const chosen = follows ? legible(mine, controls, floor, lift) : mine;
+  const chosen = follows || starts ? legible(mine, controls, floor, lift) : mine;
   const twist = follows ? turn : toHsl(rgb(accent))[0] - toHsl(rgb(base.accent))[0];
-  const wanted = follows ? pick(base.accent2) : recolor(base.accent2, twist, 1);
+  const wanted = follows ? pick(base.accent2) : starts ? START_SECOND : recolor(base.accent2, twist, 1);
   // The primary button runs from the accent to color-mix(accent, accent-2 55%), so the label must read on both.
   const endOf = (partner: string) => rgb(chosen).map((v, i) => v * 0.45 + rgb(partner)[i] * 0.55);
   const labels = [pick(base.onAccent), "#000000", "#ffffff"];

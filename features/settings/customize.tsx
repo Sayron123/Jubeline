@@ -2,7 +2,7 @@ import { Play, ThumbsUp } from "lucide-react";
 import { Btn, Icn, Inp, Slider, Sw } from "@/shared/ui";
 import { useReducedMotion } from "@/shared/hooks/motion";
 import { useLite } from "@/shared/hooks/phone";
-import { PRESETS, tone } from "@/shared/lib/sky";
+import { FOLLOW_ACCENT, PRESETS, START, tone } from "@/shared/lib/sky";
 import { useCfg } from "./provider";
 import { MIN_INTENSITY } from "./safe";
 import { Choice, Colors, Field } from "./field";
@@ -120,7 +120,7 @@ export default function Customize() {
       <Colors
         name="Accent color"
         hint="Sliders, buttons and selected items. The first color follows your background."
-        list={["#b4a4ff", "#88cdff", "#80ded0", "#ffcd83", "#ff918b", "#f59bd6"]}
+        list={[FOLLOW_ACCENT, START.accent, "#88cdff", "#80ded0", "#ffcd83", "#ff918b", "#f59bd6"]}
         value={cfg.accent}
         onPick={(accent) => setCfg({ accent })}
       />

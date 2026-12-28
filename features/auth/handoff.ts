@@ -32,12 +32,12 @@ export const SCRIPT = `(() => {
 
 export const STYLE = `
 :root { color-scheme: dark; }
-body { margin: 0; min-height: 100vh; display: grid; place-items: center; color: #fff; background: linear-gradient(160deg, #3b2a63, #14306b); font: 16px/1.5 system-ui, sans-serif; }
-main { box-sizing: border-box; width: min(440px, calc(100vw - 32px)); padding: 32px 28px; border: 1px solid #ffffff2e; border-radius: 24px; background: #1c1640; text-align: center; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; color: #fff; background: linear-gradient(160deg, #2f2f33, #111113); font: 16px/1.5 system-ui, sans-serif; }
+main { box-sizing: border-box; width: min(440px, calc(100vw - 32px)); padding: 32px 28px; border: 1px solid #ffffff2e; border-radius: 24px; background: #1f1f22; text-align: center; }
 img { height: 64px; }
 h1 { margin: 20px 0 8px; font-size: 22px; }
-p { margin: 0 0 16px; color: #d5d0ea; }
-a { display: block; margin: 20px 0; padding: 14px; border-radius: 14px; color: #1a1330; background: linear-gradient(90deg, #b5a4ff, #dd8fd8); font-weight: 700; text-decoration: none; }
+p { margin: 0 0 16px; color: #d6d6d8; }
+a { display: block; margin: 20px 0; padding: 14px; border-radius: 14px; color: #1a1408; background: linear-gradient(90deg, #ffc43a, #ff9d52); font-weight: 700; text-decoration: none; }
 a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 [hidden] { display: none; }
 `;

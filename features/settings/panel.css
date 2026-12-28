@@ -398,7 +398,7 @@ html[data-lite] .mas-head .seg > button {
   grid-row: span 2;
   height: 60px;
   border-radius: 8px;
-  background: linear-gradient(160deg, #191841, #433575 65%, #b171bb);
+  background: var(--art);
 }
 .look-art img {
   height: 48px;
@@ -460,7 +460,7 @@ html[data-lite] .mas-head .seg > button {
   gap: 8px;
 }
 .look-presets {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .look-presets span {
   width: 100%;

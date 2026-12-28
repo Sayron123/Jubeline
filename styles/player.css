@@ -134,9 +134,9 @@ a.tool:hover,
   place-items: center;
   position: relative;
   background:
-    radial-gradient(ellipse at 50% 125%, #ffab9e, transparent 53%),
-    radial-gradient(ellipse at 24% 104%, #a682fb, transparent 61%),
-    linear-gradient(160deg, #191841, #433575 65%, #b171bb);
+    radial-gradient(ellipse at 50% 125%, #ff9d52, transparent 53%),
+    radial-gradient(ellipse at 24% 104%, #ffc43a99, transparent 61%),
+    var(--art);
 }
 .sleeve::before {
   content: "";
@@ -151,7 +151,7 @@ a.tool:hover,
   max-width: 82%;
   position: absolute;
   object-fit: contain;
-  filter: drop-shadow(0 12px 12px #20103344);
+  filter: drop-shadow(0 12px 12px #00000044);
 }
 .now-title {
   justify-content: space-between;
@@ -223,7 +223,7 @@ a.tool:hover,
   color: var(--solid);
   width: 48px;
   height: 48px;
-  box-shadow: 0 5px 16px #120e331a;
+  box-shadow: 0 5px 16px #0000001a;
 }
 .main-play svg {
   width: 22px;

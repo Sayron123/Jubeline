@@ -1,5 +1,5 @@
 #intro {
-  --android-launch-bg: #151226;
+  --android-launch-bg: #1c1c1e;
   --j-offset-from-center: 38%;
   position: fixed;
   inset: 0;
@@ -8,13 +8,13 @@
   place-items: center;
   overflow: hidden;
   background: var(--android-launch-bg);
-  color: #faf9ff;
+  color: #fbfbfb;
   user-select: none;
   animation: intro-out 0.25s ease-in 0.95s forwards;
 }
 :root[data-theme="light"] #intro {
-  background: #e7e2ff;
-  color: #19172c;
+  background: #ededee;
+  color: #1c1c1e;
 }
 :root[data-android] #intro {
   animation:
@@ -70,7 +70,7 @@ html:has(#intro) .buddy {
   background: none;
 }
 #intro .intro-bar button:hover {
-  background: #8a80c033;
+  background: #8a8a8a33;
 }
 
 @keyframes intro-drop {
