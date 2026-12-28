@@ -31,7 +31,10 @@ import { move, nextIndex, prevIndex, removeAt, skipIndex, soonIndex } from "@/fe
 import { PhoneSong, PhoneSortable, Songs } from "@/features/queue/phone-row";
 import { SongActs, TrackRow, type SongActions } from "@/features/queue/row";
 import { headingOf } from "@/features/queue/find";
+import { GuessBox } from "@/features/queue/guess-box";
 import { MineFirst } from "@/features/queue/mine-list";
+import { steady } from "@/features/player/ui/phone/press";
+import { addPast, clearPast } from "@/features/queue/past";
 import { Finder, SearchForm, Seeking, useSearch } from "@/features/queue/search";
 import { EMPTY, forget, load, save } from "@/features/player/lib/storage";
 import type { Follow, HistoryItem, Like, Plist, RepeatMode, Track } from "@/shared/lib/types";
@@ -266,7 +269,7 @@ function WindowPlayer({ auth, asleep, step }: WindowProps) {
   const [opened, setOpened] = useState<Opened>({ id: "", open: false });
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState<Track[] | null>(null);
-  const find = useSearch(setNotice);
+  const find = useSearch(setNotice, (words) => addPast(words, id));
   const { found, seeking, remaining } = find;
   const [chatState, setChatState] = useState<MascotState | null>(null);
   const [chatStarted, setChatStarted] = useState(false);
@@ -808,6 +811,7 @@ function WindowPlayer({ auth, asleep, step }: WindowProps) {
   const signOut = async () => {
     const saved = await sync.flush();
     await auth.signOut();
+    if (id) clearPast(id);
     if (saved) {
       setPlaylists([]);
       setLikes([]);
@@ -1190,6 +1194,7 @@ function WindowPlayer({ auth, asleep, step }: WindowProps) {
       <div
         inert={asleep}
         className={!native ? "widget" : small ? "widget glass compact" : "widget glass"}
+        {...(phone && steady)}
       >
         {cut && <TopEdge />}
         <BackPages phone={phone} view={view} onView={go} />
@@ -1472,17 +1477,31 @@ function WindowPlayer({ auth, asleep, step }: WindowProps) {
 
               {tab === "search" && (
                 <div className="panel">
-                  <SearchForm
-                    find={{
-                      ...find,
-                      run: (ev) => {
-                        if (find.query.trim()) hum.cancel();
-                        return find.run(ev);
-                      },
+                  <GuessBox
+                    id={id}
+                    typed={find.query}
+                    quiet={find.busy || (!!found && find.query.trim() === found.query)}
+                    likes={likes}
+                    playlists={allPlaylists}
+                    history={plays}
+                    follows={follows}
+                    pick={(text) => {
+                      hum.cancel();
+                      void find.go(text);
                     }}
                   >
-                    <HumButton hum={hum} />
-                  </SearchForm>
+                    <SearchForm
+                      find={{
+                        ...find,
+                        run: (ev) => {
+                          if (find.query.trim()) hum.cancel();
+                          return find.run(ev);
+                        },
+                      }}
+                    >
+                      <HumButton hum={hum} />
+                    </SearchForm>
+                  </GuessBox>
                   {phone && <Credit />}
                   <HumPanel
                     hum={hum}

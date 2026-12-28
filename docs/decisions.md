@@ -176,6 +176,17 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Watch out:** more quota needs [a check by YouTube](https://developers.google.com/youtube/v3/guides/quota_and_compliance_audits), and YouTube can say no.
 - **How sure:** not tested. We don't know if the shared limit is enough without personal keys.
 
+### Predictions come only from this device
+
+- **Date:** 2026-12-28
+- **Chose:** the field on the Search page predicts from the person's own past searches and from the artists they follow or have songs of (`features/queue/guess.ts`). Their songs already show below while typing.
+- **Why:** the owner asked for predictions. These cost no search, need no other company, and what people type stays with them.
+- **Will not do:** YouTube's own predictions, because only an undocumented address gives them, and YouTube can close it at any time.
+- **Not chosen for now:** an outside music list, such as Apple's. It allows about 20 requests a minute for everybody together, and gets everything people type.
+- **Should work:** a new person sees no predictions until they search, follow or save something. The last 30 searches that found something are saved, apart for each account. They do not sync, because the database has no place for them.
+- **Watch out:** a press on a prediction searches right away. That counts toward the daily limit, unless somebody searched for the same in the last 7 days.
+- **How sure:** machine. Not tested on a real phone.
+
 ### Hum search exists but is off
 
 - **Date:** 2026-12-24

@@ -1503,6 +1503,88 @@ button.pl-cover:hover {
   width: 48px;
   height: 48px;
 }
+.guess-box,
+.guesses {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.guess-box {
+  gap: 8px;
+}
+.guesses {
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--panel);
+}
+.guess-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 2px 2px 10px;
+}
+.guess-head h3 {
+  margin: 0;
+  font-size: 13px;
+}
+.guess-head .btn {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+.guess-head .btn:hover {
+  color: var(--text);
+}
+.guesses ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.guesses li {
+  display: flex;
+  align-items: center;
+}
+.guess {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  text-align: left;
+}
+.guess:hover {
+  background: color-mix(in srgb, var(--tint) 16%, var(--panel));
+}
+.guess svg {
+  flex: none;
+  color: var(--muted);
+}
+.guess span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.guess small {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+@media (pointer: coarse) {
+  .guess {
+    min-height: 44px;
+  }
+  .guesses .tool {
+    width: 44px;
+    height: 44px;
+  }
+}
 .seek-results {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

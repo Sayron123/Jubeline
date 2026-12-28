@@ -4,6 +4,7 @@
  * GitHub sign-in leaves the page, and it must not reach other tabs.
  */
 import { forget, PICTURES } from "../player/lib/storage.ts";
+import { clearPast } from "../queue/past.ts";
 import { cacheKey } from "./cfg.ts";
 
 const MARK = "jubeline:switch";
@@ -68,6 +69,7 @@ const saved = (id: string) => (localStorage.getItem(LIBRARY + ":" + id) ?? "") +
 export function clearLocal(id: string, removeLibrary: boolean) {
   try {
     localStorage.removeItem(cacheKey(id));
+    clearPast(id);
     if (!removeLibrary) return;
     forget(id);
     if (localStorage.getItem(OWNER) === id) {

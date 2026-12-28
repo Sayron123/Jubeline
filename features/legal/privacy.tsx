@@ -18,6 +18,11 @@ export default function PrivacyBody() {
         asks you to agree to this policy and the terms, and remembers your answer on this device. If you sign out without uploading changes, a library cache can remain on this device under your account ID.
       </p>
       <p>
+        The last 30 searches that found something also stay here, to predict what you type. They are not synced. The{" "}
+        <strong>Search</strong> page lists the newest ones, where you can remove one or clear all. Signing out removes
+        those of your account.
+      </p>
+      <p>
         Imported Rive characters stay in IndexedDB. A service worker caches the app shell. YouTube and sign-in providers
         may use cookies, local storage and similar technologies under their own policies.
       </p>
