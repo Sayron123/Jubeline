@@ -36,6 +36,7 @@
 ### Limits
 
 - The shared daily limits are divided more fairly, so one person can't use them up for everyone. One account can store up to 20 MB.
+- **Settings > General** shows how many new searches you have left today and when they start again.
 
 ## 0.7.0 (2026-12-24)
 

@@ -5,6 +5,7 @@ import { Updates } from "@/features/update/update";
 import { useCfg } from "./provider";
 import { defaults } from "./cfg";
 import { Choice, Field } from "./field";
+import { Searches } from "./searches";
 
 const langs = [
   "ar",
@@ -71,6 +72,7 @@ export default function General() {
 
   return (
     <>
+      <Searches />
       <h3 ref={watch}>Voice input</h3>
       <Choice
         name="Microphone"
