@@ -7,6 +7,8 @@ import { aged, ownChannels, sameName } from "./own";
 
 export type Seek = {
   artist: string;
+  /** The "- Topic" channel it is for, when known. */
+  from?: string;
   /** A song of each channel to choose from. Null while YouTube is asked. */
   found: Track[] | null;
   /** Why YouTube could not be asked. */
@@ -19,19 +21,19 @@ export type Seek = {
  */
 export function useOwn(known: () => Track[]) {
   const [seek, setSeek] = useState<Seek | null>(null);
-  const start = async (artist: string) => {
+  const start = async (artist: string, from?: string) => {
     const near = ownChannels(artist, known());
-    if (near.some((t) => sameName(artist, t.channel))) return setSeek({ artist, found: near });
-    setSeek({ artist, found: null });
+    if (near.some((t) => sameName(artist, t.channel))) return setSeek({ artist, from, found: near });
+    setSeek({ artist, from, found: null });
     let end: Seek;
     try {
       const res = await api("/api/search?q=" + encodeURIComponent(artist), { headers: await authHeaders() });
       const body = (await res.json()) as { results?: Track[]; message?: string };
       end = res.ok
-        ? { artist, found: ownChannels(artist, [...(body.results ?? []).map((t) => aged(t)), ...near]) }
-        : { artist, found: near, problem: inLocalTime(body.message ?? "Something went wrong.") };
+        ? { artist, from, found: ownChannels(artist, [...(body.results ?? []).map((t) => aged(t)), ...near]) }
+        : { artist, from, found: near, problem: inLocalTime(body.message ?? "Something went wrong.") };
     } catch {
-      end = { artist, found: near, problem: "You look offline. Try again." };
+      end = { artist, from, found: near, problem: "You look offline. Try again." };
     }
     // Not when it was closed, or opened for somebody else, in the meantime.
     setSeek((now) => (now?.artist === artist && !now.found ? end : now));

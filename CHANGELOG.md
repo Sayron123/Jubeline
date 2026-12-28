@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.7.1 (2026-12-28)
+
+- Android: sign in with Google or GitHub.
+- Follow artists and see their newest videos in one place.
+- Don't know what to play? Pick what you like, or press Surprise me.
+- Phones: Swipe is in the bottom bar and shows the next song.
+- A soft light around the video in the colors of the song's cover.
+- A new look: mango on dark gray, with a new logo.
+
+### Find something to play
+
+- While nothing plays, Jubeline shows videos to choose from: the song you stopped at, the newest videos of what you like, what you play a lot and popular music in your country. None of it uses your searches.
+- Open **What do you like?** to pick kinds of music, and also Games, News & politics, Sports, Comedy, Tech, Learning, Podcasts and Food. **Surprise me** starts something from them.
+- New people are asked what they like and can then sign in. Both can be skipped.
+- An empty chat with Puff suggests things to ask.
+
+### Follow
+
+- Press **Follow** next to the artist's name. **Following** shows the newest videos of up to 100 artists. It needs no account and doesn't subscribe you on YouTube. With an account, the artists you follow are on all your devices.
+- Some songs come from a channel that YouTube made by itself, ending in "- Topic". Jubeline then shows channels that can be the artist's own, and you pick one.
+
+### Phones
+
+- In the Android app you can sign in with Google or GitHub. The iPhone app still uses email and password.
+- **Swipe** has its own button at the bottom. A card shows the next song, a short demo shows how it works, and the last song has a way back and **Find more songs**.
+- **Scan QR** also works in browsers that can read codes, such as Chrome on Android.
+- **Account** is tidier: **Sign out** is a real button, and connecting to a PC with a code is folded away.
+
+### Look
+
+- Jubeline is now mango on dark gray, with a new logo and icon. If you chose your own colors, they stay.
+- The video has a soft light around it in the colors of the song's cover. It changes with each song and dims on pause. Turn it off in **Settings > Customize**.
+
+### Limits
+
+- The shared daily limits are divided more fairly, so one person can't use them up for everyone. One account can store up to 20 MB.
+
 ## 0.7.0 (2026-12-24)
 
 - Android: the video goes on in a small floating window when you leave the app.

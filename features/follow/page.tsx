@@ -18,7 +18,7 @@ type Props = {
   unfollow: (artist: Follow) => void;
   search: () => void;
   /** Looks for the own channel of an artist followed through a "- Topic" channel. */
-  seek: (name: string) => void;
+  seek: (name: string, topicId: string) => void;
 };
 
 /** Followed artists, and their newest videos together or of the chosen one. */
@@ -41,7 +41,7 @@ export default function FollowingPage({ list, ready, row, start, add, onNews, un
   const chosen = artists.find((f) => f.id === pick);
   const videos = together((chosen ? [chosen] : artists).flatMap((f) => news.get(f.id) ?? []));
   const tracks = videos.map((v) => v.track);
-  const topic = topicOf(chosen?.name ?? "");
+  const topic = chosen && topicOf(chosen.name);
   return (
     <div className="panel">
       <ul className="artists" aria-label="Artists you follow">
@@ -80,7 +80,7 @@ export default function FollowingPage({ list, ready, row, start, add, onNews, un
       ) : topic && !tracks.length ? (
         <div className="artist-head">
           <p className="hint">YouTube gives no list of new videos for this channel. Follow {topic}’s own channel instead.</p>
-          <Btn onClick={() => seek(topic)}>Search</Btn>
+          <Btn onClick={() => seek(topic, chosen.id)}>Search</Btn>
         </div>
       ) : (
         !tracks.length && <p className="hint">{chosen ? "This artist has no videos that can play here." : "No videos that can play here yet."}</p>

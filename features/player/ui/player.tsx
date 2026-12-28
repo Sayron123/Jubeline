@@ -19,7 +19,7 @@ import { followed, isFollowed, MOST, rename, setFollow } from "@/features/follow
 import { topicOf } from "@/features/follow/news";
 import FollowingPage from "@/features/follow/page";
 import KeepFollows, { firstFollow } from "@/features/follow/keep";
-import { aged, followOf } from "@/features/follow/own";
+import { aged, followOf, linkTopic } from "@/features/follow/own";
 import OwnChannel from "@/features/follow/own-channel";
 import { useOwn } from "@/features/follow/use-own";
 import FindPage from "@/features/start/page";
@@ -878,9 +878,13 @@ function WindowPlayer({ auth, asleep, step }: WindowProps) {
   const toggleLike = (t: Track) => setLikes((l) => setLike(l, t, !isLiked(l, t.id)));
   /** For a "- Topic" channel, which can't be followed. */
   const artistsOwn = useOwn(() => [...(find.found?.tracks ?? []).map((t) => aged(t)), ...q, ...likedTracks, ...plays.map((p) => p.track)]);
-  const followNow = (song: Track) => {
+  /** @param from - the "- Topic" channel the artist was picked for */
+  const followNow = (song: Track, from?: string) => {
     if (followed(follows).length >= MOST) return setNotice(`You follow ${MOST} artists, which is the most. Unfollow one in Following first.`);
-    setFollows((l) => (isFollowed(l, song.channelId) ? l : setFollow(l, song.channelId!, true, song)));
+    setFollows((l) => {
+      const next = isFollowed(l, song.channelId) ? l : setFollow(l, song.channelId!, true, song);
+      return from ? linkTopic(next, song.channelId!, from) : next;
+    });
     if (auth.configured && !auth.usr && firstFollow()) setKeeping(song.channel);
     else setNotice(`You follow ${song.channel}. New videos are in Following.`);
   };
@@ -889,7 +893,7 @@ function WindowPlayer({ auth, asleep, step }: WindowProps) {
     const had = followOf(follows, song);
     if (had) return setFollows((l) => setFollow(l, had.id, false));
     const topic = topicOf(song.channel);
-    if (topic) return void artistsOwn.start(topic);
+    if (topic) return void artistsOwn.start(topic, song.channelId);
     let t: Track | null = song;
     if (!t.channelId) {
       setAsking(song.id);
@@ -900,7 +904,7 @@ function WindowPlayer({ auth, asleep, step }: WindowProps) {
     if (!t?.channelId) return setNotice("Couldn’t find this artist on YouTube right now. Try again later.");
     // The song was saved without its channel, so only now it is clear whether it is a "- Topic" one.
     const late = topicOf(t.channel);
-    if (late) return void artistsOwn.start(late);
+    if (late) return void artistsOwn.start(late, t.channelId);
     followNow(t);
   };
   const artists = followed(follows);
@@ -1438,7 +1442,7 @@ function WindowPlayer({ auth, asleep, step }: WindowProps) {
                     setNotice(`You don’t follow ${f.name || "this artist"} anymore.`);
                   }}
                   search={() => open("search")}
-                  seek={(name) => void artistsOwn.start(name)}
+                  seek={(name, topicId) => void artistsOwn.start(name, topicId)}
                 />
               )}
 
@@ -1783,8 +1787,9 @@ function WindowPlayer({ auth, asleep, step }: WindowProps) {
             seek={artistsOwn.seek}
             onClose={artistsOwn.close}
             onFollow={(t) => {
+              const { from } = artistsOwn.seek!;
               artistsOwn.close();
-              followNow(t);
+              followNow(t, from);
             }}
             onSearch={() => {
               find.setQuery(artistsOwn.seek!.artist);
