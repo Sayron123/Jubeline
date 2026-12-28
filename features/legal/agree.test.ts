@@ -28,6 +28,14 @@ test("a newer policy asks again", () => {
   assert.equal(makeAgreed(() => memory({ [KEY]: VERSION + "-old" })).get(), false);
 });
 
+test("only somebody who never agreed is new", () => {
+  const agreed = makeAgreed(() => memory());
+  assert.equal(agreed.isNew(), true);
+  agreed.agree();
+  assert.equal(agreed.isNew(), false);
+  assert.equal(makeAgreed(() => memory({ [KEY]: VERSION + "-old" })).isNew(), false);
+});
+
 test("with blocked storage the answer counts until the page is closed", () => {
   const blocked = () => {
     throw new Error("blocked");

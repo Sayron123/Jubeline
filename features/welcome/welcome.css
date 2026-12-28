@@ -1,0 +1,100 @@
+/* The look of the cards themselves is in features/legal/card.css: only the size and the parts differ. */
+.welcome-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 640px;
+  max-height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--rim);
+  border-radius: var(--radius);
+  background: var(--solid);
+  box-shadow: var(--shadow);
+  color: var(--text);
+}
+.welcome-sign-in {
+  max-width: 440px;
+}
+.welcome-card:focus {
+  outline: none;
+}
+/* Only this part scrolls, so the buttons below it can always be reached. */
+.welcome-body {
+  display: grid;
+  flex: 0 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-height: 0;
+  padding: 22px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.welcome-body > :is(h2, p) {
+  margin: 0;
+}
+.welcome-body > h2 {
+  font-size: 22px;
+}
+.welcome-body > p {
+  margin-top: -8px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.welcome-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--line);
+}
+.welcome-foot p {
+  display: grid;
+  flex: 1 1 220px;
+  margin: 0;
+  font-size: 15px;
+}
+.welcome-foot small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.welcome-foot > div {
+  display: flex;
+  flex: 1 1 240px;
+  gap: 12px;
+}
+.welcome-foot .btn {
+  flex: 1;
+  min-height: 48px;
+  justify-content: center;
+}
+.welcome-card :is(.link-btn, .pw-eye) {
+  min-height: 44px;
+}
+/* The app's window buttons are above the card. */
+.native .agree.welcome {
+  padding-top: 56px;
+}
+
+.phone .agree.welcome {
+  /* The page, not the screen: it gets smaller when the keyboard opens. */
+  position: absolute;
+  place-items: stretch;
+  padding: 0;
+}
+.phone .welcome-card {
+  max-width: none;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  border: 0;
+  border-radius: 0;
+}
+.phone .welcome-body {
+  flex: 1;
+  align-content: start;
+  padding: 22px 16px;
+}
+.phone .welcome-foot {
+  padding: 12px 16px;
+}

@@ -1,0 +1,309 @@
+/* For people who don't know where to begin: the "Find a video" page (features/start/page.tsx) and what to ask Puff
+   (features/puff/ideas.ts). */
+
+/* Nothing is started, so there is no video. The page takes its place. */
+.desk[data-alone] .deck {
+  display: none;
+}
+.desk.web[data-alone] .widget:is(.widget, :has(.sleeve)) {
+  grid-template:
+    "side page" minmax(0, 1fr)
+    "bar bar" auto / var(--side) minmax(0, 1fr);
+}
+.native[data-alone] .decks {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.find {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  text-align: left;
+  container: find / inline-size;
+}
+.seek-results > .find {
+  margin-top: 16px;
+}
+.find :is(h2, h3) {
+  margin: 0;
+}
+.find h3 {
+  font-size: 16px;
+}
+.find .hint {
+  margin: 0;
+}
+.find-last {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 560px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.find-last img {
+  flex: none;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.find-last span {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.find-last strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.find-last i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--solid);
+}
+.find small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.find small svg {
+  vertical-align: -2px;
+}
+
+.find-kinds,
+.find-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.find-problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.find-ask {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+}
+.find-ask .btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.find-ask .find-pick {
+  flex: 0 1 320px;
+}
+.find-pick span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.find-pick[aria-expanded="true"] .pick-chev {
+  transform: rotate(180deg);
+}
+@container find (max-width: 319px) {
+  .find-ask {
+    flex-direction: column;
+  }
+  .find-ask .find-pick {
+    flex: none;
+  }
+}
+.find-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+.find ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The kinds, in the dropdown and in the first question (features/start/kind-list.tsx). */
+.kind-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.kind-group p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.kind-group ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kind-group li button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  height: 100%; /* as high as its neighbour with two lines */
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+}
+.kind-group li button svg {
+  flex: none;
+  visibility: hidden;
+}
+.kind-group li button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 38%, var(--panel));
+}
+.kind-group li button[aria-pressed="true"] svg {
+  visibility: visible;
+}
+.phone .kind-group li button {
+  min-height: 44px;
+}
+@media (pointer: coarse) {
+  .kind-group li button {
+    min-height: 44px;
+  }
+}
+
+.find-row ul {
+  display: flex;
+  gap: 12px;
+  padding-bottom: 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.phone .find-row ul {
+  /* To the edges of the screen, so that a cut-off picture shows there is more. */
+  margin-inline: calc(-1 * var(--pad));
+  padding-inline: var(--pad);
+  scrollbar-width: none;
+}
+.find-row li {
+  flex: none;
+  width: 160px;
+  min-width: 0;
+}
+.find-row li button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.find-row img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 3px;
+  border-radius: 10px;
+  background: var(--line);
+  object-fit: cover;
+}
+.find-row strong {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desk:not(.phone) .find-row li button:hover strong {
+  text-decoration: underline;
+}
+@container find (min-width: 600px) {
+  .desk:not(.phone) .find-row ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 16px 12px;
+    overflow: visible;
+  }
+  .desk:not(.phone) .find-row li {
+    width: auto;
+  }
+}
+
+.ideas {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+.ideas button {
+  min-height: 32px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ideas button:hover {
+  border-color: var(--accent);
+}
+.phone .ideas {
+  gap: 8px;
+}
+.phone .ideas button {
+  min-height: 44px;
+  padding-inline: 16px;
+}
+/* The keyboard is open. */
+@container phone (max-height: 420px) {
+  .phone .ideas {
+    display: none;
+  }
+}

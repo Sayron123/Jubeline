@@ -1089,14 +1089,31 @@ html[data-phone] .modal .inp {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Without a song there is no video, and this sits in the middle of the whole page. */
+.phone .stack-body:has(> .ph-none) {
+  display: flex;
+  flex-direction: column;
+}
 .ph-none {
   display: grid;
+  flex: 1;
   align-content: center;
   justify-items: center;
   gap: 14px;
   text-align: center;
 }
+.ph-none-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
 .ph-none .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 120px;
   min-height: 44px;
 }
 .ph-before {
@@ -1164,28 +1181,47 @@ html[data-phone] .modal .inp {
 .phone:not([data-still]) .ph-before svg {
   animation: ph-nudge 1.4s ease-in-out infinite;
 }
+/* The finger always points the way it moves. It fades out after each stroke and is mirrored while unseen. */
 @keyframes ph-demo-hand {
+  0%,
+  12% {
+    translate: 0 26px;
+  }
+  36%,
+  62% {
+    translate: 0 -26px;
+  }
+  86%,
+  100% {
+    translate: 0 26px;
+  }
   0%,
   50%,
   100% {
-    translate: 0 0;
+    opacity: 0;
   }
-  20%,
-  32% {
-    translate: 0 -26px;
+  8%,
+  44%,
+  58%,
+  94% {
+    opacity: 1;
   }
-  70%,
-  82% {
-    translate: 0 26px;
+  0%,
+  50% {
+    scale: 1 1;
+  }
+  50.01%,
+  100% {
+    scale: 1 -1;
   }
 }
 @keyframes ph-demo-up {
   0%,
-  40% {
+  44% {
     opacity: 1;
   }
   50%,
-  92% {
+  94% {
     opacity: 0.6;
   }
 }

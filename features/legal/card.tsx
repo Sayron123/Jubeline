@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Minus, X } from "lucide-react";
 import { invoke, useDesktop } from "@/features/dev/bridge";
 import { grab } from "@/features/dev/window";
@@ -9,7 +10,7 @@ import { agree } from "./use-agreed";
 import "./card.css";
 
 /** Outside the component, so the ref stays the same and takes the focus once. */
-const focus = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
+export const focus = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
 
 /** Asks to agree to the privacy policy and the terms. Only the button takes it away. */
 export default function AgreeCard() {
@@ -50,13 +51,13 @@ export default function AgreeCard() {
 }
 
 /**
- * The card over the sleeping player. It is no `showModal()` and has no Back step: the desktop app's window must still
+ * Holds a card over the sleeping player. It is no `showModal()` and has no Back step: the desktop app's window must still
  * move and close, and Back must still leave the page. The player behind it is `inert` instead.
  */
-export function AgreeOver() {
+export function Over({ className = "", children }: { className?: string; children: ReactNode }) {
   const native = useDesktop();
   return (
-    <div className="agree">
+    <div className={"agree " + className}>
       {native && (
         <div className="agree-bar" onMouseDown={(ev) => grab(ev)}>
           <button type="button" className="tool" aria-label="Minimize" title="Minimize" onClick={() => void invoke("minimize")}>
@@ -67,7 +68,13 @@ export function AgreeOver() {
           </button>
         </div>
       )}
-      <AgreeCard />
+      {children}
     </div>
   );
 }
+
+export const AgreeOver = () => (
+  <Over>
+    <AgreeCard />
+  </Over>
+);

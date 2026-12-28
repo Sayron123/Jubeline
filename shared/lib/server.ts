@@ -18,6 +18,8 @@ export const searchCache = new SharedCache<Track[]>("search", 7 * 24 * 60 * 60);
 export const listCache = new SharedCache<Track[]>("playlist", 6 * 60 * 60, 100);
 /** An artist with their newest videos, shared by everybody who follows them. */
 export const artistCache = new SharedCache<News>("artist", 6 * 60 * 60);
+/** Popular songs of a country, for the "Find a video" page. */
+export const popularCache = new SharedCache<Track[]>("popular", 6 * 60 * 60);
 
 export const puffCap = new SharedCap("puff-gemini", intEnv("PUFF_DAILY_CAP", 200, 5000));
 export const geminiRpm = new RateLimiter(intEnv("PUFF_RPM", 10, 60), 60_000);
@@ -30,8 +32,9 @@ const PER_PERSON = {
   links: { user: () => intEnv("LINK_USER_DAILY_CAP", 400, 10_000), guest: () => intEnv("LINK_GUEST_DAILY_CAP", 100, 10_000) },
   /** Looking at saved songs again, 50 for each unit. */
   fresh: { user: () => intEnv("FRESH_USER_DAILY_CAP", 200, 10_000), guest: () => intEnv("FRESH_GUEST_DAILY_CAP", 100, 10_000) },
-  /** The newest videos of followed artists: 2 for each one that nobody asked about lately, and 1 for each 10. */
-  artists: { user: () => intEnv("ARTIST_USER_DAILY_CAP", 300, 10_000), guest: () => intEnv("ARTIST_GUEST_DAILY_CAP", 100, 10_000) },
+  /** The newest videos of artists: 2 for each one that nobody asked about lately, and 1 for each 10. A guest can
+   *  pick about nine kinds of features/start/kinds.ts that nobody asked about lately. Kinds that somebody did are free. */
+  artists: { user: () => intEnv("ARTIST_USER_DAILY_CAP", 300, 10_000), guest: () => intEnv("ARTIST_GUEST_DAILY_CAP", 150, 10_000) },
   puff: { user: () => intEnv("PUFF_USER_DAILY_CAP", 40, 5000), guest: () => intEnv("PUFF_GUEST_DAILY_CAP", 10, 5000) },
   live: { user: () => intEnv("PUFF_LIVE_USER_DAILY_CAP", 5, 100), guest: () => intEnv("PUFF_LIVE_GUEST_DAILY_CAP", 2, 100) },
   speak: { user: () => intEnv("PUFF_VOICE_USER_DAILY_CAP", 30, 1000), guest: () => intEnv("PUFF_VOICE_GUEST_DAILY_CAP", 10, 1000) },
