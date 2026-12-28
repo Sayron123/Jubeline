@@ -49,10 +49,20 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Why:** the owner asked for something like Reels. A feed would use up the daily searches and copy YouTube itself. Your own songs need no search.
 - **In the bottom bar (2026-12-26):** Swipe sits between Search and Library, because nobody found it inside Liked and the Queue. It goes on with the loaded song, or starts the liked songs. Five buttons is the most that fits on a small phone, so nothing else goes there.
 - **Also (2026-12-26):** a demo shows both swipes once on each device. It covers the card and never the video. On the last song, a line at the top names the song before it, so nobody is stuck.
-- **Layout (2026-12-28):** the song's name is right under the video, and the edge of the next song's card is at the bottom. The free room is between the two, so it separates this song from the next.
+- **Layout (2026-12-28):** the song's name is right under the video. A card at the bottom shows the next song with its picture, and a press on it starts that song. The time bar and the buttons share the room between the two. Before, that room was empty. On a low screen the card is one line without a picture, because a smaller picture may not start a song. With shuffle on it says "A random song", as the next one is picked only when it starts. After the last song the card is gone, and **Find more songs** opens Search.
 - **With nothing to swipe (2026-12-28):** the video's place is hidden, as on Home, and only **Ask Puff** and **Search** show.
 - **Should work:** the card stays under the video. A swipe on the video does nothing, because YouTube's player keeps those touches.
 - **How sure:** machine: a browser that pretends to be a phone, with the real YouTube player. Not tested on a real phone.
+
+### The light around the video comes from the cover
+
+- **Date:** 2026-12-28
+- **Chose:** a soft light around the video in the colors of the song's cover (`features/player/ui/glow.tsx`, `styles/glow.css`). It fades to the next song's colors and gets weaker on pause. **Light around the video** in Settings turns it off.
+- **Why:** the owner asked for a light that follows what is on the screen. A page can't read the picture inside YouTube's player, so that is not possible. The cover is a normal picture that YouTube lets pages read.
+- **Should work:** it lies behind the video and never over it. The colors stay as dark or as light as the background, so text on them is readable in both themes. A gray cover gives a gray light.
+- **On phones it stands still** between songs, because the phone is busy with the video. On a computer its sides slowly take turns, unless **Animated background** is off or the system asks for less motion.
+- **Watch out:** the setting stays on the device, because the database refuses settings it doesn't know.
+- **How sure:** machine, in both themes. Not tested on a real phone or in the installed desktop app.
 
 ### Small video: built, being removed
 
@@ -133,7 +143,9 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Cost:** 2 YouTube units for each artist and 1 for each 10, shared by everybody for 6 hours (`app/api/artists/route.ts`). It uses none of the 100 daily searches. One person can follow 100 artists.
 - **Should work:** only videos that can play here and are in YouTube's music category show, 10 for each artist. A channel without music shows what it has. Videos under 90 seconds are left out while there is something longer, as many artists post more Shorts than songs (changed on 2026-12-28).
 - **Watch out:** `supabase/migrations/20261227120000_follows.sql` must run before followed artists sync. Until then they stay on the device and everything else syncs. A daily job deletes names and pictures after 28 days, as for songs.
-- **"- Topic" channels can't be followed:** YouTube makes them by itself and has no list of their uploads. Five of five answered 404 on 2026-12-27. Follow opens Search with the artist's name instead. Looking up the main channel for people would cost one of the 100 daily searches and could pick the wrong artist.
+- **"- Topic" channels can't be followed:** YouTube makes them by itself and has no list of their uploads. Five of five answered 404 on 2026-12-27. Signing in doesn't change that.
+- **So Follow looks for the artist's own channel (2026-12-28):** a pop-up lists up to four and the person picks, because Jubeline could pick the wrong artist. It looks first through songs that are already on the device, and only then uses one of the 100 daily searches. Before, it opened Search with a message that looked like an error.
+- **Signing in is offered once (2026-12-28):** the first time a guest follows somebody on a device, a pop-up says that no account is needed and shows the sign-in form under **Continue without an account**. The artist is followed before it opens.
 - **Will not do:** subscribe on YouTube, or tell people about new videos while Jubeline is closed.
 - **Idea, not built:** a button that brings in YouTube subscriptions and fills the same page.
 - **How sure:** machine, with pretend YouTube answers and a real Postgres. Rick Astley and Queen loaded on the live site.

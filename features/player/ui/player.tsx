@@ -18,6 +18,10 @@ import { lookUp } from "@/features/follow/ask";
 import { followed, isFollowed, MOST, rename, setFollow } from "@/features/follow/follow";
 import { topicOf } from "@/features/follow/news";
 import FollowingPage from "@/features/follow/page";
+import KeepFollows, { firstFollow } from "@/features/follow/keep";
+import { aged, followOf } from "@/features/follow/own";
+import OwnChannel from "@/features/follow/own-channel";
+import { useOwn } from "@/features/follow/use-own";
 import FindPage from "@/features/start/page";
 import { addHistory, isLiked, setLike } from "@/features/plist/merge";
 import { aboutMine, library } from "@/features/puff/mine";
@@ -111,6 +115,7 @@ import Mascot from "@/features/mas/mas";
 import MiniPlayer, { useMiniWindow } from "./mini";
 import { BottomBar, MiniBar, titleOf, TopBar } from "./phone/bars";
 import SwipePage from "./phone/swipe";
+import Glow from "./glow";
 import PhoneLibrary, { Chips, type Opened } from "./phone/library";
 import { back, BackPages, BackStep } from "./back";
 import { FullBar, FullButton } from "./full";
@@ -230,6 +235,8 @@ function WindowPlayer({ auth, asleep, step }: WindowProps) {
   const [follows, setFollows] = useState<Follow[]>(EMPTY.follows);
   /** The song whose channel is being looked up for Follow. */
   const [asking, setAsking] = useState("");
+  /** The artist a guest just followed for the first time, to offer an account. */
+  const [keeping, setKeeping] = useState("");
   const playlists = allPlaylists.filter((p) => !p.deleted);
   const pendingLog = useRef<Track | null>(null);
 
@@ -869,18 +876,20 @@ function WindowPlayer({ auth, asleep, step }: WindowProps) {
     save: (t) => setSaving([t]),
   };
   const toggleLike = (t: Track) => setLikes((l) => setLike(l, t, !isLiked(l, t.id)));
-  /** Opens Search with the artist's name in it, for a channel without a list of videos. The person starts the search. */
-  const seekArtist = (name: string) => {
-    open("search");
-    find.setQuery(name);
-    setNotice(`YouTube gives no list of new videos for “${name} - Topic”. Search for ${name}, start a song from their own channel and press Follow there.`);
+  /** For a "- Topic" channel, which can't be followed. */
+  const artistsOwn = useOwn(() => [...(find.found?.tracks ?? []).map((t) => aged(t)), ...q, ...likedTracks, ...plays.map((p) => p.track)]);
+  const followNow = (song: Track) => {
+    if (followed(follows).length >= MOST) return setNotice(`You follow ${MOST} artists, which is the most. Unfollow one in Following first.`);
+    setFollows((l) => (isFollowed(l, song.channelId) ? l : setFollow(l, song.channelId!, true, song)));
+    if (auth.configured && !auth.usr && firstFollow()) setKeeping(song.channel);
+    else setNotice(`You follow ${song.channel}. New videos are in Following.`);
   };
   /** Follows the artist of a song, or stops. A song saved by an older version has no channel yet, so YouTube is asked. */
   const toggleFollow = async (song: Track) => {
-    if (isFollowed(follows, song.channelId)) return setFollows((l) => setFollow(l, song.channelId!, false));
+    const had = followOf(follows, song);
+    if (had) return setFollows((l) => setFollow(l, had.id, false));
     const topic = topicOf(song.channel);
-    if (topic) return seekArtist(topic);
-    if (followed(follows).length >= MOST) return setNotice(`You follow ${MOST} artists, which is the most. Unfollow one in Following first.`);
+    if (topic) return void artistsOwn.start(topic);
     let t: Track | null = song;
     if (!t.channelId) {
       setAsking(song.id);
@@ -888,10 +897,11 @@ function WindowPlayer({ auth, asleep, step }: WindowProps) {
       setAsking("");
       if (t) refresh(new Map([[t.id, t]]));
     }
-    const artist = t?.channelId;
-    if (!t || !artist) return setNotice("Couldn’t find this artist on YouTube right now. Try again later.");
-    setFollows((l) => (isFollowed(l, artist) ? l : setFollow(l, artist, true, t)));
-    setNotice(`You follow ${t.channel}. New videos are in Following.`);
+    if (!t?.channelId) return setNotice("Couldn’t find this artist on YouTube right now. Try again later.");
+    // The song was saved without its channel, so only now it is clear whether it is a "- Topic" one.
+    const late = topicOf(t.channel);
+    if (late) return void artistsOwn.start(late);
+    followNow(t);
   };
   const artists = followed(follows);
   const likedTracks = likes.filter((l) => l.liked).map((l) => l.track);
@@ -1011,7 +1021,7 @@ function WindowPlayer({ auth, asleep, step }: WindowProps) {
         <span className="by-artist">
           <span className="chan">{track?.channel ?? "Search for a song or ask Puff"}</span>
           {track?.channel && (
-            <FollowButton artist={track.channel} on={isFollowed(follows, track.channelId)} busy={asking === track.id} onToggle={() => void toggleFollow(track)} />
+            <FollowButton artist={track.channel} on={!!followOf(follows, track)} busy={asking === track.id} onToggle={() => void toggleFollow(track)} />
           )}
         </span>
       </div>
@@ -1110,17 +1120,10 @@ function WindowPlayer({ auth, asleep, step }: WindowProps) {
     );
   const parts = partsOf(view, started, !!track);
   const following = nextIndex({ length: q.length, index: cur, shuffle: false, repeat: rep === "one" ? "all" : rep });
-  /** The lines around a song on the swipe page. The one above shows on the last song only, where up leads nowhere. */
+  /** What is around a song on the swipe page. The line above shows on the last song only, where up leads nowhere. */
   const isLast = !shf && following === null;
   const earlier = isLast ? prevIndex(history.current, q.length, cur) : null;
   const before = earlier && earlier.index !== cur ? `Before: ${q[earlier.index].title}` : null;
-  const after = shf
-    ? "Swipe up for a random song"
-    : !isLast
-      ? `Next: ${q[following!].title}`
-      : before
-        ? "This is the last song"
-        : "This is the only song in the queue";
   // The phone's page with tiles. It is the library as a whole, or only the playlists.
   const isShelf = phone && (view === "library" || view === "playlists");
   const ask = <AskPc me={auth.usr?.id} pcs={pcs} playing={playing} />;
@@ -1255,6 +1258,7 @@ function WindowPlayer({ auth, asleep, step }: WindowProps) {
           </header>
         )}
         <div className="decks">
+          {cfg.glow && track?.thumb && !alone && !small && (!phone || parts.video) && <Glow src={track.thumb} playing={playing} />}
           <section className="deck" ref={full.hold} aria-label={native ? "Player" : "Video"} hidden={alone || (phone && !parts.video)}>
             {/* The only place the video is ever drawn. YouTube's frame starts the song over when it moves to another
                 parent, so all layouts, and every page of the phone, only change its size and place with CSS. */}
@@ -1434,7 +1438,7 @@ function WindowPlayer({ auth, asleep, step }: WindowProps) {
                     setNotice(`You don’t follow ${f.name || "this artist"} anymore.`);
                   }}
                   search={() => open("search")}
-                  seek={seekArtist}
+                  seek={(name) => void artistsOwn.start(name)}
                 />
               )}
 
@@ -1656,7 +1660,13 @@ function WindowPlayer({ auth, asleep, step }: WindowProps) {
 
               {phone && tab === "swipe" &&
                 (track ? (
-                  <SwipePage id={track.id} before={before} after={after} isLast={isLast} onGo={(way) => (way === "next" ? goNext() : goBack())}>
+                  <SwipePage
+                    id={track.id}
+                    before={before}
+                    next={isLast ? null : shf ? "random" : q[following!]}
+                    onGo={(way) => (way === "next" ? goNext() : goBack())}
+                    onFind={() => open("search")}
+                  >
                     {nowTitle}
                     {seek}
                     {transport}
@@ -1768,6 +1778,22 @@ function WindowPlayer({ auth, asleep, step }: WindowProps) {
             />
           </Suspense>
         )}
+        {artistsOwn.seek && (
+          <OwnChannel
+            seek={artistsOwn.seek}
+            onClose={artistsOwn.close}
+            onFollow={(t) => {
+              artistsOwn.close();
+              followNow(t);
+            }}
+            onSearch={() => {
+              find.setQuery(artistsOwn.seek!.artist);
+              artistsOwn.close();
+              open("search");
+            }}
+          />
+        )}
+        {keeping && <KeepFollows artist={keeping} auth={auth} onClose={() => setKeeping("")} />}
         {prefs && !web && (
           <div
             className="prefs-scrim"

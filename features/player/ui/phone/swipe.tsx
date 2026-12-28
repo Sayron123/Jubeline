@@ -1,6 +1,7 @@
 import { useState, type PointerEvent, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, ChevronUp, Pointer } from "lucide-react";
-import { Icn } from "@/shared/ui";
+import { ArrowDown, ArrowUp, ChevronUp, Pointer, Shuffle } from "lucide-react";
+import type { Track } from "@/shared/lib/types";
+import { Btn, Icn } from "@/shared/ui";
 import { makeSwipe, type Way } from "../../lib/swipe";
 
 type Props = {
@@ -8,11 +9,12 @@ type Props = {
   id: string;
   /** The song before, named only where swiping up leads nowhere. */
   before: string | null;
-  /** What comes after this song. */
-  after: string;
-  isLast: boolean;
+  /** What a swipe up brings. Null on the last song. */
+  next: Track | "random" | null;
   /** Goes to another song. False if there is none that way. */
   onGo: (way: Way) => boolean;
+  /** Opens Search, on the last song. */
+  onFind: () => void;
   children: ReactNode;
 };
 
@@ -50,12 +52,28 @@ function Demo({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** The top of the next card, at the bottom of this one. Pressing it does the same as a swipe up. */
+function NextCard({ next, onPress }: { next: Track | "random"; onPress: () => void }) {
+  const random = next === "random";
+  return (
+    <button type="button" className="ph-after" onClick={onPress}>
+      <span className="ph-after-pic">{random ? <Icn icon={Shuffle} size={26} /> : <img src={next.thumb} alt="" width={144} height={81} decoding="async" />}</span>
+      <span className="ph-after-text">
+        <small>Up next</small>
+        <strong>{random ? "A random song" : next.title}</strong>
+        <small>{random ? "Shuffle is on" : next.channel}</small>
+      </span>
+      <Icn icon={ChevronUp} size={20} />
+    </button>
+  );
+}
+
 /**
  * One song at a time: swipe up for the next, down for the one before. The card lies under the video and never over it,
  * because YouTube allows nothing on top and its player keeps every touch on the video for itself. The buttons do the
  * same as the swipes, for people who can't swipe.
  */
-export default function SwipePage({ id, before, after, isLast, onGo, children }: Props) {
+export default function SwipePage({ id, before, next, onGo, onFind, children }: Props) {
   const [finger] = useState(makeSwipe);
   const [way, setWay] = useState<Way>();
   const [demo, setDemo] = useState(() => !demoSeen());
@@ -113,10 +131,14 @@ export default function SwipePage({ id, before, after, isLast, onGo, children }:
           </button>
         )}
         <div className="ph-one">{children}</div>
-        <p className="ph-after" data-next={!isLast || undefined}>
-          {!isLast && <Icn icon={ChevronUp} size={18} />}
-          <span>{after}</span>
-        </p>
+        {next ? (
+          <NextCard next={next} onPress={() => go("next")} />
+        ) : (
+          <div className="ph-last">
+            <p>{before ? "This is the last song" : "This is the only song in the queue"}</p>
+            <Btn onClick={onFind}>Find more songs</Btn>
+          </div>
+        )}
       </div>
       {demo && <Demo onClose={closeDemo} />}
     </section>

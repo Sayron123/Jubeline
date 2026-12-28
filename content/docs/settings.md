@@ -19,6 +19,10 @@ The whole app follows your background: cards, Settings, pop-ups, text and button
 
 The accent color changes sliders, buttons and selected items. It starts as mango, the second color. The first color follows your background instead. Any other accent stays as it is, whatever the background is.
 
+## Light around the video
+
+The space around the video lights up in the colors of the song's cover and changes with each song. A gray cover gives a gray light. Turn **Light around the video** off in **Customize** to hide it. This choice stays on the device.
+
 ## Mascots
 
 Choose Puff, Pengu, Moon or Sun. For Puff, Moon and Sun, pick **Smooth** or **Sprites**, then pick an animation: Idle, Happy, Wave, Jump, Left, Right, Sad, Thinking, Waiting or Working. Pengu has Idle, Chilling, Pillow hug, Good morning, Sleeping, Guitar, Walk and Jump. By default he idles, plays guitar while music plays, says good morning while Puff speaks, hugs a pillow while it thinks and sleeps while it rests. The mascot does your pick on its button and in the chat while you relax or listen. Thinking, speaking and resting keep their own, and **Follow cursor** waits while a pick other than Idle is on, and works for Pengu too. A phone has no cursor, so it has no **Follow cursor**. Adjust Simple Puff’s color and accessory or import a Rive file up to 5 MB. To connect a state machine, name its numeric input `state`. Use 0 for idle, 1 for listening, 2 for speaking, 3 for thinking and 4 for resting. The file stays on this device.

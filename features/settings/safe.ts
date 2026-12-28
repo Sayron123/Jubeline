@@ -151,6 +151,7 @@ export function clean(raw: unknown): Cfg {
     ...colors(cfg),
     glass: num(cfg.glass, defaults.glass),
     motion: bool(cfg.motion, defaults.motion),
+    glow: bool(cfg.glow, defaults.glow),
     intensity: num(cfg.intensity, defaults.intensity, MIN_INTENSITY),
     mas: {
       skin: text(mas.skin, defaults.mas.skin),

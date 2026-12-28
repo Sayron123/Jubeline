@@ -23,6 +23,8 @@ export type Cfg = {
   sky: Pair;
   glass: number;
   motion: boolean;
+  /** Light around the video. Only on this device: the synced copy can't take new settings. */
+  glow: boolean;
   intensity: number;
   /** `follow`: the mascot looks at the pointer. */
   mas: MascotPrefs & { follow: boolean };
@@ -54,6 +56,7 @@ export const defaults: Cfg = {
   sky: START.sky,
   glass: 60,
   motion: true,
+  glow: true,
   intensity: START.strength,
   mas: { ...DEFAULT_PREFS, follow: true },
 };
