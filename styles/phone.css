@@ -153,6 +153,13 @@ html[data-phone] body {
   font-size: 14px;
   outline: none;
 }
+/* Search has no heading beside YouTube's logo. The logo's frame has about 8px of its own on each side. */
+.phone .panel > .yt-credit {
+  margin: -6px 0 -6px -7px;
+}
+.phone .yt-credit ~ .seek-results > .find {
+  margin-top: 0;
+}
 .phone .stack-body.flush {
   padding-bottom: calc(10px + var(--bottom));
 }
@@ -246,12 +253,25 @@ html[data-phone] body {
 /* Home */
 .ph-now {
   display: grid;
-  gap: 4px;
+  gap: clamp(4px, (100cqh - 560px) / 10, 8px);
   margin-bottom: 14px;
+  /* The handle is above the song's name. By the screen's height and not by [data-two], which ui/phone/sheet.ts only
+     sets after it measured this. */
+  padding-top: clamp(0px, (100cqh - 560px) / 10, 8px);
+}
+/* The name has the whole width, and the buttons are on the artist's line. Beside four buttons it had 114px on a small
+   phone. */
+.phone .now-title {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 8px;
 }
 .phone .now-title .meta {
-  flex: 1;
-  margin: 0;
+  display: contents;
+}
+.phone .now-title .title {
+  grid-column: 1 / -1;
 }
 .phone .now-title .title {
   font-size: 18px;
@@ -262,7 +282,7 @@ html[data-phone] body {
 }
 .phone .now-tools {
   gap: 0;
-  margin-right: -10px;
+  margin-right: -13px; /* the last icon ends where the text does */
 }
 .phone .seek {
   color: var(--muted);
@@ -1063,7 +1083,6 @@ html[data-phone] .modal .inp {
 .ph-card {
   display: flex;
   flex-direction: column;
-  justify-content: space-evenly;
   height: 100%;
   translate: 0 var(--pull, 0px);
   transition: translate 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -1073,21 +1092,75 @@ html[data-phone] .modal .inp {
 }
 /* Not .ph-now: by that name ui/phone/sheet.ts knows Home, and it would drag the video along with a swipe. */
 .ph-one {
+  --air: clamp(4px, (100cqh - 600px) / 6, 38px); /* a taller phone gets more room between the rows */
   display: grid;
-  gap: 4px;
+  gap: var(--air);
+  padding-top: clamp(8px, var(--air), 20px);
 }
+.ph-before + .ph-one {
+  padding-top: 0;
+}
+/* The top edge of the next card, at the bottom of this one: what a swipe up brings. */
 .ph-after {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  margin: 0;
+  margin: auto calc(-1 * var(--pad)) 0;
+  padding: clamp(5px, (100cqh - 520px) / 16, 14px) var(--pad);
   color: var(--muted);
+}
+.ph-after[data-next] {
+  position: relative;
+  border-radius: 24px 24px 0 0;
+  background: var(--panel);
+  box-shadow: inset 0 1px 0 var(--rim);
+}
+/* The rest of that card, which comes into sight under a finger. */
+.ph-after[data-next]::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 100cqh;
+  background: var(--panel);
 }
 .ph-after span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* One song is all there is on this page, so it is larger where there is room. */
+@container phone (min-width: 350px) and (min-height: 740px) {
+  .phone .ph-one .title {
+    font-size: 21px;
+  }
+  .phone .ph-one .transport .tool {
+    width: 56px;
+    height: 56px;
+  }
+  .phone .ph-one .transport .tool svg {
+    width: 22px;
+    height: 22px;
+  }
+  .phone .ph-one .transport .main-play {
+    width: 76px;
+    height: 76px;
+  }
+  .phone .ph-one .main-play svg {
+    width: 28px;
+    height: 28px;
+  }
+}
+/* The last song also names the one before it. */
+@container phone (max-height: 620px) {
+  .phone .ph-before + .ph-one .title {
+    -webkit-line-clamp: 1;
+  }
+  .ph-before ~ .ph-after {
+    padding-block: 0 6px;
+  }
 }
 /* Without a song there is no video, and this sits in the middle of the whole page. */
 .phone .stack-body:has(> .ph-none) {

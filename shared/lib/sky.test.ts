@@ -56,3 +56,15 @@ test("the first paint in tokens.css matches the default settings", () => {
     assert.deepEqual([token(block, "sky-top"), token(block, "sky-bottom")], [rgb(top), rgb(bottom)]);
   }
 });
+
+test("the yellow tick shows on every color, by itself or by its dark edge", () => {
+  const tick = token(dark, "tick");
+  const part = Number(/var\(--tick\), black (\d+)%/.exec(readFileSync(new URL("../../styles/start.css", import.meta.url), "utf8"))![1]) / 100;
+  const edge = tick.map((v) => v * (1 - part));
+  assert.ok(contrast(tick, edge) >= 3);
+  // The ratio counts only how light the color behind is, so all grays stand for all colors.
+  for (let v = 0; v <= 255; v++) {
+    const ratio = Math.max(contrast(tick, [v, v, v]), contrast(edge, [v, v, v]));
+    assert.ok(ratio >= 3, `${v}: ${ratio.toFixed(2)}`);
+  }
+});

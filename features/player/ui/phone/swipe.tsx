@@ -113,7 +113,7 @@ export default function SwipePage({ id, before, after, isLast, onGo, children }:
           </button>
         )}
         <div className="ph-one">{children}</div>
-        <p className="ph-after">
+        <p className="ph-after" data-next={!isLast || undefined}>
           {!isLast && <Icn icon={ChevronUp} size={18} />}
           <span>{after}</span>
         </p>

@@ -116,6 +116,20 @@
 .find-ask .find-pick {
   flex: 0 1 320px;
 }
+/* On a PC the row ends where the Continue card ends, and the button is as large as the fields around it. */
+.desk:not(.phone) .find-ask {
+  gap: 12px;
+  max-width: 560px;
+}
+.desk:not(.phone) .find-ask .find-pick {
+  flex: 1;
+}
+.desk:not(.phone) .find-ask .btn {
+  gap: 8px;
+  min-height: 40px;
+  padding-inline: 16px;
+  font-size: 14px;
+}
 .find-pick span {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -187,16 +201,155 @@
   text-align: left;
   cursor: pointer;
 }
-.kind-group li button svg {
-  flex: none;
-  visibility: hidden;
-}
 .kind-group li button[aria-pressed="true"] {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 38%, var(--panel));
 }
-.kind-group li button[aria-pressed="true"] svg {
-  visibility: visible;
+/* It takes 16px of the row, as an icon does, and is drawn larger. */
+.tick {
+  position: relative; /* above the next buttons, which the bubbles may reach */
+  z-index: 1;
+  flex: none;
+  width: 23px;
+  height: 23px;
+  margin: -4px -3px -4px -4px;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.tick g {
+  opacity: 0;
+  transform-origin: 9.4px 18.4px; /* the corner */
+}
+.kind-group li button[aria-pressed="true"] .tick g {
+  opacity: 1;
+}
+.tick path {
+  stroke: var(--tick);
+  stroke-width: 4.6;
+  stroke-dasharray: 1;
+}
+.tick :is(path:first-child, circle) {
+  stroke: color-mix(in srgb, var(--tick), black 78%);
+}
+.tick path:first-child {
+  stroke-width: 7.4;
+}
+.tick circle {
+  fill: var(--tick);
+  stroke-width: 1;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* A press draws the tick: the short stroke, a moment of rest in the corner, the long stroke. It lands with a squash, and
+   bubbles pop out of it. All of it ends within 600ms, and the choice counts from the start. */
+@media (prefers-reduced-motion: no-preference) {
+  .kind-group li button {
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .kind-group li button:active {
+    transform: scale(0.95);
+    transition-duration: 0s;
+  }
+  .desk:not([data-still]) button[data-pop="in"] .tick g {
+    animation: tick-squash 0.6s;
+  }
+  .desk:not([data-still]) button[data-pop="in"] .tick path {
+    animation: tick-draw 0.6s;
+  }
+  .desk:not([data-still]) button[data-pop="in"] .tick circle {
+    animation: tick-bubble 0.32s 0.28s cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  .desk:not([data-still]) button[data-pop="out"] .tick g {
+    animation: tick-away 0.14s ease-in;
+  }
+}
+/* Where each bubble goes, in the tick's own 24 units. */
+.tick circle {
+  --to: 14px, -10px;
+}
+.tick circle:nth-of-type(2) {
+  --to: 1px, -16px;
+  --size: 0.7;
+}
+.tick circle:nth-of-type(3) {
+  --to: -14px, -7px;
+  --size: 0.85;
+}
+.tick circle:nth-of-type(4) {
+  --to: -9px, 13px;
+  --size: 0.6;
+}
+.tick circle:nth-of-type(5) {
+  --to: 12px, 11px;
+  --size: 0.75;
+}
+@keyframes tick-draw {
+  0%,
+  6% {
+    stroke-dashoffset: 1;
+    animation-timing-function: cubic-bezier(0.3, 0.55, 0.4, 1);
+  }
+  32%,
+  44% {
+    stroke-dashoffset: 0.68; /* the corner */
+    animation-timing-function: cubic-bezier(0.2, 0.55, 0.4, 1);
+  }
+  72%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes tick-squash {
+  0%,
+  5% {
+    opacity: 0; /* a line of no length still shows its round end */
+  }
+  6% {
+    opacity: 1;
+  }
+  26% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  38% {
+    transform: scale(1.14, 0.8);
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  62% {
+    transform: scale(0.94, 1.2);
+    animation-timing-function: ease-in-out;
+  }
+  82% {
+    transform: scale(1.08, 0.93);
+    animation-timing-function: ease-in-out;
+  }
+}
+@keyframes tick-bubble {
+  0% {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--to)) scale(var(--size, 1));
+  }
+}
+@keyframes tick-away {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.4);
+  }
 }
 .phone .kind-group li button {
   min-height: 44px;

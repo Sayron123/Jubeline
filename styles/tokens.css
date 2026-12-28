@@ -23,6 +23,9 @@
   --radius: 20px;
   --blur: 24px;
   --focus: #ffe49a;
+  /* The tick of a choice, in every theme and with every accent. styles/start.css draws a dark edge around it, so it
+     shows on any color: shared/lib/sky.test.ts. */
+  --tick: #ffce3a;
   --bg: var(--solid);
   --ink: var(--text);
   --soft: var(--muted);
