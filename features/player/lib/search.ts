@@ -1,5 +1,5 @@
 import type { Who } from "../../auth/identity.ts";
-import { personCap, searchCache, searchCap } from "../../../shared/lib/server.ts";
+import { searchCache, searchCap, takeSearch } from "../../../shared/lib/server.ts";
 import type { Track } from "@/shared/lib/types";
 import { YouTubeError, parseSearch, ytFetch } from "./youtube.ts";
 
@@ -17,8 +17,8 @@ export async function searchTracks(raw: string, who: Who | null = null): Promise
   const hit = await searchCache.get(key);
   if (hit) return { ok: true, results: hit, cached: true };
 
-  if (who && !(await personCap("search", who).take())) return { ok: false, reason: "user_cap" };
-  if (!(await searchCap.take())) return { ok: false, reason: "cap" };
+  const stopped = await takeSearch(who);
+  if (stopped) return { ok: false, reason: stopped };
 
   try {
     const json = await ytFetch<Parameters<typeof parseSearch>[0]>("search", {

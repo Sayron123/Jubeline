@@ -54,21 +54,41 @@ export function personCap(kind: keyof typeof PER_PERSON, who: Who): SharedCap {
   return cap;
 }
 
+/** While more than this share of everybody's searches is left, a signed-in person may use more than their usual number. */
+const QUIET_SHARE = 0.5;
+
+/** How many new searches a person may make today. Everybody with an account keeps the usual number on a busy day. */
+async function searchLimit(kind: Who["kind"]): Promise<number> {
+  const usual = PER_PERSON.search[kind]();
+  if (kind === "guest") return usual;
+  const quiet = (await searchCap.remaining()) > searchCap.cap * QUIET_SHARE;
+  return quiet ? Math.max(usual, intEnv("SEARCH_USER_QUIET_DAILY_CAP", 30, 100)) : usual;
+}
+
+/** Counts one new YouTube search. Says which limit stopped it, or null when it may go on. */
+export async function takeSearch(who: Who | null): Promise<"user_cap" | "cap" | null> {
+  if (who && !(await personCap("search", who).take(await searchLimit(who.kind)))) return "user_cap";
+  return (await searchCap.take()) ? null : "cap";
+}
+
 /** What Settings shows about searches. `everyone` is true when the searches that all people share run out before the person's own. */
 export type SearchesLeft = { left: number; of: number | null; everyone: boolean; signedIn: number | null };
 
 export async function searchesLeft(who: Who | null): Promise<SearchesLeft> {
-  const [shared, own] = await Promise.all([searchCap.remaining(), who && personCap("search", who).remaining()]);
+  const shared = await searchCap.remaining();
+  const of = who && (await searchLimit(who.kind));
+  const own = who && (await personCap("search", who).remaining(of ?? 0));
   return {
     left: Math.min(shared, own ?? shared),
-    of: who && PER_PERSON.search[who.kind](),
+    of,
     everyone: own === null || shared < own,
-    signedIn: who?.kind === "guest" ? PER_PERSON.search.user() : null,
+    signedIn: who?.kind === "guest" ? await searchLimit("user") : null,
   };
 }
 
 export async function leftToday(kind: "search" | "puff" | "live", who: Who | null): Promise<number> {
-  const global = await (kind === "search" ? searchCap : kind === "puff" ? puffCap : liveCap).remaining();
+  if (kind === "search") return (await searchesLeft(who)).left;
+  const global = await (kind === "puff" ? puffCap : liveCap).remaining();
   return who ? Math.min(global, await personCap(kind, who).remaining()) : global;
 }
 

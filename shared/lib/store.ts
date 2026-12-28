@@ -35,12 +35,13 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T | un
   }
 }
 
+/** Counts uses a day. `take` and `remaining` also accept another cap, for a limit that changes during the day. */
 export class SharedCap {
   private readonly mem: DailyCap;
   private readonly name: string;
-  private readonly cap: number;
+  readonly cap: number;
   private readonly clock: () => Date;
-  private known: { left: number; at: number } | null = null;
+  private known: { used: number; at: number } | null = null;
 
   constructor(name: string, cap: number, clock: () => Date = () => new Date()) {
     this.name = name;
@@ -53,35 +54,35 @@ export class SharedCap {
     return pacificDay(this.clock());
   }
 
-  private note(left: number) {
-    this.known = { left: Math.max(0, left), at: Date.now() };
+  private note(used: number) {
+    this.known = { used, at: Date.now() };
   }
 
-  async take(): Promise<boolean> {
-    const used = await rpc<number>("take_daily", { p_name: this.name, p_day: this.day(), p_cap: this.cap });
+  async take(cap = this.cap): Promise<boolean> {
+    const used = await rpc<number>("take_daily", { p_name: this.name, p_day: this.day(), p_cap: cap });
     if (typeof used === "number") {
-      this.note(used < 0 ? 0 : this.cap - used);
+      this.note(used < 0 ? cap : used);
       return used >= 0;
     }
-    const ok = this.mem.take();
-    this.note(this.mem.remaining);
+    const ok = this.mem.take(cap);
+    this.note(cap - this.mem.left(cap));
     return ok;
   }
 
   async lock(): Promise<void> {
     this.mem.lock();
-    this.note(0);
+    this.note(Infinity);
     await rpc("lock_daily", { p_name: this.name, p_day: this.day(), p_cap: this.cap });
   }
 
-  async remaining(): Promise<number> {
-    if (this.known && Date.now() - this.known.at < 10_000) return this.known.left;
+  async remaining(cap = this.cap): Promise<number> {
+    if (this.known && Date.now() - this.known.at < 10_000) return Math.max(0, cap - this.known.used);
     const used = await rpc<number>("get_daily", { p_name: this.name, p_day: this.day() });
     if (typeof used === "number") {
-      this.note(this.cap - used);
-      return this.known!.left;
+      this.note(used);
+      return Math.max(0, cap - used);
     }
-    return this.mem.remaining;
+    return this.mem.left(cap);
   }
 }
 

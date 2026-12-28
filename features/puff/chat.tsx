@@ -18,6 +18,7 @@ import {
 import type { Recording } from "./own";
 import { voiceOff } from "./services";
 import { authHeaders } from "@/features/auth/headers";
+import { inLocalTime } from "@/shared/lib/quota";
 import { api } from "@/shared/lib/site";
 import { MIC_BUSY, claimMic } from "@/shared/lib/mic";
 import type { MascotState } from "@/features/mas/prefs";
@@ -28,6 +29,7 @@ import { usePhone } from "@/shared/hooks/phone";
 import Talk from "./talk";
 import { STATE_TEXT, type LiveState } from "./live";
 import { ideasFor } from "./ideas";
+import { wanted } from "./again";
 import { readDraft } from "./tools";
 import type { Library } from "./mine";
 import type { Draft, PuffAction, PuffContext, PuffResponse } from "./types";
@@ -97,6 +99,7 @@ export default function PuffChat({
   const freeMic = useRef<(() => void) | null>(null);
   const stopTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const idRef = useRef(1);
+  const lastRequest = useRef<string | null>(null);
   const typing = useRef<ReturnType<typeof setTimeout>>(undefined);
   const speak = useRef<ReturnType<typeof setTimeout>>(undefined);
   const end = useRef<HTMLLIElement>(null);
@@ -159,7 +162,9 @@ export default function PuffChat({
     };
   }, []);
 
-  const ask = async (payload: { message: string }, shown: string) => {
+  const ask = async (shown: string) => {
+    const message = wanted(shown, lastRequest.current);
+    lastRequest.current = message;
     readyVoice(cfg);
     clearTimeout(typing.current);
     clearTimeout(speak.current);
@@ -167,25 +172,26 @@ export default function PuffChat({
     setBusy(true);
     setReplying(true);
     stateCb.current("thinking");
-    const mine = aiOn && payload.message ? getLibrary?.(payload.message) : undefined;
+    const mine = aiOn ? getLibrary?.(message) : undefined;
     try {
       const body: PuffResponse =
-        aiOn && local && payload.message
-          ? await askLocal(cfg, payload.message, getContext(), mine)
+        aiOn && local
+          ? await askLocal(cfg, message, getContext(), mine)
           : await (
               await api("/api/puff", {
                 method: "POST",
                 headers: { "content-type": "application/json", ...(await authHeaders(aiOn)) },
-                body: JSON.stringify({ ...payload, ai: aiOn, tone: cfg.tone, lang: cfg.lang, context: getContext(), mine }),
+                body: JSON.stringify({ message, ai: aiOn, tone: cfg.tone, lang: cfg.lang, context: getContext(), mine }),
               })
             ).json();
       setResting(Boolean(body.rest) && body.rest !== "off");
-      say("puff", body.reply);
+      const text = inLocalTime(body.reply);
+      say("puff", text);
       // The server checked the songs already. Check again here: this text came from the network.
       const draft = savePlaylist ? readDraft(body.playlist) : null;
       if (draft) say("puff", "", draft);
       if (inSight.current && !talking)
-        void speakReply(cfg, body.reply).catch(() => say("puff", "Speech playback failed. Check your voice settings."));
+        void speakReply(cfg, text).catch(() => say("puff", "Speech playback failed. Check your voice settings."));
       else stopSpeaking();
       const note = body.actions?.length ? onActions(body.actions) : undefined;
       if (note) say("puff", note);
@@ -228,7 +234,7 @@ export default function PuffChat({
     setInput("");
     // The button goes away with the text. Keep the cursor in the field so typing can go on.
     field.current?.focus();
-    await ask({ message: msg }, msg);
+    await ask(msg);
   };
 
   const stopVoice = () => {
@@ -378,7 +384,7 @@ export default function PuffChat({
                   onClick={() => {
                     // The buttons go away. On a phone the field would open the keyboard, over the answer.
                     if (!phone) field.current?.focus();
-                    void ask({ message: idea }, idea);
+                    void ask(idea);
                   }}
                 >
                   {idea}

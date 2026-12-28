@@ -16,7 +16,7 @@ Searches come back at midnight Pacific time. **Settings → General** shows how 
 - play songs from your playlists, likes and history. **Search** shows matching ones while you type
 - search for something that someone searched for in the last 7 days. The saved results still work, and they don't count toward your limit
 
-YouTube gives Jubeline a fixed number of searches a day for everyone, so each person has a limit too. You can't add your own YouTube key. Your own AI key goes in **Settings → AI**.
+YouTube gives Jubeline a fixed number of searches a day for everyone, so each person has a limit too. With an account you get up to 30 new searches a day, and at least 10 on a day when many people search, until everyone's searches run out. Without one you get 5. You can't add your own YouTube key. Your own AI key goes in **Settings → AI**.
 
 ## Can Puff hear me in the background?
 

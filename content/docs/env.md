@@ -16,6 +16,7 @@ Copy `.env.example` to `.env.local` for local development or `.env` for Docker. 
 | ------------------------ | ------------------------------ |
 | `SEARCH_DAILY_CAP`       | 90 new searches for everyone   |
 | `SEARCH_USER_DAILY_CAP`  | 10 per account                 |
+| `SEARCH_USER_QUIET_DAILY_CAP` | 30 per account while more than half of everyone's searches are left |
 | `SEARCH_GUEST_DAILY_CAP` | 5 per guest network            |
 | `LINK_DAILY_CAP`         | 9000 units for pasted links    |
 | `LINK_USER_DAILY_CAP`    | 400 units per account          |

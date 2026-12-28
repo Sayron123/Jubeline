@@ -4,7 +4,7 @@ import { Link } from "@/shared/nav";
 import { KEY_HELP, validKey } from "@/features/auth/key-format";
 import { readKey, writeKey, type Kind } from "@/features/auth/keys";
 import { desktop } from "@/features/dev/bridge";
-import { localOk, shownError, testModel } from "@/features/puff/local";
+import { localOk, shownError, testGemini, testModel } from "@/features/puff/local";
 import { PRESETS, serviceOf, voiceOff } from "@/features/puff/services";
 import { api } from "@/shared/lib/site";
 import { Choice, Field } from "./field";
@@ -38,6 +38,20 @@ function ApiKey({ kind, stored, onStored }: { kind: Kind; stored: Found; onStore
       setMsg(key ? "Saved on this device." : "Key removed.");
     } catch {
       setMsg("Couldn’t update this key. Check access to device storage.");
+      setBusy(false);
+      return;
+    }
+    if (key && kind === "gemini") await test("Saved on this device. ");
+    setBusy(false);
+  }
+
+  async function test(before = "") {
+    setBusy(true);
+    setMsg(before + "Asking Google…");
+    try {
+      setMsg(before + (await testGemini()));
+    } catch (err) {
+      setMsg(before + shownError(err, "Couldn’t test the key. Check your connection."));
     } finally {
       setBusy(false);
     }
@@ -67,6 +81,11 @@ function ApiKey({ kind, stored, onStored }: { kind: Kind; stored: Found; onStore
         <Btn type="submit" disabled={busy || !value.trim()}>
           Save {name} key
         </Btn>
+        {stored && kind === "gemini" && (
+          <Btn disabled={busy} onClick={() => test()}>
+            Test {name} key
+          </Btn>
+        )}
         {stored && (
           <Btn disabled={busy} onClick={() => save("")}>
             Remove {name} key
@@ -355,7 +374,7 @@ export default function Ai() {
       </div>
       <details className="pref-more">
         <summary>Use your own keys (optional)</summary>
-        <p className="pref-lead">Your own key uses your quota with the provider, so Jubeline’s daily AI limits don’t apply. Song searches still use Jubeline’s daily limit.</p>
+        <p className="pref-lead">Your own key uses your quota with the provider, so Jubeline’s daily AI limits don’t apply. It doesn’t give you more YouTube searches. Jubeline’s daily limit for those is under General.</p>
         <small>
           Keys stay in {desktop() ? "the operating system’s secure store" : "this browser’s local storage"} and need
           HTTPS. Remove them before you share this device.{" "}

@@ -12,7 +12,7 @@ test("a member sees the number and when it starts again", () => {
 });
 
 test("a guest hears what an account gives, but not on a day when it would not help", () => {
-  assert.match(leftText({ left: 5, of: 5, everyone: false, signedIn: 10 }, winter).hint, /Sign in for 10 a day\.$/);
+  assert.match(leftText({ left: 5, of: 5, everyone: false, signedIn: 10 }, winter).hint, /Sign in for up to 10 a day\.$/);
   const short = leftText({ left: 2, of: 5, everyone: true, signedIn: 10 }, winter);
   assert.equal(short.value, "2 of 5");
   assert.match(short.hint, /^Everybody shares/);

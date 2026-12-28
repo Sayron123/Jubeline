@@ -2,7 +2,7 @@ import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import type { Who } from "../../auth/identity.ts";
 import { searchTracks, usedUp } from "./search.ts";
-import { searchCap, searchCache, personCap } from "../../../shared/lib/server.ts";
+import { leftToday, personCap, searchCache, searchCap, searchesLeft } from "../../../shared/lib/server.ts";
 import { resetBreaker } from "../../../shared/lib/store.ts";
 
 const guest = (n: number): Who => ({ kind: "guest", key: `g:search-${n}` });
@@ -71,6 +71,7 @@ test("an empty answer is not kept", async (ctx) => {
 test("a person's limit stops them before the shared one, and others go on", async (ctx) => {
   const seen = fake(ctx);
   const shared = ctx.mock.method(searchCap, "take", async () => true);
+  ctx.mock.method(searchCap, "remaining", async () => 45);
   for (let i = 0; i < 10; i++) assert.ok((await searchTracks(`fair ${i}`, user(20))).ok);
   assert.deepEqual(await searchTracks("fair 10", user(20)), { ok: false, reason: "user_cap" });
   assert.equal(shared.mock.callCount(), 10, "a refused search takes nothing from the others");
@@ -78,6 +79,24 @@ test("a person's limit stops them before the shared one, and others go on", asyn
   for (let i = 0; i < 5; i++) assert.ok((await searchTracks(`guest ${i}`, guest(20))).ok);
   assert.deepEqual(await searchTracks("guest 5", guest(20)), { ok: false, reason: "user_cap" });
   assert.equal(seen.youtube.length, 15);
+});
+
+test("while more than half of the day is left, an account gets 30 searches and a guest still 5", async (ctx) => {
+  fake(ctx);
+  ctx.mock.method(searchCap, "take", async () => true);
+  let left = 46;
+  ctx.mock.method(searchCap, "remaining", async () => left);
+  for (let i = 0; i < 12; i++) assert.ok((await searchTracks(`quiet ${i}`, user(21))).ok);
+  assert.deepEqual(await searchesLeft(user(21)), { left: 18, of: 30, everyone: false, signedIn: null });
+  assert.equal(await leftToday("search", user(21)), 18);
+  left = 45;
+  assert.deepEqual(await searchTracks("quiet 12", user(21)), { ok: false, reason: "user_cap" }, "the day got busy");
+  assert.deepEqual(await searchesLeft(user(21)), { left: 0, of: 10, everyone: false, signedIn: null });
+  left = 46;
+  for (let i = 12; i < 30; i++) assert.ok((await searchTracks(`quiet ${i}`, user(21))).ok);
+  assert.deepEqual(await searchTracks("quiet 30", user(21)), { ok: false, reason: "user_cap" });
+  for (let i = 0; i < 5; i++) assert.ok((await searchTracks(`quiet guest ${i}`, guest(21))).ok);
+  assert.deepEqual(await searchTracks("quiet guest 5", guest(21)), { ok: false, reason: "user_cap" });
 });
 
 test("when YouTube says the day is used up, it isn't asked again, and nothing is saved", async (ctx) => {

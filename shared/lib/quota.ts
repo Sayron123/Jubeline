@@ -44,9 +44,9 @@ export class DailyCap {
     }
   }
 
-  take(): boolean {
+  take(cap = this.cap): boolean {
     this.roll();
-    if (this.locked || this.count >= this.cap) return false;
+    if (this.locked || this.count >= cap) return false;
     this.count += 1;
     return true;
   }
@@ -62,8 +62,12 @@ export class DailyCap {
   }
 
   get remaining() {
+    return this.left();
+  }
+
+  left(cap = this.cap) {
     this.roll();
-    return this.locked ? 0 : Math.max(0, this.cap - this.count);
+    return this.locked ? 0 : Math.max(0, cap - this.count);
   }
 }
 

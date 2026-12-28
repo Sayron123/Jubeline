@@ -252,6 +252,23 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Watch out:** YouTube's [developer policies](https://developers.google.com/youtube/terms/developer-policies) ask us to say in the privacy page who gets the data, and we do. We found nothing in them about AI, and we did not read all of them word for word. Their [guide](https://developers.google.com/youtube/terms/developer-policies-guide) forbids new numbers made from YouTube data, so Puff gives no scores or statistics.
 - **How sure:** machine, with a pretend AI. How well the real AI chooses is measured with `npm run puff:score` (it needs a Gemini key).
 
+### A person's own Gemini key, and whose limit it is
+
+- **Date:** 2026-12-28
+- **Chose:** Puff names the limit that stopped it: Google's limit for the person's own key, or Jubeline's YouTube searches (`features/puff/refusal.ts`). Saving a Gemini key asks Google once if it works. "Try again" sends the last request again (`features/puff/again.ts`).
+- **Why:** the owner added a new key, asked Puff to try again and was told about a limit. An own key already skips Jubeline's AI limits, but not the YouTube searches, and Puff did not say which one it was.
+- **Will not do:** go on with Jubeline's key when the person's own is used up. That would spend everybody's calls without a word.
+- **Watch out:** Google counts per project and not per key, so a new key in the same project changes nothing.
+- **How sure:** machine, with a pretend Google. Not tested with a real key.
+
+### More searches on a quiet day
+
+- **Date:** 2026-12-28
+- **Chose:** an account gets up to 30 new searches while more than half of everybody's 90 are left, and 10 after that (`searchLimit` in `shared/lib/server.ts`). Guests stay at 5.
+- **Why:** with few people, most searches were left over at the end of the day while one person was stopped at 10.
+- **Watch out:** somebody who used 20 on a quiet morning has none left once the day gets busy.
+- **How sure:** machine.
+
 ## How the app is built
 
 ### Jubeline is mango on dark gray

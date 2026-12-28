@@ -31,8 +31,8 @@ const TEXT = {
 } as const;
 type Code = keyof typeof TEXT;
 
-const fail = (code: Code, status: number) =>
-  Response.json({ error: code, message: TEXT[code] }, { status, headers: NO_STORE });
+const fail = (code: Code, status: number, message: string = TEXT[code]) =>
+  Response.json({ error: code, message }, { status, headers: NO_STORE });
 
 function ipOf(req: Request) {
   return (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
@@ -110,7 +110,10 @@ export async function POST(req: Request) {
   if (!token) {
     await releaseLiveLock(who);
     if (status === 429 && !own) geminiRest.until = Date.now() + 60_000;
-    return fail(status === 429 ? "limit" : "error", status === 429 ? 429 : 502);
+    if (status !== 429) return fail("error", 502);
+    return own
+      ? fail("limit", 429, "Google says your own Gemini key reached its limit for voice chats. Try again later.")
+      : fail("limit", 429);
   }
   return Response.json(
     { token, model, maxSeconds, left: own ? null : await leftToday("live", who) },

@@ -1,5 +1,6 @@
 import { personal, badKey } from "../../../features/auth/personal.ts";
 import { GeminiError, readAudio, readContext, runGemini, transcribe, type GeminiResult } from "../../../features/puff/ai.ts";
+import { REFUSED, readRefusal } from "../../../features/puff/refusal.ts";
 import { readLibrary } from "../../../features/puff/mine.ts";
 import { HELP, parseBasic, type BasicIntent } from "../../../features/puff/basic.ts";
 import type { PuffAction, PuffResponse, RestReason } from "../../../features/puff/types.ts";
@@ -52,6 +53,11 @@ function restOf(e: unknown): RestReason {
   return e.status === 429 ? "limit" : "error";
 }
 
+/** With a person's own key the limit is Google's, so the text says so. */
+function restText(rest: RestReason, e: unknown, own: boolean): string {
+  return (own && e instanceof GeminiError && e.why && REFUSED[e.why]) || REST_TEXT[rest];
+}
+
 async function respond(own: boolean, who: Who | null, body: Omit<PuffResponse, "aiRemaining">, status = 200) {
   return Response.json({ ...body, aiRemaining: own ? null : await leftToday("puff", who) } satisfies PuffResponse, {
     status,
@@ -69,7 +75,7 @@ async function fetchGemini(key: string, body: Record<string, unknown>, ms: numbe
       redirect: "error",
       signal: AbortSignal.timeout(ms),
     });
-    if (!res.ok) throw new GeminiError(`Gemini ${res.status}`, res.status);
+    if (!res.ok) throw new GeminiError(`Gemini ${res.status}`, res.status, false, readRefusal(res.status, await res.json().catch(() => null)));
     return (await res.json()) as GeminiResult;
   } catch (e) {
     if (e instanceof GeminiError) throw e;
@@ -83,7 +89,9 @@ function geminiCaller(own: string | null, who: Who | null) {
   let round = 0;
   let deadline = 0;
   const fail = (e: GeminiError, ms: number) =>
-    console.error(`[puff] gemini failed kind=${e.status || e.message} model=${MODEL} round=${round} ms=${ms}`);
+    console.error(
+      `[puff] gemini failed kind=${e.status || e.message}${e.why ? ":" + e.why : ""} key=${own ? "own" : "shared"} model=${MODEL} round=${round} ms=${ms}`,
+    );
 
   return async (body: Record<string, unknown>): Promise<GeminiResult> => {
     const key = own ?? process.env.GEMINI_API_KEY;
@@ -141,6 +149,17 @@ export async function POST(req: Request) {
   }
   if (!body || typeof body !== "object")
     return reply(who, { reply: "Invalid request.", actions: [], mode: "basic" }, 400);
+  const call = geminiCaller(own, who);
+  if (body.test === true) {
+    if (!own) return reply(who, { reply: "Save your Gemini key first.", actions: [], mode: "basic" }, 400);
+    try {
+      await call({ contents: [{ role: "user", parts: [{ text: "Reply with OK" }] }], generationConfig: { maxOutputTokens: 16 } });
+      return await reply(who, { reply: "Google accepts this key. Puff uses it now.", actions: [], mode: "ai" });
+    } catch (e) {
+      const why = restOf(e);
+      return await reply(who, { reply: restText(why, e, true), actions: [], mode: "basic", rest: why });
+    }
+  }
   const audio = body.audio === undefined ? null : readAudio(body.audio);
   if (body.audio !== undefined && !audio) {
     return await reply(
@@ -165,7 +184,7 @@ export async function POST(req: Request) {
   }
 
   let rest: RestReason | undefined;
-  const call = geminiCaller(own, who);
+  let failure: unknown;
   if (body.ai === false) rest = "off";
   else if (!own && !process.env.GEMINI_API_KEY) rest = "no_key";
   else if (!own && Date.now() < geminiRest.until) rest = "limit";
@@ -182,8 +201,9 @@ export async function POST(req: Request) {
       return await reply(who, { reply: "", heard, actions: [], mode: "ai" });
     } catch (e) {
       rest = restOf(e);
+      failure = e;
     }
-    return await reply(who, { reply: REST_TEXT[rest], actions: [], mode: "basic", rest });
+    return await reply(who, { reply: restText(rest, failure, Boolean(own)), actions: [], mode: "basic", rest });
   }
 
   if (!rest) {
@@ -211,6 +231,7 @@ export async function POST(req: Request) {
       return await reply(who, { ...out, mode: "ai" });
     } catch (e) {
       rest = restOf(e);
+      failure = e;
     }
   }
 
@@ -238,5 +259,5 @@ export async function POST(req: Request) {
         });
   }
 
-  return await reply(who, { reply: `${REST_TEXT[rest ?? "error"]} ${HELP}`, actions: [], mode: "basic", rest });
+  return await reply(who, { reply: `${restText(rest ?? "error", failure, Boolean(own))} ${HELP}`, actions: [], mode: "basic", rest });
 }
