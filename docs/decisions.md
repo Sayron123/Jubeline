@@ -103,7 +103,7 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 
 - **Date:** 2026-12-28
 - **Chose:** a press on a kind draws a thick yellow tick with a few bubbles, in about 600 ms (`features/start/kind-list.tsx`, `styles/start.css`). The button itself keeps the accent color.
-- **Why:** the owner asked for yellow and bubbly. Everything picked in Jubeline has the accent color, which people choose themselves. On a yellow button the yellow tick would be hard to see.
+- **Why:** the owner asked for yellow and bubbly. Everything picked in Jubeline has the accent color, which people choose themselves. The accent starts as mango, but only a little of it is mixed into the button, so the yellow tick still shows.
 - **Should work:** a dark edge around the yellow keeps it readable on every background and accent (`shared/lib/sky.test.ts`). The choice counts at the press. With reduced motion only the finished tick shows.
 - **How sure:** machine.
 
@@ -230,6 +230,15 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **How sure:** machine, with a pretend AI. How well the real AI chooses is measured with `npm run puff:score` (it needs a Gemini key).
 
 ## How the app is built
+
+### Jubeline is mango on dark gray
+
+- **Date:** 2026-12-28
+- **Chose:** the J is mango with a red heart, the accent starts as mango `#ffc43a`, and the background starts as dark gray (`START` in `shared/lib/sky.ts`). The app icons have `#1c1c1e` behind them.
+- **Why:** the owner picked it from eight colors. Violet on dark blue looks like many AI-made apps.
+- **People keep the colors they picked.** Settings are saved whole, so somebody who still has both old violet values never changed them and gets the new start (`colors()` in `features/settings/safe.ts`). The preset **Violet** is one step away from the old value, so that picking it stays.
+- **Should work:** in the light theme mango gets darker, so it is as easy to see as violet was. The mascots and the example covers on the website keep their colors.
+- **How sure:** machine. Not tested: the icons on a real phone or computer.
 
 ### One shared UI for the website and the apps
 

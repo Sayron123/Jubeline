@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { PRESETS, luminance, rgb, tone } from "./sky.ts";
+import { FOLLOW_ACCENT, PRESETS, START, look, luminance, rgb, tone } from "./sky.ts";
 
 const css = readFileSync(new URL("../../styles/tokens.css", import.meta.url), "utf8");
 const [dark, light] = css.split('[data-theme="light"]');
@@ -19,15 +19,16 @@ const awkward = [
   { name: "green to magenta", top: "#00ff00", bottom: "#ff00ff" },
 ];
 
-for (const [theme, block] of [["dark", dark], ["light", light]] as const) {
+for (const theme of ["dark", "light"] as const) {
   test(`text stays readable on every background in the ${theme} theme`, () => {
     for (const pair of [...PRESETS, ...awkward]) {
       const { top, bottom } = tone(pair, 100, theme === "light");
+      const drawn = look(pair, 100, theme === "light", FOLLOW_ACCENT);
       // The background blends between the two colors, so check the blends too.
       for (let step = 0; step <= 10; step++) {
         const spot = rgb(top).map((v, i) => v + ((rgb(bottom)[i] - v) * step) / 10);
         for (const name of ["text", "muted"]) {
-          const ratio = contrast(token(block, name), spot);
+          const ratio = contrast(rgb(drawn["--" + name]), spot);
           assert.ok(ratio >= 4.5, `${pair.name} at ${step}: --${name} is ${ratio.toFixed(2)}:1`);
         }
       }
@@ -50,9 +51,8 @@ test("strength fades toward the theme, and the two colors stay different", () =>
 });
 
 test("the first paint in tokens.css matches the default settings", () => {
-  const start = PRESETS.find((p) => p.name === "Jubeline")!;
   for (const [block, isLight] of [[dark, false], [light, true]] as const) {
-    const { top, bottom } = tone(start, 65, isLight);
+    const { top, bottom } = tone(START.sky, START.strength, isLight);
     assert.deepEqual([token(block, "sky-top"), token(block, "sky-bottom")], [rgb(top), rgb(bottom)]);
   }
 });

@@ -1,4 +1,4 @@
-import type { Pair } from "../../shared/lib/sky.ts";
+import { START, type Pair } from "../../shared/lib/sky.ts";
 import { DEFAULT_PREFS, type MascotPrefs } from "../mas/prefs.ts";
 
 export type Cfg = {
@@ -50,10 +50,10 @@ export const defaults: Cfg = {
   keys: { play: " ", next: "n", prev: "p", shf: "s", rep: "r", up: "arrowup", down: "arrowdown", mute: "m", full: "f" },
   top: false,
   thm: "dark",
-  accent: "#b4a4ff",
-  sky: { top: "#8b6cff", bottom: "#2f6bff" },
+  accent: START.accent,
+  sky: START.sky,
   glass: 60,
   motion: true,
-  intensity: 65,
+  intensity: START.strength,
   mas: { ...DEFAULT_PREFS, follow: true },
 };

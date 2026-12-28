@@ -11,13 +11,13 @@ Use **Settings** at the bottom of the sidebar, the gear at the bottom of the pla
 
 ## Background and accent
 
-The background blends two colors, one at the top of the window and one at the bottom. Pick both, or start from a preset such as Black, Gray or White. The preview shows the result. **Color strength** makes the colors softer or stronger. Turn **Animated background** off to keep the same colors without movement. On phones and tablets the background is always still, so the app runs smoothly there.
+The background blends two colors, one at the top of the window and one at the bottom. Pick both, or start from a preset such as Black, Gray or White. **Jubeline** is the dark gray it starts with. The preview shows the result. **Color strength** makes the colors softer or stronger. Turn **Animated background** off to keep the same colors without movement. On phones and tablets the background is always still, so the app runs smoothly there.
 
 The dark theme darkens light colors and the light theme lightens dark ones, so text stays readable. For a true white background, use the light theme.
 
-The whole app follows your background: cards, Settings, pop-ups, text and buttons take its color. Black, Gray and White give a neutral look with no violet, and a colored background gives everything its own hue. The preview shows the same colors.
+The whole app follows your background: cards, Settings, pop-ups, text and buttons take its color. Black, Gray and White give a neutral look, and a colored background gives everything its own hue. The preview shows the same colors.
 
-The accent color changes sliders, buttons and selected items. The first accent follows your background. Pick any other accent to keep it whatever the background is.
+The accent color changes sliders, buttons and selected items. It starts as mango, the second color. The first color follows your background instead. Any other accent stays as it is, whatever the background is.
 
 ## Mascots
 

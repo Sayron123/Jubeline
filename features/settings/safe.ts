@@ -1,3 +1,4 @@
+import { OLD_START, type Pair } from "../../shared/lib/sky.ts";
 import { MOVE_IDS } from "../mas/prefs.ts";
 import { defaults, type Cfg } from "./cfg.ts";
 
@@ -109,10 +110,27 @@ const color = (val: unknown, fallback: string) => (/^#[\da-f]{6}$/i.test(text(va
 /** Below this the two background colors are too faint to tell apart. */
 export const MIN_INTENSITY = 20;
 
+/**
+ * The saved colors. Settings are saved whole, so somebody who never touched the colors still holds the old start: they get
+ * the new one. If only one of the two was changed, both stay, as they were picked to go together. The database allows no
+ * new keys, so a value is all there is to tell by, also for a copy that an older app syncs.
+ */
+function colors(cfg: Partial<Cfg>): { accent: string; sky: Pair } {
+  const old = OLD_START;
+  const accent = color(cfg.accent, defaults.accent);
+  // Settings saved before background colors existed tinted the background with the accent, so a chosen one carries over.
+  if (!cfg.sky) {
+    const picked = accent !== old.accent && accent !== defaults.accent;
+    return picked ? { accent, sky: { top: accent, bottom: old.sky.bottom } } : { accent: defaults.accent, sky: defaults.sky };
+  }
+  const sky = { top: color(cfg.sky.top, defaults.sky.top), bottom: color(cfg.sky.bottom, defaults.sky.bottom) };
+  const untouched = accent === old.accent && sky.top === old.sky.top && sky.bottom === old.sky.bottom;
+  return untouched ? { accent: defaults.accent, sky: defaults.sky } : { accent, sky };
+}
+
 export function clean(raw: unknown): Cfg {
   const cfg = (raw ?? {}) as Partial<Cfg>;
   const mas = cfg.mas ?? defaults.mas;
-  const accent = color(cfg.accent, defaults.accent);
   return {
     puff: bool(cfg.puff, true),
     ai: bool(cfg.ai, true),
@@ -130,12 +148,7 @@ export function clean(raw: unknown): Cfg {
     keys: cleanKeys(cfg.keys),
     top: cfg.top === true,
     thm: cfg.thm === "light" || cfg.thm === "system" ? cfg.thm : "dark",
-    accent,
-    // Settings saved before these colors existed tinted the background with the accent, so a chosen one carries over.
-    sky: {
-      top: color(cfg.sky?.top, accent === defaults.accent ? defaults.sky.top : accent),
-      bottom: color(cfg.sky?.bottom, defaults.sky.bottom),
-    },
+    ...colors(cfg),
     glass: num(cfg.glass, defaults.glass),
     motion: bool(cfg.motion, defaults.motion),
     intensity: num(cfg.intensity, defaults.intensity, MIN_INTENSITY),

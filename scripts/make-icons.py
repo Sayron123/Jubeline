@@ -18,7 +18,7 @@ from scipy import ndimage
 ROOT = Path(__file__).resolve().parent.parent
 ICONS = ROOT / "desktop/src-tauri/icons"
 MARGIN = 0.04  # of the icon's side, above and below the J
-BACK = np.array([21, 18, 38], float)  # #151226
+BACK = np.array([28, 28, 30], float)  # #1c1c1e
 
 
 def source() -> Image.Image:
@@ -74,7 +74,7 @@ def tiny(j: Image.Image, side: int = 16) -> Image.Image:
     solid = bare[..., 3] > 250
     r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
     ink = ndimage.binary_fill_holes(solid) & (r + g + b < 180)
-    cheek = solid & (r > 200) & (g > 110) & (b < 210) & (np.arange(j.height)[:, None] > j.height * 0.55)
+    cheek = solid & (r > 200) & (g < 165) & (b > 60) & (np.arange(j.height)[:, None] > j.height * 0.55)
     spots, found = ndimage.label(ink)
     middles = [ndimage.center_of_mass(ink, spots, n) for n in range(1, found + 1) if (spots == n).sum() > 50]
     face = ndimage.binary_dilation(ink | cheek, iterations=3)

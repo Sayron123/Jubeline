@@ -1,13 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { BASE_LOOK, DEFAULT_ACCENT, PRESETS, contrast, glassAlpha, look, rgb, saturate, tone } from "./sky.ts";
+import { BASE_LOOK, FOLLOW_ACCENT, OLD_START, PRESETS, START, contrast, glassAlpha, look, rgb, saturate, tone } from "./sky.ts";
 
 const css = readFileSync(new URL("../../styles/tokens.css", import.meta.url), "utf8");
 const [dark, light] = css.split('[data-theme="light"]');
 const raw = (block: string, name: string) => block.match(new RegExp(`--${name}: ([^;]+);`))![1].trim();
 
-const JUBELINE = PRESETS.find((p) => p.name === "Jubeline")!;
 const awkward = [
   { name: "yellow to white", top: "#ffff00", bottom: "#ffffff" },
   { name: "black to black", top: "#000000", bottom: "#000000" },
@@ -18,23 +17,23 @@ const awkward = [
 ];
 const everyPair = [...PRESETS, ...awkward];
 
-test("the Jubeline preset gets exactly the colors styles/tokens.css has", () => {
-  for (const [block, isLight] of [[dark, false], [light, true]] as const) {
-    const got = look(JUBELINE, 65, isLight, DEFAULT_ACCENT);
-    const base = BASE_LOOK[isLight ? "light" : "dark"];
-    const names: Record<string, string> = {
-      "--accent": "accent", "--accent-2": "accent-2", "--on-accent": "on-accent", "--deep": "deep",
-      "--solid": "solid", "--panel": "panel", "--line": "line", "--rim": "rim", "--text": "text",
-      "--muted": "muted", "--shadow": "shadow", "--focus": "focus", "--scrim": "scrim", "--veil": "veil",
-    };
-    for (const [variable, key] of Object.entries(names)) {
+test("the start look is the one styles/tokens.css has", () => {
+  assert.deepEqual(PRESETS.find((p) => p.name === "Jubeline"), { name: "Jubeline", ...START.sky });
+  for (const [block, isLight] of [[dark, false], [light, true]] as const)
+    for (const [variable, value] of Object.entries(look(START.sky, START.strength, isLight, START.accent))) {
+      const key = variable.slice(2);
       // The light block only repeats what it changes: the rest is inherited from the dark one.
       const written = new RegExp(`--${key}: `).test(block) ? raw(block, key) : raw(dark, key);
-      assert.equal(got[variable], written, `${isLight ? "light" : "dark"} ${variable}`);
+      assert.equal(value, written, `${isLight ? "light" : "dark"} ${variable}`);
     }
-    const written = new RegExp("--fill-rgb: ").test(block) ? raw(block, "fill-rgb") : raw(dark, "fill-rgb");
-    assert.equal(got["--fill-rgb"], written);
-    assert.equal(rgb(base.fill).join(" "), written);
+});
+
+test("the old violet start gets exactly the colors every look is turned from", () => {
+  for (const isLight of [false, true]) {
+    const got = look(OLD_START.sky, 65, isLight, FOLLOW_ACCENT);
+    const { accent2, onAccent, fill, ...rest } = BASE_LOOK[isLight ? "light" : "dark"];
+    for (const [key, value] of Object.entries({ ...rest, "accent-2": accent2, "on-accent": onAccent })) assert.equal(got["--" + key], value, key);
+    assert.equal(got["--fill-rgb"], rgb(fill).join(" "));
   }
 });
 
@@ -42,7 +41,7 @@ test("colors without hue give neutral surfaces and a neutral accent", () => {
   for (const name of ["Black", "Gray", "White"])
     for (const isLight of [false, true]) {
       const pair = PRESETS.find((p) => p.name === name)!;
-      const got = look(pair, 100, isLight, DEFAULT_ACCENT);
+      const got = look(pair, 100, isLight, FOLLOW_ACCENT);
       for (const variable of ["--accent", "--solid", "--text", "--muted", "--focus", "--accent-2"]) {
         const c = rgb(got[variable]);
         assert.ok(Math.max(...c) - Math.min(...c) <= 8, `${name} ${isLight} ${variable} is ${got[variable]}`);
@@ -63,7 +62,7 @@ test("colored choices give surfaces and an accent in their own hue", () => {
   for (const name of ["Forest", "Sunset", "Ocean"]) {
     const pair = PRESETS.find((p) => p.name === name)!;
     for (const isLight of [false, true]) {
-      const got = look(pair, 100, isLight, DEFAULT_ACCENT);
+      const got = look(pair, 100, isLight, FOLLOW_ACCENT);
       const spread = (c: number[]) => Math.max(...c) - Math.min(...c);
       assert.ok(spread(rgb(got["--accent"])) > 30, `${name} accent has color`);
       assert.ok(apart(hue(rgb(got["--accent"])), hue(rgb(tone(pair, 100, isLight).top))) < 70, `${name} accent hue`);
@@ -77,10 +76,10 @@ test("an accent the person picked is kept as picked", () => {
 
 for (const isLight of [false, true]) {
   test(`${isLight ? "light" : "dark"}: text, muted text, focus ring and accent stay readable on everything behind them`, () => {
-    for (const pair of everyPair)
+    for (const [pair, accent] of everyPair.flatMap((p) => [[p, FOLLOW_ACCENT], [p, START.accent]] as const))
       for (const strength of [10, 65, 100]) {
         const drawn = tone(pair, strength, isLight);
-        const got = look(pair, strength, isLight, DEFAULT_ACCENT);
+        const got = look(pair, strength, isLight, accent);
         const solid = rgb(got["--solid"]);
         const fill = got["--fill-rgb"].split(" ").map(Number);
         const [a, b] = [rgb(drawn.top), rgb(drawn.bottom)];
@@ -106,8 +105,8 @@ for (const isLight of [false, true]) {
         assert.ok(contrast(rgb(got["--text"]), solid) >= 4.5, `${pair.name}: solid button`);
         for (const back of [got["--accent"], got["--accent-2"]])
           assert.ok(contrast(rgb(got["--on-accent"]), rgb(back)) >= 4.5, `${pair.name}: label on ${back}`);
-        // Controls sit on the solid surface or the glass: the accent must be no harder to see than Jubeline's.
-        const worst = (l: ReturnType<typeof look>, p: typeof pair, st: number) => {
+        // Controls sit on the solid surface or the glass: the accent must be no harder to see than the old start's.
+        const worst = (l: ReturnType<typeof look>, p: typeof START.sky, st: number) => {
           const d = tone(p, st, isLight);
           const [x, y] = [rgb(d.top), rgb(d.bottom)];
           const f = l["--fill-rgb"].split(" ").map(Number);
@@ -119,7 +118,7 @@ for (const isLight of [false, true]) {
           }
           return Math.min(...backs.map((back) => contrast(rgb(l["--accent"]), back)));
         };
-        const floor = Math.min(3, worst(look(JUBELINE, 65, isLight, DEFAULT_ACCENT), JUBELINE, 65));
+        const floor = Math.min(3, worst(look(OLD_START.sky, 65, isLight, FOLLOW_ACCENT), OLD_START.sky, 65));
         const seen = worst(got, pair, strength);
         assert.ok(seen >= floor - 0.01, `${pair.name} @${strength}: accent is ${seen.toFixed(2)}:1, floor ${floor.toFixed(2)}`);
       }
@@ -132,7 +131,7 @@ test("every custom accent gets a readable label on both ends of the primary butt
   for (const isLight of [false, true])
     for (const r of steps) for (const g of steps) for (const b of steps) {
       const accent = "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
-      for (const pair of [PRESETS[0], JUBELINE, PRESETS[2]]) {
+      for (const pair of [PRESETS[0], OLD_START.sky, START.sky, PRESETS[2]]) {
         const got = look(pair, 65, isLight, accent);
         for (const [name, value] of Object.entries(got)) assert.ok(typeof value === "string" && value.length > 0, `${accent} ${name}`);
         const label = rgb(got["--on-accent"]);

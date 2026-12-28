@@ -525,7 +525,7 @@ html[data-refraction] .web .prefs::before {
   object-fit: cover;
 }
 .play-song img[data-none] {
-  background: linear-gradient(160deg, #191841, #433575 65%, #b171bb);
+  background: var(--art);
   padding: 4px;
   object-fit: contain;
 }

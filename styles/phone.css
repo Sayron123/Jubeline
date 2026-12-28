@@ -437,8 +437,8 @@ html[data-phone] body {
 }
 /* Tinted glass, lit from two corners in the colors of Jubeline's logo and mascots. */
 .ph-art {
-  --a: #b4a4ff;
-  --b: #7f6bff;
+  --a: #ffd65c;
+  --b: #ee9d00;
   position: relative;
   display: grid;
   place-items: center;
@@ -469,8 +469,8 @@ html[data-phone] body {
   --b: #f0708f;
 }
 .ph-art.history {
-  --a: #a682fb;
-  --b: #5a78ff;
+  --a: #f1e2c8;
+  --b: #a89272;
 }
 .ph-art.queue {
   --a: #80ded0;
