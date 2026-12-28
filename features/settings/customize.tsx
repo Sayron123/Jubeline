@@ -106,6 +106,9 @@ export default function Customize() {
       >
         <Sw disabled={lite} checked={cfg.motion && !lite} onChange={(ev) => setCfg({ motion: ev.target.checked })} />
       </Field>
+      <Field name="Light around the video" hint="Takes the colors of the song’s picture and dims while the song is paused. Only on this device">
+        <Sw checked={cfg.glow} onChange={(ev) => setCfg({ glow: ev.target.checked })} />
+      </Field>
       <h3>Theme and accent</h3>
       <Choice
         name="Theme"

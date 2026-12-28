@@ -29,7 +29,7 @@ History, Account and Settings are at the top right. Docs, Privacy and Terms are 
 
 While a song is loaded, the video stays at the top of every page, because YouTube's rules say it must be on screen while it plays. A small bar above the page buttons has the song's name and its buttons. Press the name to go back to Home. If the keyboard leaves too little room for the video, the song pauses and goes on when the video fits again.
 
-**Swipe** goes on with the song and queue you have. With nothing loaded, it starts your liked songs. Without those, it has only **Ask Puff** and **Search**. Swipe up under the video for the next song and down for the one before, or use the buttons. A short demo shows this the first time. On the last song, the song before it is named at the top: press it, or swipe down, to go back. **Swipe** in **Liked** makes your liked songs the queue, as **Start all** does. Swipes on the video itself belong to YouTube, so they don't change the song.
+**Swipe** goes on with the song and queue you have. With nothing loaded, it starts your liked songs. Without those, it has only **Ask Puff** and **Search**. Swipe up under the video for the next song and down for the one before, or use the buttons. A short demo shows this the first time. The card at the bottom shows which song is next: press it to start that one. On the last song, **Find more songs** opens Search, and the song before it is named at the top: press it, or swipe down, to go back. **Swipe** in **Liked** makes your liked songs the queue, as **Start all** does. Swipes on the video itself belong to YouTube, so they don't change the song.
 
 ## Hum a song
 
@@ -62,9 +62,9 @@ Press **Like** (the thumbs-up) to like a song. You can return to earlier songs t
 
 Press **Follow** next to the artist's name under the video. **Following** then shows their newest videos, and it is in the menu on a computer and in **Library** on a phone. Press an artist there to see only their videos or to **Unfollow**. You can start them, add them to the queue or save them like any other song, and it uses none of your searches.
 
-Follow works without an account and stays in Jubeline: it doesn't subscribe you on YouTube. You can follow up to 100 artists. New videos can take up to 6 hours to show up.
+Follow works without an account and stays in Jubeline: it doesn't subscribe you on YouTube. The first time, Jubeline asks if you want to sign in, so the artists you follow are on your other devices too. **Continue without an account** keeps them on this one. You can follow up to 100 artists. New videos can take up to 6 hours to show up.
 
-Some songs come from a channel that ends in **- Topic**. YouTube makes those by itself and gives no list of their videos. **Follow** then opens Search with the artist's name, so you can follow their own channel from one of its songs.
+Some songs come from a channel that ends in **- Topic**. YouTube makes those by itself and gives no list of their videos. **Follow** then shows channels that can be the artist's own, and you pick the right one. If Jubeline has not seen one yet, this uses one of your searches.
 
 ## Playlists
 

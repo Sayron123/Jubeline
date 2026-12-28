@@ -40,6 +40,42 @@
   inset: -10px -6px;
 }
 
+/* The channels to choose from when a song comes from a "- Topic" one. */
+.own-channels {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.own-channels li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 14px;
+  background: var(--panel);
+}
+.own-channels span {
+  display: grid;
+  min-width: 0;
+}
+.own-channels :is(strong, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.own-channels small {
+  color: var(--muted);
+}
+.own-channels .btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
 .artists {
   display: flex;
   gap: 6px;

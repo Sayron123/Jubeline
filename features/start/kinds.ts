@@ -133,7 +133,7 @@ export const KINDS: readonly Kind[] = [
     name: "Games",
     other: true,
     artists: [
-      ["IGN", "UCKy1dAqELo0zrOtPkf0eTMw"],
+      ["gameranx", "UCNvzD7Z-g64bPXxGzaQaa4g"],
       ["GameSpot", "UCbu2SsF-Or3Rsn3NxqODImw"],
       ["PlayStation", "UC-2Y8dQb0S6DtpxNgAKoJKA"],
       ["Mobile Legends", "UCqmld-BIYME2i_ooRTo1EOg"],

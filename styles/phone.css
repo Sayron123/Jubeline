@@ -1093,31 +1093,88 @@ html[data-phone] .modal .inp {
 /* Not .ph-now: by that name ui/phone/sheet.ts knows Home, and it would drag the video along with a swipe. */
 .ph-one {
   --air: clamp(4px, (100cqh - 600px) / 6, 38px); /* a taller phone gets more room between the rows */
-  display: grid;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   gap: var(--air);
-  padding-top: clamp(8px, var(--air), 20px);
+  padding-block: clamp(8px, var(--air), 20px) var(--air);
+}
+/* The name stays right under the video. The bar and the buttons share the room that is left. */
+.ph-one > :nth-child(2) {
+  margin-top: auto;
+}
+.ph-one > :last-child {
+  margin-bottom: auto;
 }
 .ph-before + .ph-one {
   padding-top: 0;
 }
-/* The top edge of the next card, at the bottom of this one: what a swipe up brings. */
+/* The top of the next card, at the bottom of this one: what a swipe up brings. */
 .ph-after {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin: auto calc(-1 * var(--pad)) 0;
-  padding: clamp(5px, (100cqh - 520px) / 16, 14px) var(--pad);
-  color: var(--muted);
-}
-.ph-after[data-next] {
-  position: relative;
+  gap: 14px;
+  margin: 0 calc(-1 * var(--pad));
+  padding: 14px var(--pad);
+  border: 0;
   border-radius: 24px 24px 0 0;
   background: var(--panel);
   box-shadow: inset 0 1px 0 var(--rim);
+  color: var(--muted);
+  text-align: left;
+}
+/* It is an edge of something larger, so it doesn't shrink under a finger as other buttons do. */
+.ph-after:enabled:active {
+  transform: none;
+}
+/* YouTube asks for at least 120 by 70 pixels where a picture starts a video. */
+.ph-after-pic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 144px;
+  height: 81px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--panel);
+}
+.ph-after-pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ph-after-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.ph-after-text strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.25;
+}
+.ph-after > svg {
+  flex: none;
+}
+.ph-last {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+  padding: 10px 0 14px;
+  color: var(--muted);
+}
+.ph-last p {
+  margin: 0;
 }
 /* The rest of that card, which comes into sight under a finger. */
-.ph-after[data-next]::after {
+.ph-after::after {
   content: "";
   position: absolute;
   top: 100%;
@@ -1126,10 +1183,35 @@ html[data-phone] .modal .inp {
   height: 100cqh;
   background: var(--panel);
 }
-.ph-after span {
+.ph-after-text > * {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.ph-after-text small {
   white-space: nowrap;
+}
+/* No room for the picture: one line, as low as a finger can press. */
+@container phone (max-height: 720px) {
+  .ph-after {
+    min-height: 44px;
+    padding-block: 5px;
+  }
+  .ph-after-pic,
+  .ph-after-text > :last-child {
+    display: none;
+  }
+  .ph-after-text {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .ph-after-text strong {
+    display: block;
+    white-space: nowrap;
+  }
+  .ph-after-text small {
+    flex: none;
+  }
 }
 /* One song is all there is on this page, so it is larger where there is room. */
 @container phone (min-width: 350px) and (min-height: 740px) {
@@ -1158,8 +1240,12 @@ html[data-phone] .modal .inp {
   .phone .ph-before + .ph-one .title {
     -webkit-line-clamp: 1;
   }
-  .ph-before ~ .ph-after {
-    padding-block: 0 6px;
+  .ph-last {
+    justify-content: center;
+    padding-block: 0;
+  }
+  .ph-last .btn {
+    display: none;
   }
 }
 /* Without a song there is no video, and this sits in the middle of the whole page. */

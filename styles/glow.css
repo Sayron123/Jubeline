@@ -1,0 +1,141 @@
+/* The light around the video (features/player/ui/glow.tsx). The colors are registered, so that one song's light fades
+   into the next one's. */
+@property --glow-left {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --glow-right {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --glow-top {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --glow-bottom {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+/* The light is the lowest thing in the player, so these need an order of their own. */
+.desk .widget {
+  position: relative;
+  isolation: isolate;
+}
+.glow {
+  position: absolute;
+  z-index: -1;
+  grid-area: video; /* the video's place, whatever its size is */
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.9s,
+    --glow-left 1.4s,
+    --glow-right 1.4s,
+    --glow-top 1.4s,
+    --glow-bottom 1.4s;
+}
+.glow[data-lit] {
+  opacity: 0.45;
+}
+.glow[data-lit][data-playing] {
+  opacity: 1;
+}
+.glow i {
+  position: absolute;
+  inset: 0;
+  border-radius: 13px; /* as the video */
+}
+.glow i:first-of-type {
+  box-shadow:
+    -34px 0 100px 12px var(--glow-left),
+    34px 0 100px 12px var(--glow-right);
+}
+.glow i:last-of-type {
+  box-shadow:
+    0 -34px 100px 12px var(--glow-top),
+    0 34px 100px 12px var(--glow-bottom);
+}
+/* On a PC the sides take turns, slowly. A phone has enough to do with the video. */
+html:not([data-lite]) .glow[data-moves][data-playing] i {
+  animation: glow-turn 7s ease-in-out infinite alternate;
+}
+html:not([data-lite]) .glow[data-moves][data-playing] i:last-of-type {
+  animation-delay: -7s;
+}
+@keyframes glow-turn {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+/* On a phone the video is as wide as the screen, so the light shows above and below it. */
+.phone .glow {
+  inset: -250px -45%;
+}
+/* There it is wider than the screen, so it is a soft spot and no edge. Each ends inside its box, or that would show. */
+.phone .glow i {
+  box-shadow: none;
+}
+.phone .glow i:first-of-type {
+  background:
+    radial-gradient(30% 50% at 30% 50%, var(--glow-left), transparent),
+    radial-gradient(30% 50% at 70% 50%, var(--glow-right), transparent);
+}
+.phone .glow i:last-of-type {
+  background:
+    radial-gradient(50% 40% at 50% 40%, var(--glow-top), transparent),
+    radial-gradient(50% 40% at 50% 60%, var(--glow-bottom), transparent);
+}
+/* The sheet under the video is glass, so it lies below the light: the light then falls on it. */
+.phone .widget::before {
+  z-index: -2;
+}
+/* Home's sheet moves the video down with it (styles/phone.css). */
+.phone[data-two][data-page="home"]:not([data-up]) .glow {
+  transform: translateY(calc(var(--drop) / 2));
+}
+.phone[data-glide][data-page="home"] .glow {
+  transition:
+    transform 0.34s cubic-bezier(0.3, 1.25, 0.5, 1),
+    opacity 0.9s,
+    --glow-left 1.4s,
+    --glow-right 1.4s,
+    --glow-top 1.4s,
+    --glow-bottom 1.4s;
+}
+.phone[data-two][data-page="home"] .widget:has(.glow[data-lit])::after {
+  content: none;
+}
+/* The desktop app's window is see-through around the player, so there the light is as large as the player and cut off at
+   its edge. The video has the left half (.decks), under the title bar and above the song's buttons. */
+.native .glow {
+  --deck: min(100% - 32px, 1500px);
+  grid-area: auto;
+  overflow: clip;
+  border-radius: inherit;
+}
+.native.cut .glow {
+  border-radius: calc(var(--radius) - 1px);
+}
+.native .glow i {
+  inset: 64px auto 196px calc((100% - var(--deck)) / 2);
+  width: calc((var(--deck) - 18px) * 0.535);
+}
+html[data-float] .glow {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .glow {
+    transition: none;
+  }
+  .glow i {
+    animation: none !important;
+  }
+}
