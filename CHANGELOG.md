@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.7.2 (2026-12-28)
+
+- Trending music is at the top when you look for something to play.
+- Search predicts what you want while you type.
+- Up to 30 new searches a day with an account, when it isn't busy.
+- Say "try again" to Puff and it repeats your last request.
+- Test your own Gemini key in Settings.
+- Fixed: with the phone's keyboard open, the first tap on Send or Search now counts.
+
+### Search
+
+- While you type, Jubeline predicts from your past searches, the artists you follow and the songs you have. Nothing is sent while you type.
+- Press the empty field to see your last searches. Remove one with the X, or press **Clear**.
+- With an account you have up to 30 new searches a day while more than half of everybody's are left, and 10 after that. **Settings > General** shows your number.
+
+### Puff and your own Gemini key
+
+- Puff now says which limit was reached: the YouTube searches, Jubeline's AI, or Google's limit on your own key. It also says when it starts again, in your own time.
+- **Settings > AI** has **Test Gemini key**, which says whether Google accepts the key. Saving a key tests it too.
+
 ## 0.7.1 (2026-12-28)
 
 - Android: sign in with Google or GitHub.

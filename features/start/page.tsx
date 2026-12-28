@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { ListMusic, Play, Shuffle } from "lucide-react";
+import { ListMusic, Play, Shuffle, TrendingUp } from "lucide-react";
 import { authHeaders } from "@/features/auth/headers";
 import { useNews } from "@/features/follow/ask";
 import { ago } from "@/features/follow/news";
@@ -25,20 +25,45 @@ const ignore = () => {};
 
 type RowProps = {
   title: string;
-  songs: { track: Track; note: string }[];
+  songs: { track: Track; note: string }[] | null;
   ready: boolean;
   onStart: (tracks: Track[]) => void;
   /** What shows in place of songs. */
   empty?: string;
+  /** The first row of the page: larger pictures, and always one line. Null songs are still loading. */
+  top?: boolean;
 };
 
 /** Songs as pictures: one row that scrolls sideways, or a grid where there is room. */
-function Row({ title, songs, ready, onStart, empty }: RowProps) {
+function Row({ title, songs, ready, onStart, empty, top }: RowProps) {
+  const look = top ? "find-row find-top" : "find-row";
+  const name = (
+    <h3>
+      {top && <Icn icon={TrendingUp} size={20} />}
+      {title}
+    </h3>
+  );
+  // As tall as the songs, so that nothing moves away from under a finger when they arrive.
+  if (!songs)
+    return (
+      <section className={look} aria-label={title} aria-busy>
+        {name}
+        <ul inert>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <li key={i} className="find-wait">
+              <i />
+              <strong>&nbsp;</strong>
+              <small>&nbsp;</small>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
   if (!songs.length && !empty) return null;
   const tracks = songs.map((s) => s.track);
   return (
-    <section className="find-row" aria-label={title}>
-      <h3>{title}</h3>
+    <section className={look} aria-label={title}>
+      {name}
       {songs.length ? (
         <ul>
           {songs.map(({ track, note }, i) => (
@@ -72,7 +97,7 @@ type Props = {
   home?: boolean;
 };
 
-/** Videos to choose from: by the kinds somebody likes, by what they play, and what is popular. */
+/** Videos to choose from: what is trending, the kinds somebody likes, and what they play. */
 export default function FindPage({ ready, plays, last, onContinue, onStart, home }: Props) {
   const chosen = useChosen();
   const hits = useSyncExternalStore(popular.on, popular.get, popular.none);
@@ -84,7 +109,7 @@ export default function FindPage({ ready, plays, last, onContinue, onStart, home
   const rows = likes.map((k) => ({ kind: k, songs: of(k.artists.map(([, id]) => id)) }));
   const recent = of(mine, new Set(plays.map((h) => h.track.id)));
   const liked = rows.flatMap((r) => r.songs.map((v) => v.track));
-  const pool = liked.length ? liked : hits;
+  const pool = liked.length ? liked : (hits ?? []);
   const card = (track: Track) => ({ track, note: track.channel });
 
   return (
@@ -95,6 +120,7 @@ export default function FindPage({ ready, plays, last, onContinue, onStart, home
           <Credit />
         </header>
       )}
+      <Row top title="Trending music" songs={hits && hits.map(card)} {...{ ready, onStart }} />
       {last && (
         <button type="button" className="find-last" aria-label={`Continue ${last.track.title}`} disabled={!ready} onClick={onContinue}>
           <img src={last.track.thumb} alt="" width={124} height={70} />
@@ -145,7 +171,6 @@ export default function FindPage({ ready, plays, last, onContinue, onStart, home
       ))}
       <Row title="You play these a lot" songs={often(plays).map(card)} {...{ ready, onStart }} />
       <Row title="New from channels you play" songs={recent.map((v) => ({ track: v.track, note: `${v.track.channel} · ${ago(v.at)}` }))} {...{ ready, onStart }} />
-      <Row title="Popular music right now" songs={hits.map(card)} {...{ ready, onStart }} />
     </div>
   );
 }

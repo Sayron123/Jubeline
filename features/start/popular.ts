@@ -48,11 +48,9 @@ const KEEP_MS = 60 * 60 * 1000;
 /** After a failure. The list is an extra, so nobody is told and nobody waits for it. */
 const REST_MS = 5 * 60 * 1000;
 
-const NONE: Track[] = [];
-
-/** Keeps the songs while the page is open, and loads them when somebody first looks. */
+/** Keeps the songs while the page is open, and loads them when somebody first looks. Null until the first answer. */
 export function makePopular(ask: () => Promise<Track[]>, now = Date.now) {
-  let songs = NONE;
+  let songs: Track[] | null = null;
   let next = 0;
   const listeners = new Set<() => void>();
   const load = async () => {
@@ -62,13 +60,14 @@ export function makePopular(ask: () => Promise<Track[]>, now = Date.now) {
       songs = await ask();
       next = now() + KEEP_MS;
     } catch {
+      songs ??= [];
       next = now() + REST_MS;
     }
     listeners.forEach((tell) => tell());
   };
   return {
     get: () => songs,
-    none: () => NONE,
+    none: () => null,
     on(listener: () => void) {
       listeners.add(listener);
       void load();

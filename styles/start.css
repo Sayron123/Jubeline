@@ -423,6 +423,36 @@
   }
 }
 
+/* What is trending comes first. Always one line, so that the rest of the page stays in sight. */
+.find-top h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+}
+.find-top h3 svg {
+  flex: none;
+  color: var(--accent);
+}
+.desk .find-top.find-row ul {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+}
+.desk .find-top.find-row li {
+  width: 208px;
+}
+.find-wait {
+  display: grid;
+  gap: 3px;
+}
+.find-wait i {
+  aspect-ratio: 16 / 9;
+  margin-bottom: 3px;
+  border-radius: 10px;
+  background: var(--line);
+}
+
 .ideas {
   display: flex;
   flex: none;

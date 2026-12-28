@@ -45,11 +45,11 @@ The recording goes to ACRCloud, a music recognition service, and there is a dail
 
 While nothing is started, videos to choose from take the place of the video: on Home on a phone, and in Search on a computer. Search shows them while something plays too. Nothing plays until you press, and none of it uses your searches.
 
+- **Trending music** is at the top: ten music videos that are popular on YouTube in your country right now. Swipe or scroll sideways to see them all.
 - **Continue** starts the song you stopped at last time, with your queue as you left it.
 - **What do you like?** Open this list and pick one or more to see the newest videos: kinds of music such as OPM or Rock, and also Games, News & politics, Sports, Comedy, Tech, Learning, Podcasts and Food. Press one again to take it away. You can skip this. Your choice stays on this device and does not sync.
 - **You play these a lot** shows up when you have started at least three songs more than once.
 - **New from channels you play** shows new videos of the artists and channels you play most.
-- **Popular music right now** has ten music videos that are popular on YouTube in your country.
 - **Surprise me** starts something random from what you picked, or a popular song.
 
 When your queue is empty, the rest of the row follows the song you press. When you already have a queue, only that song is added and your queue stays.
