@@ -649,13 +649,13 @@ html[data-phone] body {
 .phone[data-low] :is(.ph-new, :where(.chat) > .hint, .chat-form) {
   translate: 0 var(--sink);
 }
-/* The chat's messages scroll by themselves, above the text field. */
-.phone .chat:not(.empty) .chat-log {
+/* The chat scrolls by itself, above the text field. */
+.phone :is(.chat:not(.empty) .chat-log, .chat.empty .chat-mid) {
   margin-bottom: calc(-1 * var(--sink));
   padding-bottom: var(--sink);
   scroll-padding-bottom: var(--sink);
 }
-.phone:not([data-low], [data-rise]) .chat:not(.empty) .chat-log {
+.phone:not([data-low], [data-rise]) :is(.chat:not(.empty) .chat-log, .chat.empty .chat-mid) {
   clip-path: inset(0 0 var(--sink));
 }
 .phone .ph-peek {
@@ -917,10 +917,6 @@ html[data-phone] .modal .inp {
   }
   .phone .chat-hero {
     display: none;
-  }
-  .phone .chat.empty .chat-log {
-    flex: 1;
-    overflow: auto;
   }
 }
 

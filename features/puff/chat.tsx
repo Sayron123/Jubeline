@@ -342,49 +342,52 @@ export default function PuffChat({
 
   return (
     <div className={started ? "chat" : "chat empty"}>
-      {!started && cfg.mas.visible && (
-        <div className="chat-hero" aria-hidden="true">
-          <MascotArt state={mood} />
-        </div>
-      )}
-      <ul className="chat-log" role="log" aria-live="polite" aria-label="Chat with Puff">
-        {log.map((m) => (
-          <li key={m.id} className={m.from === "you" ? "bubble you" : m.draft ? "bubble puff card" : "bubble puff"}>
-            {m.draft && savePlaylist ? <PlaylistCard draft={m.draft} onSave={savePlaylist} /> : m.text}
-          </li>
-        ))}
-        {replying && (
-          // Announced once, when it is added. Removing it says nothing, and the reply that takes its place is read as new text.
-          <li className="bubble puff typing">
-            <span className="sr-only">Puff is replying</span>
-            <span className="dots" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
-          </li>
+      {/* While the chat is empty this part scrolls, so the text field below it always stays in sight. */}
+      <div className="chat-mid">
+        {!started && cfg.mas.visible && (
+          <div className="chat-hero" aria-hidden="true">
+            <MascotArt state={mood} />
+          </div>
         )}
-        <li ref={end} aria-hidden="true" />
-      </ul>
-      {!started && (
-        <ul className="ideas" aria-label="Things to ask Puff">
-          {ideasFor({ ai: aiOn, ...has }).map((idea) => (
-            <li key={idea}>
-              <button
-                type="button"
-                disabled={busy || recording}
-                onClick={() => {
-                  // The buttons go away. On a phone the field would open the keyboard, over the answer.
-                  if (!phone) field.current?.focus();
-                  void ask({ message: idea }, idea);
-                }}
-              >
-                {idea}
-              </button>
+        <ul className="chat-log" role="log" aria-live="polite" aria-label="Chat with Puff">
+          {log.map((m) => (
+            <li key={m.id} className={m.from === "you" ? "bubble you" : m.draft ? "bubble puff card" : "bubble puff"}>
+              {m.draft && savePlaylist ? <PlaylistCard draft={m.draft} onSave={savePlaylist} /> : m.text}
             </li>
           ))}
+          {replying && (
+            // Announced once, when it is added. Removing it says nothing, and the reply that takes its place is read as new text.
+            <li className="bubble puff typing">
+              <span className="sr-only">Puff is replying</span>
+              <span className="dots" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+            </li>
+          )}
+          <li ref={end} aria-hidden="true" />
         </ul>
-      )}
+        {!started && (
+          <ul className="ideas" aria-label="Things to ask Puff">
+            {ideasFor({ ai: aiOn, ...has }).map((idea) => (
+              <li key={idea}>
+                <button
+                  type="button"
+                  disabled={busy || recording}
+                  onClick={() => {
+                    // The buttons go away. On a phone the field would open the keyboard, over the answer.
+                    if (!phone) field.current?.focus();
+                    void ask({ message: idea }, idea);
+                  }}
+                >
+                  {idea}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       {warn && (
         <p className="hint" role="status">

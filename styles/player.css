@@ -1033,16 +1033,32 @@ button.pl-cover:hover {
   max-height: none;
   min-height: 0;
 }
+/* Once the chat has started, only .chat-log scrolls. */
+.chat-mid {
+  display: contents;
+}
+.chat.empty .chat-mid {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
 .chat.empty {
   gap: 8px;
 }
 .chat.empty .chat-hero {
+  /* Puff gets smaller before anything has to scroll. */
+  flex: 0 1 96px;
+  grid-template-rows: minmax(0, 1fr); /* so that the picture shrinks with it */
+  min-height: 56px;
   margin-top: auto;
-  height: 96px;
   animation: hero-in 0.5s ease both;
 }
 .chat.empty .chat-hero > * {
-  height: 96px;
   max-width: 110px;
 }
 .chat.empty .chat-log {
