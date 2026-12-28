@@ -23,8 +23,8 @@ const PUBLIC_MESSAGES = {
   error: "The natural voice couldn't speak. Try again later.",
 } as const;
 
-const fail = (code: keyof typeof PUBLIC_MESSAGES, status: number) =>
-  Response.json({ error: code, message: PUBLIC_MESSAGES[code] }, { status, headers: NO_STORE });
+const fail = (code: keyof typeof PUBLIC_MESSAGES, status: number, message: string = PUBLIC_MESSAGES[code]) =>
+  Response.json({ error: code, message }, { status, headers: NO_STORE });
 
 function fromOurPage(req: Request): boolean {
   const origin = req.headers.get("origin");
@@ -77,7 +77,8 @@ export async function POST(req: Request) {
       signal: AbortSignal.any([req.signal, AbortSignal.timeout(TIMEOUT_MS)]),
     });
     if (res.status === 429) {
-      if (!own) voiceRest.until = Date.now() + 60_000;
+      if (own) return fail("limit", 429, "Google says your own Gemini key reached its limit for voices. Try again later.");
+      voiceRest.until = Date.now() + 60_000;
       return fail("limit", 429);
     }
     if (res.ok && res.body) {

@@ -6,6 +6,7 @@ import type { Library } from "./mine";
 import type { PuffContext, PuffResponse } from "./types";
 import { authHeaders } from "@/features/auth/headers";
 import { readKey } from "@/features/auth/keys";
+import { inLocalTime } from "@/shared/lib/quota";
 import { api } from "@/shared/lib/site";
 import { openSpeaker, toBase64 } from "./audio";
 import { askOwn, hearOwn, readSearch, testOwn, type OwnDeps, type Recording } from "./own";
@@ -32,6 +33,16 @@ export async function hearOnServer(cfg: Cfg, recording: Blob): Promise<PuffRespo
     body: JSON.stringify({ audio: { mime: recording.type, data }, transcribe: true, ai: true, lang: cfg.lang }),
   });
   return res.json();
+}
+
+/** Tries the saved Gemini key once. Says what Google answered, ready to show. */
+export async function testGemini(): Promise<string> {
+  const res = await api("/api/puff", {
+    method: "POST",
+    headers: { "content-type": "application/json", ...(await authHeaders(true)) },
+    body: JSON.stringify({ test: true }),
+  });
+  return inLocalTime(((await res.json()) as PuffResponse).reply);
 }
 
 const own = (cfg: Cfg): OwnDeps => ({

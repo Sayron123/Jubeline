@@ -121,8 +121,9 @@ export function str(v: unknown, max: number): string {
 }
 
 const SEARCH_REFUSED: Record<string, string> = {
-  cap: "Search is used up for today for everyone. Say so plainly.",
-  user_cap: "This user's searches are used up for today. Say so plainly; they come back at midnight Pacific time.",
+  cap: "Today's YouTube searches are used up for everyone in Jubeline. Say so plainly, call them YouTube searches, and say that this is not a limit of the AI or of an API key.",
+  user_cap:
+    "This person's YouTube searches in Jubeline are used up for today; they come back at midnight Pacific time. Say so plainly, call them YouTube searches, and say that this is not a limit of the AI or of an API key.",
   no_key: "Search is not set up. Say so plainly.",
   session: "No more searches in this voice chat. Use the songs you found, and say so plainly.",
 };
@@ -247,8 +248,8 @@ export function summarize(actions: PuffAction[], playlist?: Draft, searchNote = 
   const q = actions.find((a) => a.type === "queue");
   if (q && q.type === "queue") return `Queued ${q.track.title}.`;
   if (actions.length > 0) return "Done.";
-  if (searchNote === "user_cap") return "You used your searches for today. They come back at midnight Pacific time.";
-  if (searchNote === "cap") return "Search is used up for today. It comes back at midnight Pacific time.";
+  if (searchNote === "user_cap") return "You used your YouTube searches for today. They come back at midnight Pacific time. An AI key doesn't change this.";
+  if (searchNote === "cap") return "Today's YouTube searches are used up for everyone. They come back at midnight Pacific time. An AI key doesn't change this.";
   return "I didn't catch that. Try asking for a song or a mood.";
 }
 

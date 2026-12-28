@@ -18,7 +18,7 @@ export function readLeft(body: unknown): SearchesLeft | null {
 /** The number, and what to know about it. */
 export function leftText({ left, of, everyone, signedIn }: SearchesLeft, now = new Date()) {
   const why = everyone && of !== null ? "Everybody shares Jubeline’s searches, and today’s are nearly used up. " : "";
-  const more = signedIn !== null && of !== null && signedIn > of && !everyone ? ` Sign in for ${signedIn} a day.` : "";
+  const more = signedIn !== null && of !== null && signedIn > of && !everyone ? ` Sign in for up to ${signedIn} a day.` : "";
   return {
     value: of === null ? String(left) : `${left} of ${of}`,
     hint: inLocalTime(`${why}They start again at midnight Pacific time.${more}`, now),

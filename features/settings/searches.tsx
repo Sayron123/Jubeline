@@ -28,7 +28,7 @@ export function Searches() {
         </span>
         {text && <strong>{text.value}</strong>}
       </div>
-      <small>Links, your own music and searches that somebody made in the last 7 days don’t use any.</small>
+      <small>Links, your own music and searches that somebody made in the last 7 days don’t use any. When many people search, each person gets fewer.</small>
     </>
   );
 }

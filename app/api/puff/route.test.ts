@@ -55,12 +55,12 @@ function fakeGeminiYouTubeAndStore(ctx: TestContext, script: (() => Response)[])
   return state;
 }
 
-async function ask(message: string, headers: Record<string, string> = {}) {
+async function ask(message: string, headers: Record<string, string> = {}, more: object = {}) {
   const res = await POST(
     new Request("https://jubeline.test/api/puff", {
       method: "POST",
       headers: { "content-type": "application/json", "x-forwarded-for": `10.1.0.${++ipN}`, ...headers },
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({ message, ...more }),
     }),
   );
   return res.json();
@@ -79,7 +79,7 @@ test("503 then OK answers, and the retry costs no second unit", async (ctx) => {
   assert.equal(w.gemini, 2);
   assert.deepEqual(sharedAndPersonUnitsTaken(w.units), { shared: 1, person: 1 });
   assert.equal(w.logs.length, 1);
-  assert.match(w.logs[0], /^\[puff\] gemini failed kind=503 model=[\w.-]+ round=1 ms=\d+$/);
+  assert.match(w.logs[0], /^\[puff\] gemini failed kind=503 key=shared model=[\w.-]+ round=1 ms=\d+$/);
 });
 
 test("503 twice stops there, says it is a short problem, and logs nothing personal", async (ctx) => {
@@ -159,6 +159,45 @@ test("the person's own key is retried without touching any limit", async (ctx) =
   ctx.mock.method(geminiRpm, "take", () => false);
   const body = await ask("hello puff", { "x-gemini-key": "AIza" + "x".repeat(35) });
   assert.equal(body.reply, "Hi.");
+  assert.deepEqual(sharedAndPersonUnitsTaken(w.units), { shared: 0, person: 0 });
+});
+
+const refuses = (status: number, ...details: object[]) => () => Response.json({ error: { message: "secret detail", details } }, { status });
+const over = (quotaId: string, quotaValue: string) => ({ violations: [{ quotaId, quotaValue }] });
+const OWN = { "x-gemini-key": "AIza" + "y".repeat(35) };
+
+test("a refused personal key is told that it is Google's limit, and which one", async (ctx) => {
+  for (const [answer, says, log] of [
+    [refuses(429, over("GenerateRequestsPerDayPerProjectPerModel-FreeTier", "500")), /^Google says your own Gemini key is used up for today.*same Google project/, "429:day"],
+    [refuses(429, over("GenerateRequestsPerMinutePerProjectPerModel-FreeTier", "15")), /^Google says.*Wait a minute/, "429:minute"],
+    [refuses(429, over("GenerateRequestsPerDayPerProjectPerModel-FreeTier", "0")), /^Google gives your own Gemini key no requests/, "429:none"],
+    [refuses(429), /^Google says your own Gemini key reached its limit/, "429:some"],
+    [refuses(400, { reason: "API_KEY_INVALID" }), /^Google doesn't accept your own Gemini key/, "400:key"],
+  ] as const) {
+    await ctx.test(log, async (sub) => {
+      const w = fakeGeminiYouTubeAndStore(sub, [answer]);
+      const body = await ask("hello puff", OWN);
+      assert.match(body.reply, says);
+      assert.doesNotMatch(body.reply, /secret|resting/);
+      assert.equal(geminiRest.until, 0, "the shared key goes on");
+      assert.equal(w.logs.length, 1);
+      assert.match(w.logs[0], new RegExp(`kind=${log} key=own `));
+      assert.doesNotMatch(w.logs[0], /secret|AIza/);
+    });
+  }
+});
+
+test("the shared key's limit keeps its own text", async (ctx) => {
+  fakeGeminiYouTubeAndStore(ctx, [refuses(429, over("GenerateRequestsPerDayPerProjectPerModel-FreeTier", "500"))]);
+  assert.match((await ask("hello puff")).reply, /^Puff is resting\. Too many requests/);
+});
+
+test("testing a key asks Google once, counts nothing and needs an own key", async (ctx) => {
+  const w = fakeGeminiYouTubeAndStore(ctx, [ok({ text: "OK" }), refuses(403)]);
+  assert.equal((await ask("", OWN, { test: true })).reply, "Google accepts this key. Puff uses it now.");
+  assert.match((await ask("", OWN, { test: true })).reply, /doesn't accept/);
+  assert.match((await ask("", {}, { test: true })).reply, /Save your Gemini key/);
+  assert.equal(w.gemini, 2);
   assert.deepEqual(sharedAndPersonUnitsTaken(w.units), { shared: 0, person: 0 });
 });
 

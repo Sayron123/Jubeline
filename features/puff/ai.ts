@@ -2,14 +2,18 @@ import type { Library } from "./mine.ts";
 import type { Draft, PuffAction, PuffContext } from "./types.ts";
 import { TOOL_DECLARATIONS, summarize, toolbox, type Search, type SearchResult } from "./tools.ts";
 
+import type { Refusal } from "./refusal.ts";
+
 export class GeminiError extends Error {
   readonly status: number;
 
   readonly local: boolean;
-  constructor(msg: string, status: number, local = false) {
+  readonly why?: Refusal;
+  constructor(msg: string, status: number, local = false, why?: Refusal) {
     super(msg);
     this.status = status;
     this.local = local;
+    this.why = why;
   }
 }
 

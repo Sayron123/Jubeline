@@ -72,7 +72,7 @@ test("each person has their own daily allowance, users get more than guests", as
   assert.equal(await personCap("search", user2).take(), true);
   for (let i = 0; i < 5; i++) assert.equal(await personCap("search", guest).take(), true);
   assert.equal(await personCap("search", guest).take(), false);
-  assert.equal(await leftToday("search", user1), 0);
+  assert.equal(await personCap("search", user1).remaining(), 0);
   assert.ok((await leftToday("search", user2)) > 0);
   assert.equal(await personCap("puff", user1).take(), true);
 });

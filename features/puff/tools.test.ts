@@ -76,9 +76,9 @@ test("real searches stop at two per request; cached ones are free but bounded", 
 test("used-up search is said plainly and the reply says so without Gemini text", async () => {
   const box = toolbox(searcher([{ ok: false, reason: "user_cap" }]).search);
   const r = await box.handle("search_song", { query: "x" });
-  assert.match(String(r.error), /used up/);
+  assert.match(String(r.error), /YouTube searches.*used up.*not a limit of the AI/);
   const { actions, playlist, searchNote } = box.result();
-  assert.match(summarize(actions, playlist, searchNote), /used your searches/);
+  assert.match(summarize(actions, playlist, searchNote), /used your YouTube searches.*AI key doesn't change this/);
 });
 
 test("summary for a small playlist says few were found and that Save keeps it", () => {

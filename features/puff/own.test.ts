@@ -232,7 +232,7 @@ test("used-up searches reach the model as a reason, and the reply says so withou
   const t = setup([says.chat("", [search]), says.chat("")], { search: async () => ({ ok: false, reason: "user_cap" }) });
   const out = await askOwn(groq, MAKE, CTX, t.deps);
   assert.match(t.sent[1].body.messages[3].content, /used up for today/);
-  assert.match(out.reply, /You used your searches for today/);
+  assert.match(out.reply, /You used your YouTube searches for today/);
 });
 
 test("search answers are mapped, and broken songs are dropped", async () => {

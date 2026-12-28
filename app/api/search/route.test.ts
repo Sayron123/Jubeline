@@ -1,5 +1,6 @@
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
+import { searchCap } from "../../../shared/lib/server.ts";
 import { resetBreaker } from "../../../shared/lib/store.ts";
 import { GET as playlist } from "../playlist/route.ts";
 import { GET as video } from "../video/route.ts";
@@ -86,10 +87,11 @@ test("a used-up day is a 429 with a clear message, and YouTube is not asked", as
 
 test("asking how many searches are left uses none, and tells a guest their own number", async (ctx) => {
   const seen = fake(ctx);
+  ctx.mock.method(searchCap, "remaining", async () => 90);
   const res = await left(get("/api/search/left"));
   assert.equal(res.headers.get("cache-control"), "no-store");
   const body = await res.json();
-  assert.deepEqual([body.of, body.signedIn], [5, 10]);
+  assert.deepEqual([body.of, body.signedIn], [5, 30]);
   assert.ok(body.left >= 0 && body.left <= 5);
   assert.deepEqual([seen.limits, seen.keys], [[], []]);
 });

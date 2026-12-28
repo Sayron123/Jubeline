@@ -1,6 +1,6 @@
 # Get your AI key
 
-Jubeline works without a key, with daily limits. Your own AI key lifts the AI limits. Add it in **Settings > AI > Use your own keys (optional)**. It stays on your device.
+Jubeline works without a key, with daily limits. Your own AI key lifts Jubeline's AI limits, but not the limit on YouTube searches. Add it in **Settings > AI > Use your own keys (optional)**. It stays on your device.
 
 You can't add a YouTube key. YouTube searches use Jubeline's own key, with [daily limits](/docs/faq) shared by everyone. A YouTube key you added before is deleted from your device when you open Jubeline 0.7.0 or newer.
 
@@ -12,7 +12,11 @@ Pick the provider in **Settings > AI > Use your own keys (optional) > AI provide
 
 1. Open [Google AI Studio](https://aistudio.google.com/apikey) and sign in.
 2. Select **Create API key**.
-3. Paste it into the Gemini key field. Keys that start with `AQ.` work too.
+3. Paste it into the Gemini key field and select **Save Gemini key**. Keys that start with `AQ.` work too. Jubeline then asks Google if the key works. **Test Gemini key** asks again.
+
+Google has its own limits. They count for the Google project, not for the key, so a new key in the same project doesn't give you more. If Puff says that Google refused your key, look at the project in Google AI Studio, wait, or remove the key to use Jubeline's.
+
+If Puff says that your **YouTube searches** are used up, a new AI key doesn't help. **Settings > General** shows how many you have left. Links, your playlists, likes and history still play.
 
 A key may hold 10 to 256 letters, numbers, dots, underscores and hyphens, with no spaces. If the form says the key is not valid, check that you copied the whole key and nothing else.
 
