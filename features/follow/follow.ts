@@ -18,6 +18,8 @@ export const isFollowed = (list: Follow[], id?: string) => !!id && list.some((f)
 const cut = (list: Follow[]) =>
   list.length <= ROWS ? list : [...list].sort((a, b) => Number(b.following) - Number(a.following) || b.updatedAt - a.updatedAt).slice(0, ROWS);
 
+const topicsOf = (f?: Follow) => (f?.topics?.length ? { topics: f.topics } : null);
+
 /**
  * Follows or unfollows an artist.
  * @param song - one of the artist's, for the name until the Following page asks YouTube for it. Only a song with a known
@@ -25,15 +27,19 @@ const cut = (list: Follow[]) =>
  */
 export function setFollow(list: Follow[], id: string, following: boolean, song?: Track, now = Date.now()): Follow[] {
   const had = list.find((f) => f.id === id);
-  const fresh = { id, name: song?.checked ? song.channel : "", thumb: "", checked: song?.checked };
+  const fresh = { id, name: song?.checked ? song.channel : "", thumb: "", checked: song?.checked, ...topicsOf(had) };
   return cut([{ ...(had?.name ? had : fresh), following, updatedAt: Math.max(now, (had?.updatedAt ?? 0) + 1) }, ...list.filter((f) => f !== had)]);
 }
 
-export const mergeFollows = (local: Follow[], remote: Follow[]) => cut(mergeNewest(local, remote, (f) => f.id));
+/** An artist keeps the "- Topic" channels from here, whichever copy wins, as `remote` comes without them. */
+export function mergeFollows(local: Follow[], remote: Follow[]): Follow[] {
+  const mine = new Map(local.map((f) => [f.id, f]));
+  return cut(mergeNewest(local, remote, (f) => f.id).map((f) => ({ ...f, ...topicsOf(mine.get(f.id)) })));
+}
 
 /** Without a name and picture that are too old to keep. YouTube allows 30 days (Developer Policies III.E.4.d). */
 export const fit = (f: Follow, now = Date.now()): Follow =>
-  f.checked !== undefined && now - f.checked < KEEP_MS ? f : { id: f.id, name: "", thumb: "", following: f.following, updatedAt: f.updatedAt };
+  f.checked !== undefined && now - f.checked < KEEP_MS ? f : { id: f.id, name: "", thumb: "", following: f.following, updatedAt: f.updatedAt, ...topicsOf(f) };
 
 /** What was saved on this device. Anything else in there is left out. */
 export function readFollows(raw: unknown, now = Date.now()): Follow[] {
@@ -49,6 +55,7 @@ export function readFollows(raw: unknown, now = Date.now()): Follow[] {
           checked: typeof f.checked === "number" ? f.checked : undefined,
           following: f.following !== false,
           updatedAt: f.updatedAt,
+          ...(Array.isArray(f.topics) && topicsOf({ ...f, topics: f.topics.filter(isChannel) })),
         },
         now,
       ),

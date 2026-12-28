@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { aged, followOf, ownChannels, sameName } from "./own.ts";
-import { setFollow } from "./follow.ts";
+import { aged, followOf, linkTopic, ownChannels, sameName } from "./own.ts";
+import { mergeFollows, readFollows, setFollow } from "./follow.ts";
 import type { Follow, Track } from "@/shared/lib/types";
 
 const id = (n: number) => "UC" + String(n).padStart(22, "0");
@@ -30,6 +30,28 @@ test("no more than four to choose from, and none for a name without letters", ()
   assert.equal(ownChannels("BINI", Array.from({ length: 9 }, (_, i) => song("BINI " + i, i))).length, 4);
   assert.deepEqual(ownChannels("NF", [song("Ben Folds", 1), song("NF fans", 2)]), []);
   assert.deepEqual(ownChannels("???", [song("???", 1)]), []);
+});
+
+test("a picked channel with another name counts for the Topic song, also after sync, a restart and Unfollow", () => {
+  const topic = song("TJ Monterde - Topic", 9);
+  const list = linkTopic(setFollow([], id(1), true, song("TJ Monterde Songs", 1), 5), id(1), id(9));
+  assert.equal(followOf(list, topic)?.id, id(1));
+  assert.equal(followOf(list, song("Someone - Topic", 8)), undefined);
+
+  const remote = [{ ...list[0], topics: undefined, updatedAt: 50 }];
+  assert.equal(followOf(mergeFollows(list, remote), topic)?.id, id(1));
+  assert.equal(followOf(readFollows(JSON.parse(JSON.stringify(list)), 1e12), topic)?.id, id(1));
+
+  const off = setFollow(list, id(1), false);
+  assert.equal(followOf(off, topic), undefined);
+  assert.equal(followOf(setFollow(off, id(1), true), topic)?.id, id(1));
+});
+
+test("the last pick for a Topic channel wins, also over a channel with the artist's name", () => {
+  const list = linkTopic([follow("GDEE", 1), { ...follow("GDEE Live", 2), topics: [id(9)] }, follow("GDEE TV Show", 3)], id(3), id(9));
+  assert.deepEqual(list.map((f) => f.topics), [undefined, [], [id(9)]]);
+  assert.equal(followOf(list, song("GDEE - Topic", 9))?.id, id(3));
+  assert.deepEqual(readFollows([{ ...list[2], topics: ["bad", 7, id(9)] }])[0].topics, [id(9)]);
 });
 
 test("a Topic song counts as followed once the artist's own channel is", () => {

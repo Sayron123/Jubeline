@@ -42,6 +42,8 @@ export type Follow = {
   /** False after Unfollow, so that other devices hear about it. */
   following: boolean;
   updatedAt: number;
+  /** The "- Topic" channels whose songs are by this artist, as the person said. Only on this device: the database has no place for them. */
+  topics?: string[];
 };
 
 export type HistoryItem = { track: Track; at: number };

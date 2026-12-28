@@ -43,8 +43,20 @@ export function ownChannels(artist: string, tracks: Track[]): Track[] {
     .slice(0, MOST);
 }
 
-/** The followed channel that stands for the artist of a song: the song's own, or the artist's for a "- Topic" one. */
+/** Remembers which artist's songs a "- Topic" channel has. Only one artist has it, the last one the person picked. */
+export const linkTopic = (list: Follow[], id: string, topicId: string): Follow[] =>
+  list.map((f) => {
+    const others = (f.topics ?? []).filter((t) => t !== topicId);
+    if (f.id === id) return { ...f, topics: [...others, topicId] };
+    return others.length === (f.topics ?? []).length ? f : { ...f, topics: others };
+  });
+
+/**
+ * The followed channel that stands for the artist of a song. For a "- Topic" one that is the channel the person picked
+ * for it, or else one with the artist's name.
+ */
 export function followOf(follows: Follow[], song: Track): Follow | undefined {
   const topic = topicOf(song.channel);
-  return followed(follows).find((f) => f.id === song.channelId || (!!topic && sameName(topic, f.name)));
+  const list = followed(follows);
+  return list.find((f) => f.id === song.channelId || (!!song.channelId && f.topics?.includes(song.channelId))) ?? list.find((f) => !!topic && sameName(topic, f.name));
 }
