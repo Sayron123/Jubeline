@@ -33,6 +33,10 @@ While a song is loaded, the video stays at the top of every page, because YouTub
 
 ## Hum a song
 
+While you type, Jubeline predicts what you want: things you searched for before, and artists you follow or have songs of. Press one to search for it. On a keyboard, use Down and Up. Predictions use no search and nothing is sent while you type, but pressing one counts like any search. Something found in the last 7 days is saved, so it doesn't count.
+
+Press the empty field to see your last searches. Remove one with the X, or press **Clear**. They stay on this device, and signing out removes those of your account.
+
 Don't know the name? Press **Hum a song** beside the search button, then hum, sing or whistle the melody for up to 12 seconds. **Search now** looks earlier, after 3 seconds. Your music pauses while the microphone is on and goes on afterwards. Pick one of the songs to start it, queue it or save it. If nothing fits, try a longer part of the melody or sing the words.
 
 The recording goes to ACRCloud, a music recognition service, and there is a daily limit. See [Privacy](/privacy). The button is there only when the site has this turned on and your browser can record.

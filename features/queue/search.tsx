@@ -10,8 +10,12 @@ import { TrackRow } from "./row";
 
 type Found = { tracks: Track[]; kind: "search" | "playlist" | "video"; query: string };
 
-/** Song search by text, video link or playlist link. It runs on submit only: YouTube searches are limited per day. */
-export function useSearch(notify: (msg: string) => void) {
+/**
+ * Song search by text, video link or playlist link. It runs on submit only: YouTube searches are limited per day.
+ *
+ * @param worked - hears the words of a search that found something. Not called for a link.
+ */
+export function useSearch(notify: (msg: string) => void, worked?: (query: string) => void) {
   const [query, setQuery] = useState("");
   /** What the loader says while a search runs. */
   const [seeking, setSeeking] = useState<string | null>(null);
@@ -23,11 +27,12 @@ export function useSearch(notify: (msg: string) => void) {
   const running = useRef(false);
   const busy = seeking !== null;
 
-  const run = async (e: FormEvent) => {
-    e.preventDefault();
-    const q = query.trim();
+  /** Puts this text in the field and searches for it. */
+  const go = async (text: string) => {
+    const q = text.trim();
     if (!q || running.current) return;
     running.current = true;
+    setQuery(text);
     const { url, kind, label } = plan(q);
     const started = Date.now();
     setSeeking(label);
@@ -46,6 +51,7 @@ export function useSearch(notify: (msg: string) => void) {
         setFound(res.ok ? { tracks, kind, query: q } : null);
         if (!res.ok) notify(inLocalTime(body.message ?? "Something went wrong."));
         else if (count === 0) notify("No songs found.");
+        else if (kind === "search") worked?.(q);
       };
     } catch {
       show = () => {
@@ -58,6 +64,10 @@ export function useSearch(notify: (msg: string) => void) {
     setSeeking(null);
     running.current = false;
   };
+  const run = (e: FormEvent) => {
+    e.preventDefault();
+    return go(query);
+  };
 
   const clear = () => {
     setQuery("");
@@ -66,7 +76,7 @@ export function useSearch(notify: (msg: string) => void) {
     setRemaining(null);
   };
 
-  return { query, setQuery, busy, seeking, said, found, remaining, run, clear };
+  return { query, setQuery, busy, seeking, said, found, remaining, go, run, clear };
 }
 
 /** The loader in the place of the results. It is of one family with the hum search's circle. */
@@ -107,6 +117,7 @@ export function SearchForm({ find, label = "Search", placeholder = "Song, artist
           placeholder={placeholder}
           aria-label={label}
           maxLength={200}
+          autoComplete="off"
         />
         <button type="submit" className="btn solid" aria-label="Find songs" disabled={find.busy}>
           <Icn icon={Search} />

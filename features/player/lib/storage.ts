@@ -1,5 +1,6 @@
 import { mergeHistory } from "../../plist/merge.ts";
 import { packPictures, unpackPictures } from "../../plist/picture.ts";
+import { adoptPast, clearPast } from "../../queue/past.ts";
 import { readFollows } from "../../follow/follow.ts";
 import type { Follow, HistoryItem, Like, Plist, RepeatMode, Track } from "@/shared/lib/types";
 
@@ -53,6 +54,7 @@ export function load(id?: string): Saved {
       localStorage.removeItem(KEY);
       localStorage.removeItem("jubeline:sync-owner");
     }
+    if (id) adoptPast(id);
     const saved = id ? localStorage.getItem(KEY + ":" + id) : null;
     const raw = saved ?? localStorage.getItem(KEY);
     if (!raw) return EMPTY;
@@ -129,4 +131,5 @@ export function save(s: Saved, id?: string) {
 export function forget(id: string) {
   localStorage.removeItem(keyOf(KEY, id));
   localStorage.removeItem(keyOf(PICTURES, id));
+  clearPast(id);
 }

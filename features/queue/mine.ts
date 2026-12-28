@@ -2,7 +2,8 @@ import type { HistoryItem, Like, Plist, Track } from "@/shared/lib/types";
 
 export type Library = { likes: Like[]; playlists: Plist[]; history: HistoryItem[] };
 
-const plain = (s: string) =>
+/** For comparing words: without capitals and accents. */
+export const plain = (s: string) =>
   s
     .normalize("NFD")
     .replace(/\p{M}/gu, "")

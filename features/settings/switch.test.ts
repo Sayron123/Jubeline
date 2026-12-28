@@ -2,6 +2,7 @@ import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { createClient } from "@supabase/supabase-js";
 import { EMPTY, load, save } from "../player/lib/storage.ts";
+import { addPast, rawPast } from "../queue/past.ts";
 import { cancelSwitch, choosing, clearLocal, finishSwitch, readMark, startSwitch } from "./switch.ts";
 
 class Memory {
@@ -35,6 +36,12 @@ function seed() {
   save(library("guest list"));
   for (const id of ["old", "new", "other"]) local.setItem("jubeline:settings:" + id, id);
 }
+
+test("signing out removes the account's past searches, also when its library has to stay", () => {
+  for (const id of ["old", "other"]) addPast("halo", id);
+  clearLocal("old", false);
+  assert.deepEqual([rawPast("old"), rawPast("other")], [null, '["halo"]']);
+});
 
 test("starting and cancelling a switch removes nothing", () => {
   seed();
