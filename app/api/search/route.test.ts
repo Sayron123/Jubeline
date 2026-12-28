@@ -4,6 +4,7 @@ import { resetBreaker } from "../../../shared/lib/store.ts";
 import { GET as playlist } from "../playlist/route.ts";
 import { GET as video } from "../video/route.ts";
 import { GET as search } from "./route.ts";
+import { GET as left } from "./left/route.ts";
 
 const SHARED = "test-shared-key-0000";
 const PERSONAL = "test-personal-key-0000";
@@ -81,4 +82,14 @@ test("a used-up day is a 429 with a clear message, and YouTube is not asked", as
       assert.deepEqual(seen.keys, []);
     });
   }
+});
+
+test("asking how many searches are left uses none, and tells a guest their own number", async (ctx) => {
+  const seen = fake(ctx);
+  const res = await left(get("/api/search/left"));
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  const body = await res.json();
+  assert.deepEqual([body.of, body.signedIn], [5, 10]);
+  assert.ok(body.left >= 0 && body.left <= 5);
+  assert.deepEqual([seen.limits, seen.keys], [[], []]);
 });

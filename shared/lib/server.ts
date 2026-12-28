@@ -54,6 +54,19 @@ export function personCap(kind: keyof typeof PER_PERSON, who: Who): SharedCap {
   return cap;
 }
 
+/** What Settings shows about searches. `everyone` is true when the searches that all people share run out before the person's own. */
+export type SearchesLeft = { left: number; of: number | null; everyone: boolean; signedIn: number | null };
+
+export async function searchesLeft(who: Who | null): Promise<SearchesLeft> {
+  const [shared, own] = await Promise.all([searchCap.remaining(), who && personCap("search", who).remaining()]);
+  return {
+    left: Math.min(shared, own ?? shared),
+    of: who && PER_PERSON.search[who.kind](),
+    everyone: own === null || shared < own,
+    signedIn: who?.kind === "guest" ? PER_PERSON.search.user() : null,
+  };
+}
+
 export async function leftToday(kind: "search" | "puff" | "live", who: Who | null): Promise<number> {
   const global = await (kind === "search" ? searchCap : kind === "puff" ? puffCap : liveCap).remaining();
   return who ? Math.min(global, await personCap(kind, who).remaining()) : global;
