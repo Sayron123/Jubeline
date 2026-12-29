@@ -2,7 +2,7 @@
 
 import type { Session } from "@supabase/supabase-js";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { RETURN, withoutAnswer } from "./callback";
+import { errorIn, RETURN, withoutAnswer, withoutError } from "./callback";
 import { cancelSignIn, onSignIn, signInNow, startSignIn, type SignIn } from "./flow";
 import { browserSignIn, openBrowser } from "./native";
 import { getSupabase } from "./supabase";
@@ -54,16 +54,10 @@ export function useAuth(): Auth {
   const sb = typeof window === "undefined" ? null : getSupabase();
 
   useEffect(() => {
-    const url = new URL(window.location.href);
-    const hash = new URLSearchParams(url.hash.replace(/^#/, ""));
-    const text = url.searchParams.get("error_description") || hash.get("error_description");
-    if (!text) return;
-    setProblem(text.replace(/\+/g, " ").slice(0, 200));
-    url.searchParams.delete("error");
-    url.searchParams.delete("error_code");
-    url.searchParams.delete("error_description");
-    url.hash = "";
-    replaceAddress(url.pathname + url.search);
+    const found = errorIn(window.location.href);
+    if (!found) return;
+    setProblem(found);
+    replaceAddress(withoutError(window.location.href));
   }, []);
 
   useEffect(() => {

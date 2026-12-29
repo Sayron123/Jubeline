@@ -26,7 +26,7 @@ Tap **Player** at the top of the remote. Music on the phone stops when the remot
 
 ## Disconnect a phone
 
-On the phone, choose **Disconnect this phone**. On the computer, choose **Remove paired phones** to end every pairing made with a code. A phone that is connected at that moment can keep working for up to an hour. Use **Settings → Devices** for phones that signed in with your account.
+On the phone, choose **Disconnect this phone**. On the computer, choose **Remove paired phones** to end every pairing made with a code. That computer stops answering them at once, and phones signed in to your account may ask you to choose the computer again. If Jubeline is open on another of your computers too, a phone connected to that one can keep working for up to an hour. Use **Settings → Devices** for phones that signed in with your account.
 
 ## If the phone can’t find your PC
 

@@ -32,7 +32,7 @@ export default function SignInForm({ auth, google = true }: Props) {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [shown, setMsg] = useState<{ text: string; bad: boolean } | null>(null);
-  const problem = auth.browser.problem || (auth.problem && "Sign-in problem: " + auth.problem);
+  const problem = auth.browser.problem || auth.problem;
   const msg = shown ?? (problem ? { text: problem, bad: true } : null);
 
   const done = (r: { err?: string; notice?: string }) => setMsg(r.err ? { text: r.err, bad: true } : r.notice ? { text: r.notice, bad: false } : null);

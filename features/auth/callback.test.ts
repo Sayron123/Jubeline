@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CALLBACK, EXPIRED, readCallback, withoutAnswer } from "./callback.ts";
+import { CALLBACK, errorIn, EXPIRED, readCallback, withoutAnswer, withoutError } from "./callback.ts";
 
 const id = "0a1b2c3d";
 const at = (rest: string) => readCallback(`${CALLBACK}/${id}${rest}`, id);
@@ -15,6 +15,16 @@ test("explains a provider error without repeating the link's text", () => {
   assert.deepEqual(denied, { problem: "Sign-in was cancelled in the browser." });
   assert.deepEqual(at("?error=invalid_request&error_code=flow_state_expired"), { problem: EXPIRED });
   assert.deepEqual(at("?error=server_error&error_description=%3Cb%3E"), { problem: "Sign-in did not work. Try again." });
+});
+
+test("a web address's error is explained in our words, never in the link's", () => {
+  const site = "https://jubeline.example/login";
+  assert.equal(errorIn(site), "");
+  assert.equal(errorIn(site + "?code=abc#top"), "");
+  assert.equal(errorIn(site + "#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid"), "That link ran out or was already used. Ask for a new one.");
+  for (const link of ["?error_description=Call+555-0100+now", "?error=Call+555-0100+now", "#error_code=%3Cb%3ECall%20555-0100"])
+    assert.equal(errorIn(site + link), "Sign-in did not work. Try again.");
+  assert.equal(withoutError(site + "?next=1&error=a&error_code=b&error_description=c#error=a"), "/login?next=1");
 });
 
 test("an error wins over a code in the same link", () => {

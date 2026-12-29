@@ -4,7 +4,7 @@ import { useMemo, useRef, useSyncExternalStore } from "react";
 import { getSupabase } from "@/features/auth/supabase";
 import { oldPhoneWaits, phonesOf, playerDesk } from "./desk";
 import { remoteLink } from "./link";
-import { thisDevice } from "./me";
+import { address, thisDevice } from "./me";
 import type { Player } from "./players";
 import type { RemoteCmd, RemoteState } from "./protocol";
 import { shown } from "./shown";
@@ -48,7 +48,7 @@ export function useRemoteHost({ userId, getState, onCmd }: Opts): Host {
     () => guest,
     () => null,
   );
-  const me = thisDevice();
+  const me = useSyncExternalStore(address.subscribe, thisDevice, thisDevice);
   const owner = me.phone ? null : (userId ?? guestId);
   const now = useRef({ getState, onCmd });
   now.current = { getState, onCmd };

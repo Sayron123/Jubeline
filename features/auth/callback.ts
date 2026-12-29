@@ -48,12 +48,30 @@ export function withoutAnswer(address: string): string | null {
   return url.href;
 }
 
+/** The error a web address brings back from a sign-in or an email link, or "". Anyone can write such a link, so its text is never read. */
+export function errorIn(address: string): string {
+  const url = new URL(address);
+  const hash = new URLSearchParams(url.hash.slice(1));
+  const read = (name: string) => url.searchParams.get(name) || hash.get(name);
+  const error = read("error_code") || read("error");
+  return error || read("error_description") ? explain(error ?? undefined) : "";
+}
+
+/** The same address without that error. */
+export function withoutError(address: string): string {
+  const url = new URL(address);
+  for (const name of ["error", "error_code", "error_description"]) url.searchParams.delete(name);
+  url.hash = "";
+  return url.pathname + url.search;
+}
+
 export const EXPIRED = "That sign-in expired. Try again.";
 
 /** Plain words for an error code from the provider or from Supabase. */
 export function explain(error: string | undefined): string {
   if (error === "access_denied") return "Sign-in was cancelled in the browser.";
   if (error === "flow_state_expired" || error === "flow_state_not_found" || error === "bad_oauth_state") return EXPIRED;
+  if (error === "otp_expired") return "That link ran out or was already used. Ask for a new one.";
   if (error === "signup_disabled") return "New accounts are turned off right now.";
   return "Sign-in did not work. Try again.";
 }

@@ -204,6 +204,15 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Should work:** the website, the apps and self-hosted copies pass, also behind another server or without https. Programs without a browser pass too: the daily limits hold those back.
 - **How sure:** machine, with a local copy of the website. Not tested in the installed apps.
 
+### Browser protections on every page
+
+- **Date:** 2026-12-29
+- **Chose:** `next.config.ts` tells browsers not to show Jubeline inside another website, not to guess file types, and to give other websites only our site's name. The page that ends a sign-in keeps its own, stricter rules.
+- **Watch out:** `/embed.html` may be shown inside other pages, because the Mac and iPhone apps play the video through it. It holds only YouTube's player and no account. `shared/lib/guards.test.ts` checks this.
+- **Watch out:** never set the referrer policy to `no-referrer` or `same-origin`. YouTube's player refuses to play when it isn't told which site shows it.
+- **Not built:** rules for which scripts may run. Next.js puts small scripts in each page, so every page would have to be made anew for each visit.
+- **How sure:** machine, with the real YouTube player.
+
 ### One account can store 20 MB
 
 - **Date:** 2026-12-25
@@ -232,6 +241,15 @@ What we chose for Jubeline and why, so nobody has to argue it twice. This page i
 - **Will not do for now:** a QR code that signs you in, as in Viber. Google and GitHub sign-in already take one press, and people can be tricked into scanning a code that signs a stranger in.
 - **Idea, not built:** move the song from the PC to the phone at the same second.
 - **How sure:** machine. Not tested on a real phone.
+
+### Removing paired phones gives the PC a new address
+
+- **Date:** 2026-12-29
+- **Chose:** after **Remove paired phones**, the PC gets a new random address (`features/remote/address.ts`) and connects again. A PC without an account also drops its guest session, so its next code opens another channel.
+- **Why:** Supabase checks who may use a channel only when a phone joins and when its session is renewed. A phone that was connected stayed in for up to an hour. A phone looks for the address it was paired with, so this works for phones with an older Jubeline too.
+- **Watch out:** on a PC with an account only the address changes, and the channel keeps its name. Changing that name too needs a database change that phones with an older Jubeline can't follow.
+- **Cost:** phones signed in to the same account may ask once which PC to control.
+- **How sure:** machine.
 
 ## Puff
 

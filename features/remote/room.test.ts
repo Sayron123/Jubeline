@@ -160,6 +160,29 @@ test("the phone follows its PC through a reload but not to another PC", () => {
   assert.deepEqual([again.ran.length, b.ran.length], [1, 0]);
 });
 
+test("after its phones are removed, a PC with a new address no longer obeys one that is still connected", () => {
+  const ch = channel();
+  const before = newPc(ch, "Alpha", "AAAA1111");
+  const removed = phone(ch, { guest: true, code: "AAAA1111" });
+  const own = phone(ch);
+  removed.room.send({ t: "toggle" });
+  assert.equal(before.ran.length, 1);
+
+  before.stop();
+  const after = newPc(ch, "Renewed");
+  ch.tick();
+  removed.room.send({ t: "next" });
+  ch.post("x", "do", { t: "next", to: "pc-1" });
+  assert.deepEqual([before.ran.length, after.ran.length], [1, 0]);
+  assert.equal(removed.room.get().choice.is, "gone");
+  assert.deepEqual(removed.room.get().offers, []);
+  assert.equal(removed.song(), undefined, "it doesn't see what plays either");
+
+  own.room.pick(own.room.get().offers[0]);
+  own.room.send({ t: "next" });
+  assert.equal(after.ran.length, 1, "the account's own phone can choose the PC again");
+});
+
 test("after a code, the PC that made it is chosen, also when others are open", () => {
   const ch = channel();
   const a = newPc(ch, "Alpha", "AAAA1111");
