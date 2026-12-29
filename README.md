@@ -135,4 +135,8 @@ Do this once. Until the public key is in place, the apps build but don't update 
    - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: the password
 4. Put the text of `jubeline-update.key.pub` in `plugins.updater.pubkey` in [tauri.conf.json](desktop/src-tauri/tauri.conf.json) and commit that. This half is public.
 
-Fill in the operator name and email in [legal.ts](app/%28site%29/legal.ts), review the notices and choose a license for the project and artwork. The repository currently has no published open source license.
+Fill in the operator name and email in [info.ts](features/legal/info.ts) and review the notices.
+
+## License
+
+Jubeline is under the [MIT License](LICENSE), Copyright (c) 2026 Sayron D. Pabilando. Third-party packages keep their own licenses.

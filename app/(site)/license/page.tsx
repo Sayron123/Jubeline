@@ -9,9 +9,11 @@ export default function License() {
     <article className="glass site-prose site-legal">
       <h1>License</h1>
       <p>
-        The <a href={repo}>Jubeline repository</a> has no published open source license for this version. Contact the
-        project owner before reusing or distributing the code or artwork.
+        <a href={repo}>Jubeline</a> is open source under the{" "}
+        <a href={repo + "/blob/main/LICENSE"}>MIT License</a>, Copyright (c) 2026 Sayron D. Pabilando. You may use,
+        change and share it, also in things you sell, if you keep that copyright line and the license text with it.
       </p>
+      <p>It comes as is, without any warranty.</p>
       <p>
         Third-party packages retain their own licenses. The <Link href="/terms">terms of use</Link> cover the Jubeline
         service.
