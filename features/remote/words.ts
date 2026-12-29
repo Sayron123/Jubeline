@@ -31,6 +31,9 @@ export const CLAIM_TEXT: Record<string, string> = {
 export const PHONE_CONNECTED = "Phone connected. It remembers this PC, so it needs no code next time.";
 export const CODE_USED = "That code has been used. If your phone isn't connected, get a new one.";
 
+export const REMOVED = "Paired phones removed.";
+export const REMOVED_OWN = "Paired phones removed. A phone signed in to your account may ask you to choose this PC again.";
+
 export const PAIRING_ENDED = "This phone and your PC aren't connected anymore. Get a new code on your PC to connect again.";
 
 export type Status = { ok: boolean; label: string; help?: string; needsManualRetry?: boolean };

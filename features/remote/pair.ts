@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { check, isOnline, logProblem, problemOf, type Refusal } from "@/shared/lib/problem";
+import { address } from "./me";
 import { shown } from "./shown";
 import { CLAIM_TEXT, NO_GUESTS, PAIR_TEXT, SIGN_IN_FIRST } from "./words";
 
@@ -106,10 +107,19 @@ export async function pairedPhones(sb: SupabaseClient, me: string): Promise<numb
   }
 }
 
-/** Ends every pairing with this PC. Returns what went wrong, or null. */
+/**
+ * Ends every pairing with this PC. Returns what went wrong, or null.
+ *
+ * Supabase asks who may be on a channel only when a phone joins and when its session is renewed, so a phone that is
+ * connected now stays on it for up to an hour. This player therefore moves: a guest PC leaves the channel for good, as
+ * its next code makes a new one, and any PC gets a new address, which the phone doesn't know.
+ */
 export async function unpairAll(sb: SupabaseClient, me: string): Promise<string | null> {
   try {
     check(await sb.from("remote_links").delete().eq("owner", me));
+    address.renew();
+    const { data } = await sb.auth.getSession();
+    if (data.session?.user.is_anonymous) await sb.auth.signOut({ scope: "local" });
     return null;
   } catch (err) {
     return explain("remove phones", err);

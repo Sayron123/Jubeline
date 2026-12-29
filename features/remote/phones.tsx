@@ -14,7 +14,7 @@ import type { Host } from "./host";
 import { newPhonePairedWithCode, pairedPhones, showPairCode, unpairAll } from "./pair";
 import Qr from "./qr";
 import { shown, type Shown } from "./shown";
-import { CODE_USED, hostStatus, PHONE_CONNECTED } from "./words";
+import { CODE_USED, hostStatus, PHONE_CONNECTED, REMOVED, REMOVED_OWN } from "./words";
 
 type Props = { auth: Auth; remote: Host };
 type Way = "qr" | "code";
@@ -61,7 +61,7 @@ export default function Phones({ auth, remote }: Props) {
     if (!sb || !me) return;
     setAsking(false);
     const err = await unpairAll(sb, me);
-    setMsg(err ?? "Paired phones removed.");
+    setMsg(err ?? (auth.usr ? REMOVED_OWN : REMOVED));
     void pairings.refresh();
   };
 
