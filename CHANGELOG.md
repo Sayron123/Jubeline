@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.7.3 (2026-12-29)
+
+- Remove paired phones now works at once on the computer where you press it.
+- Clearer messages when a sign-in or an email link doesn't work.
+- Jubeline is now open source under the MIT license.
+
+### Remote
+
+- After **Remove paired phones**, that computer stops answering those phones straight away. Phones signed in to your account may ask you to choose the computer again.
+- If Jubeline is open on another of your computers too, a phone connected to that one can keep working for up to an hour.
+
+### Sign-in and website
+
+- A sign-in or email link that fails now shows Jubeline's own message. If the link ran out or was already used, it says so and asks you to get a new one.
+- The website tells browsers to apply more protections on every page.
+
 ## 0.7.2 (2026-12-28)
 
 - Trending music is at the top when you look for something to play.
